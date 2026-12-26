@@ -646,3 +646,173 @@ label input {
     padding-block: 15px;
   }
 }
+#home {
+  padding: 4px 6px;
+  margin-left: -6px;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.switch input {
+  width: 21px;
+  height: 21px;
+  accent-color: #08796c;
+  margin: 0;
+}
+.large .stem,
+.large .option,
+.large .quiz textarea,
+.large .feedback,
+.large details p {
+  font-size: 21px;
+  line-height: 1.85;
+}
+.week {
+  margin-bottom: 20px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  align-items: end;
+  min-height: 145px;
+  gap: 4px;
+}
+.column {
+  border-radius: 6px 6px 2px 2px;
+  background: #5dbbab;
+  margin: 5px auto;
+  width: min(60%, 55px);
+}
+.columns > div:last-child .column {
+  background: #08796c;
+}
+.columns small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+}
+summary span {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+details img {
+  max-width: 100%;
+  display: block;
+}
+details p {
+  margin: 9px 0;
+  white-space: pre-wrap;
+}
+.shortcuts {
+  text-align: center;
+  margin: 20px 0;
+}
+.dark {
+  color-scheme: dark;
+  background: #101d21;
+  color: #e4f4f1;
+}
+.dark
+  :is(
+    header,
+    .card,
+    .paper,
+    .subject,
+    dialog,
+    input,
+    select,
+    textarea,
+    .outline,
+    nav
+  ) {
+  background: #192e32;
+  border-color: #335055;
+  color: #e4f4f1;
+}
+.dark :is(small, .muted, nav button) {
+  color: #b4cbcd;
+}
+.dark :is(em, .link, .goal button, nav button.on) {
+  color: #63e3cf;
+}
+.dark :is(.on, button:hover) {
+  background: #244945;
+  color: #a4f9e8;
+}
+.dark .primary {
+  background: #077868;
+  color: white;
+}
+.dark .hero {
+  color: #153e3d;
+}
+.dark .hero button:hover {
+  background: #045b51;
+}
+.dark .tile {
+  filter: brightness(1.65) saturate(0.85);
+}
+.dark .ring {
+  background:
+    radial-gradient(closest-side, #192e32 84%, transparent 86%),
+    conic-gradient(#51d6bc var(--p), #355457 0);
+}
+.dark .bar {
+  background: #355457;
+}
+.dark .good {
+  background: #174b3d;
+  color: #92f6cf;
+}
+.dark .bad {
+  background: #552b2e;
+  color: #ffc2ba;
+}
+.dark .quick button + button {
+  border-color: #345256;
+}
+.dark .quiz img,
+.dark details img {
+  background: white;
+}
+@media (max-width: 600px) {
+  .filters select {
+    flex: 1 0 40%;
+  }
+  .filters input {
+    flex-basis: 60%;
+  }
+  .shortcuts {
+    display: none;
+  }
+  .week h2 {
+    font-size: 16px;
+  }
+  .week small {
+    font-size: 11px;
+  }
+  .quiz .line button {
+    padding: 9px 7px;
+  }
+  .card.empty {
+    padding: 22px 12px;
+  }
+  .empty button {
+    margin: 4px 0;
+  }
+}

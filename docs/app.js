@@ -65,16 +65,35 @@ function popup(name, content) {
   modal.innerHTML = heading(name, btn(icon("x"), "modal.close()")) + content;
   modal.showModal();
 }
+$("#home").onclick = () => go(0);
+const seen = new Set(state.log.map((l) => l.id));
+const types = {
+  SINGLE: "單選題",
+  MULTI: "多選題",
+  FILL: "選填題",
+  MIXED: "混合題",
+};
+let kind = "",
+  source = "",
+  filtered = [],
+  shown = 0,
+  reviewIds = [];
+function appearance() {
+  document.body.classList.toggle("dark", !!state.dark);
+  document.body.classList.toggle("large", !!state.large);
+}
+appearance();
 $("#logo").innerHTML = icon("graduation-cap");
 $("#config").innerHTML = icon("settings");
 $("#config").onclick = () =>
   popup(
     "學習設定",
-    `<form onsubmit="event.preventDefault();state.goal=+$('#goal').value;save();modal.close();if(page===0)go(0)"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form>`,
+    `<form onsubmit="event.preventDefault();state.goal=+$('#goal').value;state.large=$('#large').checked;state.dark=$('#dark').checked;appearance();save();modal.close();if(page===0)go(0)"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目與選項<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form>`,
   );
 function go(n) {
   clearInterval(interval);
   page = n;
+  document.title = "學測++｜" + (tabs[n] || "作答中");
   window.scrollTo(0, 0);
   $("nav").innerHTML = tabs
     .map((t, i) =>
@@ -96,7 +115,7 @@ function home() {
       `<span class="muted">${icon("calendar-days")}${new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" })}</span>`,
     ) +
     `
- <div class="grid"><section class="hero"><span class="tag">${icon("flame")} 每日挑戰</span>
+ <div class="grid"><section class="hero"><span class="tag">${resume ? icon("history") + " 已儲存進度" : icon("flame") + " 每日挑戰"}</span>
  <h2>${resume ? (run.end && run.end <= Date.now() ? "計時已結束" : "繼續上次練習") : "今天，來練 10 題"}</h2>
  <p>${resume ? esc(run.name) + " ・ 第 " + (run.pos + 1) + " / " + run.ids.length + " 題" : "六科隨機選題，逐題核對答案。"}</p>
  ${btn((resume ? (run.end && run.end <= Date.now() ? "查看成果" : "繼續作答") : "開始挑戰") + icon("arrow-right"), resume ? "go(5)" : "daily()", "primary")}</section>
@@ -123,7 +142,11 @@ function paperButton(p) {
       p.session +
       " · " +
       p.qs.length +
-      " 題</small></span>" +
+      " 題" +
+      (p.qs.some((q) => seen.has(q.id))
+        ? " · 已練 " + p.qs.filter((q) => seen.has(q.id)).length + " 題"
+        : "") +
+      "</small></span>" +
       arrow,
     "paper(" + papers.indexOf(p) + ")",
     "paper",
@@ -131,7 +154,7 @@ function paperButton(p) {
 }
 function browse(s) {
   subject = s;
-  year = search = "";
+  year = search = kind = source = "";
   go(1);
 }
 function library() {
@@ -149,7 +172,7 @@ function library() {
         ),
       ],
       year,
-    )}<input type="search" id="search" placeholder="搜尋試卷名稱或題目關鍵字" value="${esc(search)}"></div><div class="list" id="results"></div>`;
+    )}${select("source", ["所有試卷", "正式試題", "原創模考", "其他試卷"], source)}${select("kind", ["全部題型", ...Object.values(types)], kind)}<input type="search" id="search" placeholder="搜尋卷名、題目或選項" value="${esc(search)}">${btn("清除篩選", "browse('')", "link")}</div><div class="list" id="results"></div>`;
   $(".filters").oninput = filter;
   filter();
 }
@@ -157,21 +180,72 @@ function filter() {
   subject = $("#sub").selectedIndex ? $("#sub").value : "";
   year = $("#year").selectedIndex ? $("#year").value : "";
   search = $("#search").value;
+  kind = $("#kind").selectedIndex ? $("#kind").value : "";
+  source = $("#source").selectedIndex ? $("#source").value : "";
   const keyword = search.trim().toLowerCase();
   const ps = papers.filter(
-    (p) => (!subject || subject === p.sub) && (!year || year === p.year),
+    (p) =>
+      (!subject || subject === p.sub) &&
+      (!year || year === p.year) &&
+      (!source ||
+        source ===
+          (p.session.includes("原創")
+            ? "原創模考"
+            : p.session === "正式試題"
+              ? "正式試題"
+              : "其他試卷")),
   );
-  const matches = ps.filter((p) => p.name.toLowerCase().includes(keyword));
-  const qs = keyword
-    ? ps.flatMap((p) => p.qs.filter((q) => q.s.toLowerCase().includes(keyword)))
-    : [];
+  const matches = kind
+    ? []
+    : ps.filter((p) => p.name.toLowerCase().includes(keyword));
+  filtered =
+    keyword || kind
+      ? ps.flatMap((p) =>
+          p.qs.filter(
+            (q) =>
+              (!kind || types[q.t] === kind) &&
+              (!keyword ||
+                [q.s, ...q.o, ...(kind ? [p.name] : [])].some((t) =>
+                  t.toLowerCase().includes(keyword),
+                )),
+          ),
+        )
+      : [];
   $("#count").textContent =
     matches.length +
     " 份試卷" +
-    (keyword ? " · " + qs.length + " 道相關試題" : "");
+    (keyword || kind ? " · " + filtered.length + " 題" : "");
   $("#results").innerHTML =
-    matches.map(paperButton).join("") + qs.map(questionButton).join("") ||
+    (filtered.length
+      ? btn(
+          "練習篩選結果（隨機最多 10 題）",
+          "start(shuffle(filtered.slice()).slice(0,10),&quot;篩選練習&quot;)",
+          "primary",
+        )
+      : "") +
+      matches.map(paperButton).join("") +
+      (filtered.length ? '<div class="list" id="hits"></div>' : "") ||
     "找不到符合的試題，試試其他關鍵字。";
+  shown = 0;
+  if (filtered.length) moreResults();
+}
+function moreResults() {
+  $("#more")?.remove();
+  $("#hits").insertAdjacentHTML(
+    "beforeend",
+    filtered
+      .slice(shown, shown + 30)
+      .map(questionButton)
+      .join(""),
+  );
+  shown += 30;
+  if (shown < filtered.length)
+    $("#hits").insertAdjacentHTML(
+      "beforeend",
+      '<button id="more" class="outline" onclick="moreResults()">顯示更多（剩 ' +
+        (filtered.length - shown) +
+        " 題）</button>",
+    );
 }
 function questionButton(q) {
   return btn(
@@ -200,12 +274,30 @@ function collection(ids) {
         : "<small>" + ids.length + " 題</small>",
     ) +
     (ids.length
-      ? `<div class="list">${btn("開始重練", "review()", "primary")}${ids.map((id) => questionButton(byId[id])).join("")}</div>`
+      ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input id="reviewSearch" type="search" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
       : `<div class="card empty">${icon(navicons[page])}<p>${page === 2 ? "答錯的題目會自動加入，答對後就會移出。" : "作答時點選書籤，就能把題目收藏在這裡。"}</p>${btn("前往試題庫", "go(1)", "primary")}</div>`);
+  if (!ids.length) return;
+  function update() {
+    const s = $("#reviewSubject"),
+      term = $("#reviewSearch").value.trim().toLowerCase();
+    reviewIds = ids.filter(
+      (id) =>
+        (!s.selectedIndex || byId[id].paper.sub === s.value) &&
+        [byId[id].s, state.notes[id] || "", byId[id].paper.name].some((t) =>
+          t.toLowerCase().includes(term),
+        ),
+    );
+    $("#reviewList").innerHTML = reviewIds.length
+      ? btn("開始重練 · " + reviewIds.length + " 題", "review()", "primary") +
+        reviewIds.map((id) => questionButton(byId[id])).join("")
+      : "沒有符合的題目";
+  }
+  $(".filters").oninput = update;
+  update();
 }
 function review() {
   start(
-    (page === 2 ? state.wrong : state.stars).map((id) => byId[id]),
+    reviewIds.map((id) => byId[id]),
     tabs[page],
   );
 }
@@ -228,7 +320,9 @@ function stats() {
           '<div class="card"><small>' + t + "</small><b>" + n + "</b></div>",
       )
       .join("") +
-    '</div><section class="card"><h2>各科正確率</h2>' +
+    "</div>" +
+    weekly() +
+    '<section class="card"><h2>各科正確率</h2>' +
     names
       .map((s) => {
         const ls = log.filter((l) => byId[l.id].paper.sub === s);
@@ -255,7 +349,7 @@ function stats() {
 function custom(timed) {
   popup(
     timed ? "計時挑戰" : "自訂練習",
-    `<label>科目${select("pick", ["全部科目", ...names])}</label><label>題數${select("num", [5, 10, 20, 30], 10)}</label>${timed ? "<label>限時（分鐘）" + select("mins", [5, 10, 15, 30], 10) + "</label>" : ""}<p class="muted">隨機抽取可自動批改的選擇題。多選題須全部選對。${timed ? "時間到即結束，暫離仍會計時，未答題不計入紀錄。" : ""}</p><br>${btn("開始練習", "randomSet()", "primary wide")}`,
+    `<label>科目${select("pick", ["全部科目", ...names])}</label><label>選題方式${select("pool", ["隨機選題", "只練未答題", "只練錯題", "只練收藏"])}</label><label>題數${select("num", [5, 10, 20, 30], 10)}</label>${timed ? "<label>限時（分鐘）" + select("mins", [5, 10, 15, 30], 10) + "</label>" : ""}<p class="muted">隨機抽取可自動批改的選擇題。多選題須全部選對。${timed ? "時間到即結束，暫離仍會計時，未答題不計入紀錄。" : ""}</p><br>${btn("開始練習", "randomSet()", "primary wide")}`,
   );
 }
 function shuffle(ls) {
@@ -267,14 +361,27 @@ function shuffle(ls) {
 }
 function randomSet() {
   const s = $("#pick").selectedIndex ? $("#pick").value : "";
-  start(
-    shuffle(all.filter((q) => q.auto && (!s || q.paper.sub === s))).slice(
-      0,
-      +$("#num").value,
-    ),
-    s || "跨科練習",
-    +$("#mins")?.value || 0,
+  const mode = $("#pool").selectedIndex;
+  const qs = all.filter(
+    (q) =>
+      q.auto &&
+      (!s || q.paper.sub === s) &&
+      [
+        true,
+        !seen.has(q.id),
+        state.wrong.includes(q.id),
+        state.stars.includes(q.id),
+      ][mode],
   );
+  const count = +$("#num").value;
+  if (!qs.length)
+    return alert("目前沒有符合條件的選擇題，請調整科目或選題方式。");
+  if (
+    qs.length < count &&
+    !confirm("符合條件的題目只有 " + qs.length + " 題，要全部練習嗎？")
+  )
+    return;
+  start(shuffle(qs).slice(0, count), s || "跨科練習", +$("#mins")?.value || 0);
 }
 function daily() {
   const qs = names.map(
@@ -291,9 +398,22 @@ function daily() {
 }
 function paper(i) {
   let p = papers[i];
+  const pending = p.qs.filter((q) => !seen.has(q.id)).length;
+  const remaining =
+    pending && pending < p.qs.length
+      ? btn(
+          "只練未答題（" + pending + " 題）",
+          "start(papers[" +
+            i +
+            "].qs.filter(q=>!seen.has(q.id)),papers[" +
+            i +
+            "].name)",
+          "outline",
+        )
+      : "";
   popup(
     esc(p.name),
-    `<p>${p.qs.length} 題 · ${p.session}</p><p class="muted">逐題練習，選擇題即時批改，非選題自行核對。</p><br><div class="list">${btn("整份練習", "start(papers[" + i + "].qs,papers[" + i + "].name)", "primary")}${btn("只練選擇題", "start(papers[" + i + "].qs.filter(q=>q.auto),papers[" + i + "].name)", "outline")}</div>`,
+    `<p>${p.qs.length} 題 · ${p.session}</p><p class="muted">逐題練習，選擇題即時批改，非選題自行核對。</p><br><div class="list">${remaining}${btn("整份練習", "start(papers[" + i + "].qs,papers[" + i + "].name)", "primary")}${btn("只練選擇題", "start(papers[" + i + "].qs.filter(q=>q.auto),papers[" + i + "].name)", "outline")}</div>`,
   );
 }
 function start(qs, name, mins = 0) {
@@ -331,9 +451,14 @@ function quiz() {
  <section class="card"><h3>${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h3>
  <div class="stem">${esc(q.s)}</div>${q.i.map((i) => '<a target="_blank" rel="noopener" href="images/' + i + '"><img alt="試題附圖，點擊放大" src="images/' + i + '"></a>').join("")}
  <div class="list">${q.o.map((o, i) => btn(esc(o), "choose(" + i + ")", "outline option")).join("")}</div>
- ${manual ? '<textarea rows="4" placeholder="輸入作答內容或計算過程" oninput="run.draft=this.value;save()">' + esc(run.draft) + "</textarea>" : ""}
+ ${manual ? '<textarea rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" oninput="run.draft=this.value;save()">' + esc(run.draft) + "</textarea>" : ""}
  ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}\n${esc(q.e)}</div><label>我的筆記<textarea rows="2" oninput="state.notes[current().id]=this.value;save()">${esc(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
  <div class="line">${btn("結束練習", "stopQuiz()")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next()", "primary") : manual ? (run.reveal ? btn("需複習", "grade(false)", "outline") + btn("答對", "grade(true)", "primary") : btn("核對答案", "run.reveal=true;save();quiz()", "primary")) : btn("確認答案", "grade()", "primary submit")}</div></div>`;
+  if (q.auto)
+    $(".quiz").insertAdjacentHTML(
+      "beforeend",
+      '<p class="muted shortcuts">數字鍵選答案 · Enter 確認或下一題 · B 收藏</p>',
+    );
   mark();
   if (run.end) {
     interval = setInterval(tick, 500);
@@ -383,6 +508,7 @@ function choose(i) {
   mark();
 }
 function grade(ok) {
+  if (run.answers[run.pos] || (current().auto && !run.choice.length)) return;
   if (run.end && Date.now() >= run.end) return finish(true);
   const q = current();
   if (q.auto)
@@ -397,6 +523,7 @@ function grade(ok) {
   };
   run.answers.push(record);
   state.log.push(record);
+  seen.add(record.id);
   toggle(state.wrong, q.id, !ok);
   quiz();
   $(".feedback")?.scrollIntoView({ block: "center" });
@@ -414,9 +541,17 @@ function stopQuiz() {
 }
 function finish(timeout = false) {
   clearInterval(interval);
+  document.title = "學測++｜練習成果";
   const ls = run.answers,
     bad = ls.filter((l) => !l.ok).map((l) => byId[l.id]);
   main.innerHTML = `<div class="card empty"><h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(run.name)} · 已答 ${ls.length} / ${run.ids.length} 題</p><b>答對 ${ls.length - bad.length} 題</b><p>需要複習 ${bad.length} 題</p>${btn("回首頁", "go(0)", "outline")} ${bad.length ? btn("重練本次錯題", "retry()", "primary") : btn("學習統計", "go(4)", "primary")}</div>`;
+  if (ls.length)
+    main.insertAdjacentHTML(
+      "beforeend",
+      '<h2 class="section">逐題回顧</h2><div class="list">' +
+        ls.map(answerCard).join("") +
+        "</div>",
+    );
   window.retry = () => start(bad, "錯題重練");
   run = null;
   save();
@@ -453,4 +588,66 @@ function saveNote(i) {
   save();
   modal.close();
   showNotes();
+}
+
+function weekly() {
+  const counts = new Map();
+  for (const l of state.log) counts.set(l.day, 1 + (counts.get(l.day) || 0));
+  const dayAt = (offset) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return d.toLocaleDateString("sv-SE");
+  };
+  const days = Array.from({ length: 7 }, (_, i) => dayAt(i - 6));
+  const values = days.map((d) => counts.get(d) || 0);
+  const max = Math.max(1, ...values);
+  let streak = 0,
+    offset = counts.has(date()) ? 0 : -1;
+  while (counts.has(dayAt(offset--))) streak++;
+  return `<section class="card week"><div class="line"><h2>近七天練習</h2><small>連續 ${streak} 天 · 共 ${values.reduce((a, b) => a + b, 0)} 題</small></div><div class="columns">${days.map((d, i) => `<div><small>${values[i]}</small><div class="column" style="height:${Math.max(3, (values[i] / max) * 85)}px"></div><small>${i === 6 ? "今天" : d.slice(5).replace("-", "/")}</small></div>`).join("")}</div></section>`;
+}
+function answerCard(l) {
+  const q = byId[l.id];
+  return `<details class="card"><summary><span class="${l.ok ? "good" : "bad"}">${l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
+ <div class="stem">${esc(q.s)}</div>${q.i.map((i) => '<img loading="lazy" alt="試題附圖" src="images/' + i + '">').join("")}
+ ${q.o.map((o) => "<p>" + esc(o) + "</p>").join("")}
+ <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(q.a)}\n${esc(q.e)}</div>
+ <label>我的筆記<textarea rows="2" oninput="recordNote(${all.indexOf(q)},this.value)">${esc(state.notes[q.id] || "")}</textarea></label>
+ </details>`;
+}
+document.addEventListener("keydown", (e) => {
+  if (
+    page !== 5 ||
+    modal.open ||
+    e.repeat ||
+    e.isComposing ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    e.target.closest("input,textarea,select")
+  )
+    return;
+  const q = current();
+  if (e.key.toLowerCase() === "b") {
+    e.preventDefault();
+    starred();
+    return;
+  }
+  if (!q.auto) return;
+  if (e.key === "Enter" && !e.target.closest("button,a")) {
+    e.preventDefault();
+    if (run.answers[run.pos]) next();
+    else if (run.choice.length) grade();
+  } else if (/^[0-9]$/.test(e.key) && !run.answers[run.pos]) {
+    const index = e.key === "0" ? 9 : Number(e.key) - 1;
+    if (q.o[index]) {
+      e.preventDefault();
+      document.activeElement.blur();
+      choose(index);
+    }
+  }
+});
+function recordNote(i, value) {
+  state.notes[all[i].id] = value;
+  save();
 }
