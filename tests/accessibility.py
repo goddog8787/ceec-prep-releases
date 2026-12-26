@@ -106,7 +106,10 @@ def check(browser, url):
 
     axe_path = os.getenv("AXE_PATH")
     if axe_path:
-        page.add_script_tag(path=axe_path)
+        # Serve the test dependency from the local test origin under the real CSP.
+        axe_url = url + "test-axe.js"
+        page.route(axe_url, lambda r: r.fulfill(path=axe_path,content_type="application/javascript"))
+        page.add_script_tag(url=axe_url)
     scans = 0
     for dark in [False, True]:
         js("dark=>{state.dark=dark;appearance()}",dark)

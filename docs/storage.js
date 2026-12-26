@@ -1,31 +1,8 @@
-// Keep the v1 shape, including fields introduced by other releases.
-function loadProgress(byId) {
-  const key = "xuece-v1";
-  const notice = document.querySelector("#storage");
+function normalizeProgress(raw, byId) {
+  let backupNeeded = false;
   const known = (id) => typeof id === "string" && Object.hasOwn(byId, id);
   const object = (x) => x && typeof x === "object" && !Array.isArray(x);
   const text = (x) => (typeof x === "string" ? x : "");
-  let snapshot,
-    backupNeeded = false,
-    raw = {};
-
-  function warn(message, retry = false) {
-    notice.hidden = false;
-    notice.querySelector("span").textContent = message;
-    notice.querySelector("#retrySave").hidden = !retry;
-  }
-  try {
-    snapshot = localStorage.getItem(key);
-    if (snapshot !== null) {
-      const parsed = JSON.parse(snapshot);
-      if (object(parsed)) raw = parsed;
-      else backupNeeded = true;
-    }
-  } catch {
-    if (snapshot !== undefined) backupNeeded = true;
-    else warn("無法讀取瀏覽器儲存空間。本次進度只在此分頁保留。");
-  }
-
   function list(value) {
     if (Array.isArray(value)) return value;
     if (value !== undefined) backupNeeded = true;
@@ -134,7 +111,39 @@ function loadProgress(byId) {
     goal: validGoal ? goal : 20,
     dark: raw.dark === true,
     large: raw.large === true,
+    shortcuts: raw.shortcuts !== false,
   };
+  return { state, backupNeeded };
+}
+// Keep the v1 shape, including fields introduced by other releases.
+function loadProgress(byId) {
+  const key = "xuece-v1";
+  const notice = document.querySelector("#storage");
+  let snapshot,
+    backupNeeded = false,
+    raw = {};
+
+  function warn(message, retry = false) {
+    notice.hidden = false;
+    notice.querySelector("span").textContent = message;
+    notice.querySelector("#retrySave").hidden = !retry;
+  }
+  try {
+    snapshot = localStorage.getItem(key);
+    if (snapshot !== null) {
+      const parsed = JSON.parse(snapshot);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+        raw = parsed;
+      else backupNeeded = true;
+    }
+  } catch {
+    if (snapshot !== undefined) backupNeeded = true;
+    else warn("無法讀取瀏覽器儲存空間。本次進度只在此分頁保留。");
+  }
+
+  const normalized = normalizeProgress(raw, byId);
+  const state = normalized.state;
+  backupNeeded ||= normalized.backupNeeded;
   if (backupNeeded) warn("部分舊紀錄無法使用。下次儲存前會先備份原始紀錄。");
 
   const conflict = () =>
@@ -143,15 +152,18 @@ function loadProgress(byId) {
     if ((e.key === key || e.key === null) && e.storageArea === localStorage)
       conflict();
   });
+  function backupSnapshot() {
+    if (snapshot === null) return;
+    const backup = key + "-backup-" + Date.now();
+    if (localStorage.getItem(backup) !== null) throw Error("Backup exists");
+    localStorage.setItem(backup, snapshot);
+  }
   function persist() {
     if (snapshot === undefined) return;
     try {
       if (localStorage.getItem(key) !== snapshot) return conflict();
       if (backupNeeded) {
-        const backup = key + "-backup-" + Date.now();
-        if (localStorage.getItem(backup) !== null)
-          throw new Error("Backup exists");
-        localStorage.setItem(backup, snapshot);
+        backupSnapshot();
         backupNeeded = false;
       }
       const next = JSON.stringify(state);
@@ -163,14 +175,111 @@ function loadProgress(byId) {
     }
   }
   notice.querySelector("#retrySave").onclick = persist;
-  notice.querySelector("#downloadProgress").onclick = () => {
+  function exportProgress() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(state)], { type: "application/json" }),
+      new Blob([JSON.stringify(portableProgress(state))], {
+        type: "application/json",
+      }),
     );
     a.download = "xuece-progress.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  notice.querySelector("#downloadProgress").onclick = exportProgress;
+  function importProgress(data) {
+    let value;
+    try {
+      value = JSON.parse(data);
+    } catch {
+      throw Error("請選擇有效的 JSON 進度檔。");
+    }
+    if (
+      !value ||
+      !Array.isArray(value.log) ||
+      !Array.isArray(value.wrong) ||
+      !Array.isArray(value.stars) ||
+      !value.notes ||
+      typeof value.notes !== "object" ||
+      Array.isArray(value.notes) ||
+      (value.format !== undefined && value.format !== "xuece-v1") ||
+      ["dark", "large", "shortcuts"].some(
+        (k) => value[k] !== undefined && typeof value[k] !== "boolean",
+      )
+    )
+      throw Error("進度檔格式不符。");
+    const result = normalizeProgress(value, byId);
+    if (result.backupNeeded) throw Error("進度含有無效紀錄或題號，未匯入。");
+    const next = portableProgress(result.state);
+    const r = next.run;
+    if (
+      r &&
+      (new Set(r.ids).size !== r.ids.length ||
+        r.answers.some((a, i) => {
+          const l = next.log[next.log.length - r.answers.length + i];
+          return (
+            !l ||
+            a.id !== l.id ||
+            a.ok !== l.ok ||
+            a.day !== l.day ||
+            a.answer !== l.answer
+          );
+        }))
+    )
+      throw Error("練習進度與作答紀錄不一致。");
+    if (r && byId[r.ids[r.pos]].t === "SINGLE" && r.choice.length > 1)
+      throw Error("單選題只能選擇一個答案。");
+    if (snapshot === undefined || !notice.hidden)
+      throw Error("請先處理儲存警告並重新整理，再匯入。");
+    if (
+      !confirm(
+        `匯入 ${next.log.length} 筆作答、${next.stars.length} 題收藏、${Object.keys(next.notes).length} 則筆記？將備份並取代本機進度及設定，不會合併。`,
+      )
+    )
+      return false;
+    try {
+      if (localStorage.getItem(key) !== snapshot) {
+        conflict();
+        return false;
+      }
+      backupSnapshot();
+      localStorage.setItem(key, JSON.stringify(next));
+      return true;
+    } catch {
+      throw Error("無法備份或儲存，原進度未變更。");
+    }
+  }
+  return { state, persist, exportProgress, importProgress };
+}
+
+// Share only the documented fields. Older downloads have the same shape without format.
+function portableProgress(s) {
+  const { goal, dark, large, shortcuts, wrong, stars, notes, log, run } = s;
+  const attempt = ({ id, day, ok, answer }) => ({ id, day, ok, answer });
+  const result = {
+    format: "xuece-v1",
+    goal,
+    dark,
+    large,
+    shortcuts,
+    wrong,
+    stars,
+    notes,
+    log: log.map(attempt),
+    run: null,
   };
-  return { state, persist };
+  if (run) {
+    const { ids, pos, name, answers, end, choice, draft, reveal } = run;
+    result.run = {
+      ids,
+      pos,
+      name,
+      answers: answers.map(attempt),
+      end,
+      choice,
+      draft,
+      reveal,
+    };
+  }
+  return result;
 }

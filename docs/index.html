@@ -2,15 +2,21 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#08766b" />
     <title>學測++｜練習中心</title>
     <link rel="stylesheet" href="style.css?v=6" />
     <script defer src="bank.js?v=12d6199d612ed945"></script>
     <script defer src="icons.js"></script>
-    <script defer src="storage.js?v=4"></script>
+    <script defer src="storage.js?v=7"></script>
     <script defer src="search.js?v=5"></script>
-    <link rel="preload" as="script" href="app.js?v=6" />
+    <link id="app-script" rel="preload" as="script" href="app.js?v=7" />
+    <script defer src="boot.js?v=7"></script>
   </head>
   <body>
     <a href="#content" class="skip">跳到主要內容</a>
@@ -32,48 +38,5 @@
       <div class="card empty" role="status" id="loading">正在載入題庫…</div>
     </main>
     <dialog aria-labelledby="dialog-title"></dialog>
-    <script>
-      // Start only after the bank has loaded. Never reconcile saved IDs against a missing bank.
-      document.addEventListener("DOMContentLoaded", () => {
-        const failed = () => {
-          document.getElementById("loading").innerHTML =
-            '<p>題庫載入失敗，請確認網路或檔案是否完整。</p><button class="primary" onclick="location.reload()">重新載入</button>';
-        };
-        if (
-          typeof papers === "undefined" ||
-          !Array.isArray(papers) ||
-          !papers.length ||
-          !papers.every(
-            (p) =>
-              p &&
-              typeof p.id === "string" &&
-              typeof p.name === "string" &&
-              typeof p.sub === "string" &&
-              Array.isArray(p.qs) &&
-              p.qs.length &&
-              p.qs.every(
-                (q) =>
-                  q &&
-                  Number.isInteger(q.n) &&
-                  typeof q.s === "string" &&
-                  typeof q.a === "string" &&
-                  Array.isArray(q.i) &&
-                  Array.isArray(q.o),
-              ) &&
-              typeof p.session === "string",
-          ) ||
-          typeof icons === "undefined" ||
-          typeof createCatalog !== "function" ||
-          typeof loadProgress !== "function"
-        ) {
-          failed();
-          return;
-        }
-        const app = document.createElement("script");
-        app.src = document.querySelector('link[as="script"]').href;
-        app.onerror = failed;
-        document.head.append(app);
-      });
-    </script>
   </body>
 </html>
