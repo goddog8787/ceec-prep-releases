@@ -1143,3 +1143,19 @@ textarea::placeholder {
     break-before: page;
   }
 }
+#connection:not([hidden]) {
+  padding-block: 10px;
+  font-size: 0.95rem;
+}
+.recovery {
+  margin-inline: auto;
+  max-width: 38rem;
+  overflow-wrap: anywhere;
+}
+.recovery button,
+#storage button {
+  min-height: 44px;
+}
+.recovery h1 {
+  outline-offset: 4px;
+}

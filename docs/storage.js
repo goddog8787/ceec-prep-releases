@@ -205,7 +205,7 @@ function loadProgress(byId) {
     }
   } catch {
     if (snapshot !== undefined) backupNeeded = true;
-    else warn("無法讀取瀏覽器儲存空間。本次進度只在此分頁保留。");
+    else warn("無法讀取瀏覽器儲存空間。本次進度只在此分頁保留。", true);
   }
 
   const normalized = normalizeProgress(raw, byId);
@@ -225,10 +225,17 @@ function loadProgress(byId) {
     if (localStorage.getItem(backup) !== null) throw Error("Backup exists");
     localStorage.setItem(backup, snapshot);
   }
+  function guardUnsaved(event) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
   function persist() {
-    if (snapshot === undefined) return;
+    window.addEventListener("beforeunload", guardUnsaved);
     try {
-      if (localStorage.getItem(key) !== snapshot) return conflict();
+      const current = localStorage.getItem(key);
+      // An unreadable initial snapshot is not permission to overwrite existing data.
+      if (snapshot === undefined && current === null) snapshot = null;
+      if (current !== snapshot) return conflict();
       if (backupNeeded) {
         backupSnapshot();
         backupNeeded = false;
@@ -237,21 +244,22 @@ function loadProgress(byId) {
       localStorage.setItem(key, next);
       snapshot = next;
       notice.hidden = true;
-    } catch {
-      warn("無法儲存。新進度僅在此頁保留，請下載或釋出空間後重試。", true);
+      window.removeEventListener("beforeunload", guardUnsaved);
+    } catch (error) {
+      const reason =
+        error?.name === "QuotaExceededError" ? "儲存空間已滿" : "無法儲存";
+      warn(
+        reason + "。新進度僅在此頁保留，請先下載備份，排除問題後再重試。",
+        true,
+      );
     }
   }
   notice.querySelector("#retrySave").onclick = persist;
   function exportProgress() {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(portableProgress(state))], {
-        type: "application/json",
-      }),
+    window.recovery.download(
+      JSON.stringify(portableProgress(state)),
+      "xuece-progress.json",
     );
-    a.download = "xuece-progress.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
   notice.querySelector("#downloadProgress").onclick = exportProgress;
   function importProgress(data) {

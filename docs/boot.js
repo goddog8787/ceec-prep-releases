@@ -80,16 +80,18 @@ function validateBank(bank) {
 
 function boot() {
   const failed = () => {
-    const box = document.getElementById("loading");
-    box.textContent = "題庫載入失敗，請確認網路或檔案是否完整。";
-    const retry = document.createElement("button");
-    retry.className = "primary";
-    retry.textContent = "重新載入";
-    retry.onclick = () => location.reload();
-    box.append(retry);
+    if (window.recovery) return window.recovery.show();
+    document.getElementById("loading").firstChild.textContent =
+      "程式載入失敗。";
   };
+  if (!window.recovery) return failed();
   try {
     validateBank(papers);
+    if (
+      papers.length !== 70 ||
+      papers.reduce((n, p) => n + p.qs.length, 0) !== 3031
+    )
+      return failed();
     if (
       typeof icons === "undefined" ||
       typeof createCatalog !== "function" ||
@@ -102,8 +104,15 @@ function boot() {
     return failed();
   }
   const app = document.createElement("script");
-  app.src = document.getElementById("app-script").href;
+  app.src = document.getElementById("boot").dataset.appSrc;
   app.onerror = failed;
   document.head.append(app);
 }
-boot();
+// Local files can have an opaque origin that does not support subresource integrity.
+if (location.protocol === "file:" && typeof papers === "undefined") {
+  const local = document.createElement("script");
+  local.src = document.querySelector('script[src^="bank.js"]').src;
+  local.onload = boot;
+  local.onerror = () => window.recovery?.show();
+  document.head.append(local);
+} else boot();

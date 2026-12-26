@@ -1,5 +1,6 @@
 """Run after changing the site. Read original files without rewriting any asset."""
 from hashlib import sha256
+from base64 import b64encode
 import json
 from pathlib import Path
 import re
@@ -12,7 +13,9 @@ icons = json.loads((docs / "manifest.webmanifest").read_text())["icons"]
 urls = ["offline.html", *(icon["src"] for icon in icons), "index.html", "peak.svg", *re.findall(r'(?:href|src)="([^"#]+)"', html)]
 shell = {url: sha256((docs / url.split("?")[0]).read_bytes()).hexdigest() for url in urls}
 bank = sha256((docs / "bank.js").read_bytes()).hexdigest()[:16]
-assert f"bank.js?v={bank}" in shell
+digest = shell[f"bank.js?v={bank}"]
+integrity = "sha256-" + b64encode(bytes.fromhex(digest)).decode()
+assert html.count(f'integrity="{integrity}"') == 1, "Update bank script integrity"
 images = sha256()
 for path in sorted((docs / "images").iterdir()):
     images.update(path.name.encode() + b"\0" + sha256(path.read_bytes()).digest())

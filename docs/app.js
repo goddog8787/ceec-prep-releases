@@ -650,6 +650,7 @@ function tick() {
   if (!run?.end || expireIfDue() || page !== 5) return;
   const left = Math.ceil((run.end - Date.now()) / 1000);
   const text = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  if (!$("#time")) return;
   $("#time").textContent = text;
   if (modal.open && $("#sheetTime")) $("#sheetTime").textContent = text;
 }
@@ -764,6 +765,7 @@ function finish(timeout = false) {
   stopTimer();
   modal.close();
   const day = timeout ? new Date(run.end).toLocaleDateString("sv-SE") : date();
+  const newGrades = [];
   const items = run.ids.map((id, i) => {
     if (run.answers[i]) return run.answers[i];
     const response = run.exam ? run.responses[i] : i === run.pos ? run : null;
@@ -771,10 +773,12 @@ function finish(timeout = false) {
     const record = { id, day, answer, ok: null };
     if (answer && byId[id].auto) {
       record.ok = isCorrect(byId[id], response.choice);
-      logGrade(record);
+      newGrades.push(record);
     }
     return record;
   });
+  // A failed calculation must leave the entire exam retryable.
+  newGrades.forEach(logGrade);
   state.lastResult = { name: run.name, timeout, items };
   state.showResult = true;
   run = null;
@@ -836,7 +840,10 @@ function openShared(moveFocus) {
   go(7, moveFocus);
   return true;
 }
-if (!openShared(false))
+if (location.hash === "#home") {
+  history.replaceState(null, "", location.pathname + location.search);
+  go(0, false);
+} else if (!openShared(false))
   go(
     run?.end ? 5 : !run && state.showResult && state.lastResult ? 6 : 0,
     false,
@@ -911,6 +918,7 @@ function answerCard(l, i) {
 document.addEventListener("keydown", (e) => {
   if (
     page !== 5 ||
+    $("#recoveryRetry") ||
     modal.open ||
     e.defaultPrevented ||
     e.repeat ||
@@ -1094,3 +1102,13 @@ if (location.protocol !== "file:" && "serviceWorker" in navigator) {
     { once: true },
   );
 }
+
+// Redraw from current state, never replay a failed grading or submission event.
+window.recovery.ready({
+  exportProgress,
+  render(home) {
+    if (home) return go(0);
+    if (!run && state.showResult && state.lastResult) return go(6);
+    go(page === 5 && !run ? 0 : page);
+  },
+});
