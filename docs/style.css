@@ -368,10 +368,61 @@ label input {
   line-height: 1.9;
   margin: 18px 0;
 }
-.quiz img {
+.figure {
+  width: 100%;
+  padding: 0;
+  margin: 12px 0;
+  cursor: zoom-in;
+  border-radius: 4px;
+}
+.figure img {
   display: block;
+  width: auto;
+  height: auto;
   max-width: 100%;
-  margin: 12px auto;
+  min-width: 0;
+  background: white;
+}
+.figure.failed {
+  padding: 12px;
+  cursor: pointer;
+  border: 1px dashed currentColor;
+}
+.figure img[hidden] {
+  display: none;
+}
+dialog.viewer {
+  width: fit-content;
+  min-width: min(280px, 96vw);
+  max-width: 96vw;
+  max-height: 96dvh;
+  padding: 12px;
+  border-radius: 12px;
+}
+.viewer .title {
+  margin-bottom: 8px;
+}
+.viewer h1 {
+  font-size: 16px;
+}
+.original {
+  overflow: auto;
+  max-height: calc(96dvh - 80px);
+  overscroll-behavior: contain;
+  background: white;
+}
+.original img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: none;
+  margin: auto;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+html {
+  scroll-padding-block: 85px 24px;
 }
 .option {
   white-space: pre-wrap;
@@ -465,6 +516,28 @@ label input {
   }
 }
 @media (max-width: 800px) {
+  html {
+    scroll-padding-block: 72px calc(78px + env(safe-area-inset-bottom));
+  }
+  .quiz .actions {
+    gap: 4px;
+  }
+  .quiz .actions .primary {
+    flex: 1;
+  }
+  .quiz .line small:first-child {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .quiz textarea,
+  .filters input,
+  .filters select {
+    font-size: 16px;
+  }
+  .practicing main.wrap {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
   header .wrap {
     height: 62px;
   }
@@ -635,9 +708,7 @@ label input {
 .card small {
   overflow-wrap: anywhere;
 }
-.quiz img {
-  cursor: zoom-in;
-}
+
 .subject {
   padding-block: 26px;
 }
@@ -710,10 +781,7 @@ summary span {
   padding: 2px 8px;
   border-radius: 6px;
 }
-details img {
-  max-width: 100%;
-  display: block;
-}
+
 details p {
   margin: 9px 0;
   white-space: pre-wrap;
@@ -724,8 +792,8 @@ details p {
 }
 .dark {
   color-scheme: dark;
-  background: #101d21;
-  color: #e4f4f1;
+  background: #141414;
+  color: #f1f1f1;
 }
 .dark
   :is(
@@ -740,12 +808,12 @@ details p {
     .outline,
     nav
   ) {
-  background: #192e32;
-  border-color: #335055;
-  color: #e4f4f1;
+  background: #202020;
+  border-color: #393939;
+  color: #f1f1f1;
 }
 .dark :is(small, .muted, nav button) {
-  color: #b4cbcd;
+  color: #bdbdbd;
 }
 .dark :is(em, .link, .goal button, nav button.on) {
   color: #63e3cf;
@@ -759,7 +827,19 @@ details p {
   color: white;
 }
 .dark .hero {
-  color: #153e3d;
+  background: #242424;
+  color: #f1f1f1;
+}
+.dark .hero:before {
+  display: none;
+}
+.dark .hero p {
+  color: #ccc;
+  max-width: none;
+}
+.dark .tag {
+  background: #174038;
+  color: #92f6cf;
 }
 .dark .hero button:hover {
   background: #045b51;
@@ -769,27 +849,26 @@ details p {
 }
 .dark .ring {
   background:
-    radial-gradient(closest-side, #192e32 84%, transparent 86%),
-    conic-gradient(#51d6bc var(--p), #355457 0);
+    radial-gradient(closest-side, #202020 84%, transparent 86%),
+    conic-gradient(#51d6bc var(--p), #393939 0);
 }
 .dark .bar {
-  background: #355457;
+  background: #393939;
 }
-.dark .good {
+.dark .good,
+.dark .option.good {
   background: #174b3d;
   color: #92f6cf;
 }
-.dark .bad {
+.dark .bad,
+.dark .option.bad {
   background: #552b2e;
   color: #ffc2ba;
 }
 .dark .quick button + button {
-  border-color: #345256;
+  border-color: #363636;
 }
-.dark .quiz img,
-.dark details img {
-  background: white;
-}
+
 @media (max-width: 600px) {
   .filters select {
     flex: 1 0 40%;
@@ -807,6 +886,7 @@ details p {
     font-size: 11px;
   }
   .quiz .line button {
+    min-height: 44px;
     padding: 9px 7px;
   }
   .card.empty {

@@ -93,6 +93,7 @@ $("#config").onclick = () =>
 function go(n) {
   clearInterval(interval);
   page = n;
+  document.body.classList.toggle("practicing", n === 5);
   document.title = "學測++｜" + (tabs[n] || "作答中");
   window.scrollTo(0, 0);
   $("nav").innerHTML = tabs
@@ -437,10 +438,61 @@ function start(qs, name, mins = 0) {
   save();
   go(5);
 }
+// 原卷截圖保留公式與排版。其他插圖仍緊接在題幹之後。
+function questionContent(q, review = false) {
+  const stem = '<div class="stem">' + esc(q.s) + "</div>";
+  const figures = q.i
+    .map((file, index) => {
+      const label = "第 " + q.n + " 題附圖 " + (index + 1);
+      return `<button type="button" class="figure" aria-label="${label}，查看原圖" onclick="openFigure(this)">
+      <img ${review ? 'loading="lazy"' : ""} src="images/${esc(file)}" alt="${label}" onerror="figureFailed(this)">
+    </button>`;
+    })
+    .join("");
+  return q.i.some((file) => file.includes("_band."))
+    ? figures + stem
+    : stem + figures;
+}
+function figureFailed(img) {
+  const button = img.closest("button");
+  button.classList.add("failed");
+  button.setAttribute("aria-label", img.alt + "載入失敗，重試");
+  img.hidden = true;
+  button.append(img.alt + "載入失敗，點此重試");
+}
+function openFigure(button) {
+  const img = button.querySelector("img");
+  if (img.hidden) {
+    button.replaceChildren(img);
+    button.classList.remove("failed");
+    button.setAttribute("aria-label", img.alt + "，查看原圖");
+    img.hidden = false;
+    img.src = img.src;
+    return;
+  }
+  // Reuse the decoded resource at its intrinsic dimensions.
+  const original = img.cloneNode();
+  original.removeAttribute("onerror");
+  original.removeAttribute("loading");
+  modal.classList.add("viewer");
+  modal.addEventListener("close", () => modal.classList.remove("viewer"), {
+    once: true,
+  });
+  popup(img.alt, '<div class="original" tabindex="0"></div>');
+  modal.querySelector(".original").append(original);
+  modal.querySelector("button").setAttribute("aria-label", "關閉原圖");
+}
+function revealAnswer() {
+  run.reveal = true;
+  save();
+  quiz();
+  $(".feedback")?.scrollIntoView({ block: "start" });
+}
 const current = () => byId[run.ids[run.pos]];
 function quiz() {
   clearInterval(interval);
   if (run.pos >= run.ids.length) return finish();
+  if (run.end && Date.now() >= run.end) return finish(true);
   const q = current(),
     done = run.answers[run.pos],
     star = state.stars.includes(q.id),
@@ -449,11 +501,11 @@ function quiz() {
  <div class="bar"><div style="width:${(100 * (run.pos + 1)) / run.ids.length}%"></div></div>
  <div class="line"><small>${esc(q.paper.name)} · 第 ${q.n} 題</small><small>${run.pos + 1} / ${run.ids.length}</small></div>
  <section class="card"><h3>${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h3>
- <div class="stem">${esc(q.s)}</div>${q.i.map((i) => '<a target="_blank" rel="noopener" href="images/' + i + '"><img alt="試題附圖，點擊放大" src="images/' + i + '"></a>').join("")}
+ ${questionContent(q)}
  <div class="list">${q.o.map((o, i) => btn(esc(o), "choose(" + i + ")", "outline option")).join("")}</div>
  ${manual ? '<textarea rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" oninput="run.draft=this.value;save()">' + esc(run.draft) + "</textarea>" : ""}
  ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}\n${esc(q.e)}</div><label>我的筆記<textarea rows="2" oninput="state.notes[current().id]=this.value;save()">${esc(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
- <div class="line">${btn("結束練習", "stopQuiz()")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next()", "primary") : manual ? (run.reveal ? btn("需複習", "grade(false)", "outline") + btn("答對", "grade(true)", "primary") : btn("核對答案", "run.reveal=true;save();quiz()", "primary")) : btn("確認答案", "grade()", "primary submit")}</div></div>`;
+ <div class="line actions">${btn("結束練習", "stopQuiz()")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next()", "primary") : manual ? (run.reveal ? btn("需複習", "grade(false)", "outline") + btn("答對", "grade(true)", "primary") : btn("核對答案", "revealAnswer()", "primary")) : btn("確認答案", "grade()", "primary submit")}</div></div>`;
   if (q.auto)
     $(".quiz").insertAdjacentHTML(
       "beforeend",
@@ -482,6 +534,9 @@ function mark() {
             : "on"
           : "");
     el.setAttribute("aria-pressed", on);
+    if (done || run.reveal) {
+      el.textContent = (on ? "已選 ‧ " : "") + q.o[i];
+    }
   });
   if ($(".submit")) $(".submit").disabled = !run.choice.length;
 }
@@ -497,14 +552,18 @@ function tick() {
 }
 function starred() {
   toggle(state.stars, current().id);
-  quiz();
+  const star = state.stars.includes(current().id);
+  const button = $(".quiz .line button:last-child");
+  button.classList.toggle("on", star);
+  button.innerHTML = icon("bookmark") + (star ? "已收藏" : "收藏");
 }
 function choose(i) {
   let q = current(),
     key = q.o[i][1];
-  if (q.t === "SINGLE") run.choice = [key];
-  else toggle(run.choice, key);
-  save();
+  if (q.t === "SINGLE" || (q.t === "MIXED" && /^[A-Z0-9]$/.test(q.a))) {
+    run.choice = [key];
+    save();
+  } else toggle(run.choice, key);
   mark();
 }
 function grade(ok) {
@@ -519,14 +578,16 @@ function grade(ok) {
     day: date(),
     id: q.id,
     ok,
-    answer: q.auto ? run.choice.join("") : run.draft,
+    answer: [run.choice.slice().sort().join(""), run.draft]
+      .filter(Boolean)
+      .join("\n"),
   };
   run.answers.push(record);
   state.log.push(record);
   seen.add(record.id);
   toggle(state.wrong, q.id, !ok);
   quiz();
-  $(".feedback")?.scrollIntoView({ block: "center" });
+  $(".feedback")?.scrollIntoView({ block: "start" });
 }
 function next() {
   run.pos++;
@@ -556,6 +617,7 @@ function finish(timeout = false) {
   run = null;
   save();
   page = 6;
+  document.body.classList.remove("practicing");
   window.scrollTo(0, 0);
 }
 go(0);
@@ -609,7 +671,7 @@ function weekly() {
 function answerCard(l) {
   const q = byId[l.id];
   return `<details class="card"><summary><span class="${l.ok ? "good" : "bad"}">${l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
- <div class="stem">${esc(q.s)}</div>${q.i.map((i) => '<img loading="lazy" alt="試題附圖" src="images/' + i + '">').join("")}
+ ${questionContent(q, true)}
  ${q.o.map((o) => "<p>" + esc(o) + "</p>").join("")}
  <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(q.a)}\n${esc(q.e)}</div>
  <label>我的筆記<textarea rows="2" oninput="recordNote(${all.indexOf(q)},this.value)">${esc(state.notes[q.id] || "")}</textarea></label>
@@ -634,7 +696,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (!q.auto) return;
-  if (e.key === "Enter" && !e.target.closest("button,a")) {
+  if (
+    e.key === "Enter" &&
+    (!e.target.closest("button,a") || e.target.closest(".option"))
+  ) {
     e.preventDefault();
     if (run.answers[run.pos]) next();
     else if (run.choice.length) grade();
