@@ -1112,3 +1112,60 @@ window.recovery.ready({
     go(page === 5 && !run ? 0 : page);
   },
 });
+
+// Some keyboards resize the layout, others cover it and shrink only the visual viewport.
+(() => {
+  const root = document.documentElement;
+  const viewport = window.visualViewport;
+  let width = innerWidth,
+    fullHeight = innerHeight,
+    frame;
+  function update() {
+    const field = document.activeElement;
+    const editing = field?.matches(
+      "textarea:not([readonly]), input:is([type=search],[type=text],[type=number])",
+    );
+    if (width !== innerWidth || !editing) {
+      width = innerWidth;
+      fullHeight = innerHeight;
+    }
+    const height = viewport?.height ?? innerHeight;
+    const open =
+      editing &&
+      (!viewport || viewport.scale === 1) &&
+      (innerHeight - height > 90 ||
+        ((navigator.maxTouchPoints ||
+          matchMedia("(pointer: coarse)").matches ||
+          "ontouchstart" in window) &&
+          fullHeight - innerHeight > 90));
+    root.classList.toggle("keyboard-open", !!open);
+    if (!open) {
+      for (const name of ["--view-top", "--view-height", "--view-bottom"])
+        root.style.removeProperty(name);
+      return;
+    }
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = Math.max(0, innerHeight - height - top);
+    root.style.setProperty("--view-height", height + "px");
+    root.style.setProperty("--view-top", top + "px");
+    root.style.setProperty("--view-bottom", bottom + "px");
+    const rect = field.getBoundingClientRect();
+    const dialog = field.closest("dialog");
+    if (dialog) {
+      const bounds = dialog.getBoundingClientRect();
+      if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+        dialog.scrollTop +=
+          rect.top + rect.height / 2 - bounds.top - bounds.height / 2;
+    } else if (rect.top < top + 8 || rect.bottom > top + height - 8) {
+      window.scrollBy(0, rect.top + rect.height / 2 - top - height / 2);
+    }
+  }
+  function schedule() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(update);
+  }
+  document.addEventListener("focusin", schedule);
+  document.addEventListener("focusout", schedule);
+  window.addEventListener("resize", schedule);
+  viewport?.addEventListener("resize", schedule);
+})();

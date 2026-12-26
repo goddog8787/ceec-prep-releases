@@ -1,6 +1,18 @@
 * {
   box-sizing: border-box;
 }
+html {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-side: max(
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
+  --view-height: 100dvh;
+  --dialog-height: calc(
+    var(--view-height) - var(--safe-top) - var(--safe-bottom) - 20px
+  );
+}
 body {
   margin: 0;
   background: #f5f8f8;
@@ -48,7 +60,7 @@ svg {
   vertical-align: middle;
 }
 .wrap {
-  width: min(1152px, 92%);
+  width: min(1152px, 92%, calc(100% - 2 * var(--safe-side) - 16px));
   margin: auto;
 }
 header {
@@ -108,7 +120,7 @@ nav button.on {
   border-color: #08796c;
 }
 main.wrap {
-  padding: 32px 0 70px;
+  padding: 32px 0 calc(70px + var(--safe-bottom));
 }
 h1,
 h2,
@@ -299,6 +311,7 @@ b {
 }
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .paper {
@@ -328,7 +341,20 @@ textarea {
   flex: 1;
   min-width: 150px;
 }
+.list > small,
+.empty p,
+dialog,
+.stats b,
+.columns {
+  overflow-wrap: anywhere;
+}
 dialog {
+  inset: calc(var(--safe-top) + var(--view-top, 0px)) 0
+    calc(var(--safe-bottom) + var(--view-bottom, 0px));
+  max-width: calc(100% - 2 * var(--safe-side) - 16px);
+  max-height: var(--dialog-height);
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 0;
   border-radius: 20px;
   color: inherit;
@@ -394,9 +420,7 @@ label input {
 }
 dialog.viewer {
   width: fit-content;
-  min-width: min(280px, 96vw);
-  max-width: 96vw;
-  max-height: 96dvh;
+  min-width: min(280px, 90vw);
   padding: 12px;
   border-radius: 12px;
 }
@@ -409,7 +433,7 @@ dialog.viewer {
 .original {
   min-height: 44px;
   overflow: auto;
-  max-height: calc(96dvh - 80px);
+  max-height: calc(var(--dialog-height) - 80px);
   overscroll-behavior: contain;
   background: white;
 }
@@ -424,7 +448,8 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 html {
-  scroll-padding-block: 85px 24px;
+  scroll-padding-block: calc(85px + var(--safe-top))
+    calc(24px + var(--safe-bottom));
 }
 .option {
   white-space: pre-wrap;
@@ -519,7 +544,9 @@ html {
 }
 @media (max-width: 800px) {
   html {
-    scroll-padding-block: 72px calc(78px + env(safe-area-inset-bottom));
+    --nav-height: 64px;
+    scroll-padding-block: calc(72px + var(--safe-top))
+      calc(var(--nav-height) + 14px + var(--safe-bottom));
   }
   .quiz .actions {
     gap: 4px;
@@ -538,7 +565,7 @@ html {
     font-size: 16px;
   }
   .practicing main.wrap {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--nav-height) + 20px + var(--safe-bottom));
   }
   header .wrap {
     height: 62px;
@@ -551,13 +578,13 @@ html {
     background: white;
     z-index: 3;
     box-shadow: 0 -2px 14px #163e3910;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0 var(--safe-side) var(--safe-bottom);
   }
   nav button {
     flex: 1;
     flex-direction: column;
     gap: 3px;
-    height: 64px;
+    height: var(--nav-height);
     font-size: 12px;
     padding: 5px 0;
     border: 0;
@@ -597,7 +624,7 @@ html {
     background-position: right center;
   }
   main.wrap {
-    padding: 20px 0 110px;
+    padding: 20px 0 calc(var(--nav-height) + 46px + var(--safe-bottom));
   }
   .hero h2 {
     font-size: 25px;
@@ -724,6 +751,7 @@ html {
   margin-left: -6px;
 }
 header {
+  padding-top: var(--safe-top);
   position: sticky;
   top: 0;
   z-index: 2;
@@ -900,7 +928,7 @@ details p {
   }
 }
 #storage:not([hidden]) {
-  padding: 6px 4%;
+  padding: 6px max(4%, var(--safe-side));
   background: #ffedc4;
   color: #402e0b;
   font-size: 14px;
@@ -915,13 +943,13 @@ details p {
 
 .skip {
   position: fixed;
-  top: 8px;
-  left: 8px;
+  top: calc(8px + var(--safe-top));
+  left: calc(8px + var(--safe-side));
   z-index: 10;
   padding: 10px 16px;
   color: #fff;
   background: #115e55;
-  transform: translateY(-150%);
+  transform: translateY(calc(-150% - var(--safe-top)));
 }
 .skip:focus {
   transform: none;
@@ -1063,6 +1091,71 @@ textarea::placeholder {
 #shareText {
   font-size: 16px;
   overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  button,
+  .switch,
+  summary,
+  select,
+  input:not([type="checkbox"]) {
+    min-height: 44px;
+  }
+  button {
+    min-width: 44px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .subject:hover,
+  .paper:hover {
+    transform: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 960px) {
+  nav button {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 500px) {
+  header {
+    position: static;
+  }
+  html {
+    scroll-padding-top: 8px;
+  }
+  dialog:not(.viewer) {
+    padding: 14px;
+  }
+}
+@media (max-width: 800px) and (max-height: 500px) and (min-width: 520px) {
+  html {
+    --nav-height: 46px;
+  }
+  nav button {
+    flex-direction: row;
+    gap: 5px;
+  }
+}
+header:has(#storage:not([hidden])),
+.keyboard-open header {
+  position: static;
+}
+@media (max-width: 800px) {
+  .keyboard-open nav {
+    visibility: hidden;
+  }
+}
+html.keyboard-open {
+  scroll-padding-block: 10px;
+}
+.keyboard-open body main.wrap {
+  padding-bottom: calc(var(--view-bottom) + var(--safe-bottom) + 24px);
+}
+.keyboard-open textarea {
+  max-height: max(48px, calc(var(--dialog-height) - 32px));
 }
 @page {
   size: A4;
