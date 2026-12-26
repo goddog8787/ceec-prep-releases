@@ -115,4 +115,4 @@ def run_browser_test(test, handler=Handler):
 
 
 if __name__ == '__main__':
-    run_browser_test(lambda browser, url: check(browser.new_page(), url))
+    run_browser_test(lambda browser, url: check(browser.new_page(service_workers="block"), url))

@@ -57,11 +57,22 @@ function validateBank(bank) {
         )
           fail("答案格式異常 " + id);
       }
-      const signature = JSON.stringify([q.s, ...q.o, q.i]);
-      const previous = content.get(signature);
-      if (previous && (previous.type !== q.t || previous.answer !== q.a))
+      // Most stems are unique. Compare options and figures only on collisions.
+      const variants = content.get(q.s);
+      const previous = variants?.find(
+        ({ item }) =>
+          item.o.length === q.o.length &&
+          item.i.length === q.i.length &&
+          item.o.every((o, i) => o === q.o[i]) &&
+          item.i.every((file, i) => file === q.i[i]),
+      );
+      if (previous && (previous.item.t !== q.t || previous.item.a !== q.a))
         fail("相同題目有不同題型或答案 " + id);
-      if (!previous) content.set(signature, { id, type: q.t, answer: q.a });
+      if (!previous) {
+        const entry = { id, item: q };
+        if (variants) variants.push(entry);
+        else content.set(q.s, [entry]);
+      }
       q.contentId = previous?.id ?? id;
     }
   }

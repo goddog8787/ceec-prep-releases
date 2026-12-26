@@ -13,7 +13,8 @@ class CacheHandler(Handler):
 
 
 def check(browser, url):
-    page = browser.new_page(viewport={"width": 320, "height": 568})
+    # Exercise the HTTP cache and intercepted server failures independently of SW.
+    page = browser.new_page(service_workers="block", viewport={"width": 320, "height": 568})
     page.set_default_timeout(5000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -63,6 +64,18 @@ def check(browser, url):
         }) && index.find({source:'全部模考'}).questions.length===5
     }""")
     print("Synthetic provider isolation OK")
+
+    assert js("""() => {
+        const criteria = {search:"１１５  財神廟",subject:"數學A"}
+        const first = catalog.find(criteria)
+        if(first.questions.length !== 1 ||
+           catalog.find({...criteria, search:"115 財神廟"}) !== first ||
+           catalog.find({...criteria, subject:"英文"}).questions.length) return false
+        for(let i=0;i<17;i++) catalog.find({search:"evict"+i})
+        const fresh = catalog.find(criteria)
+        return fresh !== first && fresh.questions[0] === first.questions[0]
+    }""")
+    print("Normalized query reuse, filter isolation and eviction OK")
 
     # The digest tracks bank bytes independently from the UI version.
     bank = Path(__file__).resolve().parents[1] / "docs" / "bank.js"

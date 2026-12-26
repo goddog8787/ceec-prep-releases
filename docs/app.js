@@ -84,10 +84,16 @@ function appearance() {
 appearance();
 $("#logo").innerHTML = icon("graduation-cap");
 $("#config").innerHTML = icon("settings");
+function offlineStatus() {
+  if (location.protocol === "file:") return "目前使用本機檔案。";
+  if (!navigator.serviceWorker?.controller)
+    return "尚未啟用離線題庫，請保持連線。";
+  return "離線題庫已啟用。附圖按需快取，未儲存的圖片仍需連線。";
+}
 $("#config").onclick = () =>
   popup(
     "學習設定",
-    `<form id="preferences"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div>`,
+    `<form id="preferences"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>`,
   );
 function refreshGoal() {
   const fromGoal = document.activeElement.closest(".goal");
@@ -110,10 +116,16 @@ function go(n, moveFocus = true) {
   document.body.classList.toggle("practicing", n === 5);
   document.title = "學測++｜" + (tabs[n] || "作答中");
   window.scrollTo(0, 0);
-  $("nav").innerHTML = tabs
-    .map((t, i) => btn(icon(navicons[i]) + t, "go:" + i, i === n ? "on" : ""))
-    .join("");
-  $("nav .on")?.setAttribute("aria-current", "page");
+  const nav = $("nav");
+  if (!nav.childElementCount)
+    nav.innerHTML = tabs
+      .map((t, i) => btn(icon(navicons[i]) + t, "go:" + i))
+      .join("");
+  for (const [i, button] of Array.from(nav.children).entries()) {
+    button.classList.toggle("on", i === n);
+    if (i === n) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
   if (expireIfDue()) return;
   if (n === 6) return results();
   if (state.showResult) {
@@ -129,7 +141,8 @@ function go(n, moveFocus = true) {
   if (moveFocus) focusContent();
 }
 function home() {
-  const today = state.log.filter((l) => l.day === date()).length;
+  const day = date();
+  const today = state.log.filter((l) => l.day === day).length;
   const resume = run && run.pos < run.ids.length;
   main.innerHTML =
     heading(
@@ -161,6 +174,7 @@ function home() {
    .join("")}</div>`;
 }
 function paperButton(p) {
+  const count = p.qs.filter((q) => seen.has(q.id)).length;
   return btn(
     tile(names.indexOf(p.sub)) +
       "<span>" +
@@ -170,9 +184,7 @@ function paperButton(p) {
       " · " +
       p.qs.length +
       " 題" +
-      (p.qs.some((q) => seen.has(q.id))
-        ? " · 已練 " + p.qs.filter((q) => seen.has(q.id)).length + " 題"
-        : "") +
+      (count ? " · 已練 " + count + " 題" : "") +
       "</small></span>" +
       arrow,
     "paper:" + papers.indexOf(p),
@@ -485,7 +497,7 @@ function questionContent(q, review = false) {
     .map((file, index) => {
       const label = "第 " + q.n + " 題附圖 " + (index + 1);
       return `<button type="button" class="figure" aria-label="${label}，查看原圖" data-action="figure">
-      <img ${review ? 'loading="lazy"' : ""} src="images/${esc(file)}" alt="${label}">
+      <img ${review ? 'loading="lazy"' : 'fetchpriority="high"'} src="images/${esc(file)}" alt="${label}">
     </button>`;
     })
     .join("");
@@ -530,6 +542,18 @@ function revealAnswer() {
   $(".feedback")?.scrollIntoView({ block: "start" });
 }
 const current = () => byId[run.ids[run.pos]];
+let upcomingImages = [];
+function warmNextQuestion() {
+  const upcoming = byId[run.ids[run.pos + 1]];
+  upcomingImages = [];
+  if (!upcoming || navigator.connection?.saveData || !navigator.onLine) return;
+  upcomingImages = upcoming.i.map((file) => {
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = "images/" + file;
+    return image;
+  });
+}
 function quiz() {
   stopTimer();
   if (run.pos >= run.ids.length) return finish();
@@ -555,6 +579,7 @@ function quiz() {
     );
   updateHint();
   mark();
+  if (done || run.exam) warmNextQuestion();
   if (run.end) {
     interval = setInterval(tick, 500);
     tick();
@@ -1001,3 +1026,24 @@ modal.addEventListener("change", async ({ target }) => {
     target.disabled = false;
   }
 });
+
+// Offline support is optional. Local files and restricted browsers still work.
+if (location.protocol !== "file:" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    const status = $("#offlineStatus");
+    if (status) status.textContent = offlineStatus();
+    // The first quiz can open while the worker is still installing.
+    for (const img of document.querySelectorAll(".quiz .figure img")) {
+      if (!img.hidden) fetch(img.src).catch(() => {});
+    }
+  });
+  window.addEventListener(
+    "load",
+    () => {
+      navigator.serviceWorker
+        .register("./sw.js", { updateViaCache: "none" })
+        .catch(() => console.warn("離線快取未啟用，請連線後重新載入。"));
+    },
+    { once: true },
+  );
+}

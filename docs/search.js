@@ -80,8 +80,11 @@ function createCatalog(papers, types) {
     if (!text.has(q)) text.set(q, normalize([q.s, ...q.o].join("\n")));
     return text.get(q);
   }
+  const recent = new Map();
   function find({ subject, year, source, kind, search }) {
     const query = normalize(search);
+    const key = JSON.stringify([subject, year, source, kind, query]);
+    if (recent.has(key)) return recent.get(key);
     const terms = query ? query.split(" ") : [];
     const matches = [],
       questions = [];
@@ -114,12 +117,18 @@ function createCatalog(papers, types) {
       ([name, aliases]) =>
         !available.has(name) && terms.some((t) => aliases.includes(t)),
     );
-    return {
+    const result = {
       matches,
       questions,
       paperCount,
       missing: source && !available.has(source) ? source : missing?.[0],
     };
+    // Cache only immutable catalog results, never progress or rendered HTML.
+    if (key.length < 512) {
+      if (recent.size >= 16) recent.delete(recent.keys().next().value);
+      recent.set(key, result);
+    }
+    return result;
   }
   return { sources, find };
 }
