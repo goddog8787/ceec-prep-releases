@@ -46,6 +46,43 @@ function normalizeProgress(raw, byId) {
       r.pos >= r.ids.length
     )
       return null;
+    if (r.exam === true) {
+      if (
+        !Number.isSafeInteger(r.end) ||
+        r.end <= 0 ||
+        r.answers?.length ||
+        new Set(r.ids).size !== r.ids.length ||
+        !Array.isArray(r.responses) ||
+        r.responses.length !== r.ids.length
+      )
+        return null;
+      const responses = [];
+      for (const [i, response] of r.responses.entries()) {
+        const question = byId[r.ids[i]];
+        if (
+          !object(response) ||
+          typeof response.draft !== "string" ||
+          (question.auto && response.draft) ||
+          !Array.isArray(response.choice) ||
+          new Set(response.choice).size !== response.choice.length ||
+          (question.t === "SINGLE" && response.choice.length > 1) ||
+          !response.choice.every((key) => question.o.some((o) => o[1] === key))
+        )
+          return null;
+        responses.push({ choice: response.choice, draft: response.draft });
+      }
+      return {
+        exam: true,
+        ids: r.ids,
+        pos: r.pos,
+        name: text(r.name) || "模擬考",
+        end: r.end,
+        responses,
+        answers: [],
+        ...responses[r.pos],
+      };
+    }
+    if (r.exam != null && r.exam !== false) return null;
     const answers = r.answers ?? [];
     // Do not shift a grade onto a different question or count it a second time.
     if (
@@ -96,6 +133,34 @@ function normalizeProgress(raw, byId) {
     if (!known(id) || typeof value !== "string") backupNeeded = true;
     else if (value.trim()) notes[id] = value;
   }
+  function restoreResult(value) {
+    if (
+      !object(value) ||
+      typeof value.name !== "string" ||
+      typeof value.timeout !== "boolean" ||
+      !Array.isArray(value.items) ||
+      !value.items.length
+    )
+      return null;
+    const items = [];
+    const visited = new Set();
+    for (const item of value.items) {
+      if (
+        !object(item) ||
+        visited.has(item.id) ||
+        !validRecord(item.ok === null ? { ...item, ok: false } : item) ||
+        (item.answer !== undefined && typeof item.answer !== "string") ||
+        (item.ok === null && item.answer && byId[item.id].auto)
+      )
+        return null;
+      visited.add(item.id);
+      const { id, day, answer, ok } = item;
+      items.push({ id, day, answer, ok });
+    }
+    return { name: value.name, timeout: value.timeout, items };
+  }
+  const lastResult = restoreResult(raw.lastResult);
+  if (raw.lastResult != null && !lastResult) backupNeeded = true;
   const run = restoreRun(raw.run);
   if (raw.run != null && !run) backupNeeded = true;
   const goal = typeof raw.goal === "string" ? Number(raw.goal) : raw.goal;
@@ -108,6 +173,8 @@ function normalizeProgress(raw, byId) {
     stars: ids(raw.stars),
     notes,
     run,
+    lastResult,
+    showResult: raw.showResult === true && !!lastResult && !run,
     goal: validGoal ? goal : 20,
     dark: raw.dark === true,
     large: raw.large === true,
@@ -266,11 +333,14 @@ function portableProgress(s) {
     stars,
     notes,
     log: log.map(attempt),
+    lastResult: s.lastResult,
+    showResult: s.showResult,
     run: null,
   };
   if (run) {
     const { ids, pos, name, answers, end, choice, draft, reveal } = run;
     result.run = {
+      ...(run.exam ? { exam: true, responses: run.responses } : {}),
       ids,
       pos,
       name,

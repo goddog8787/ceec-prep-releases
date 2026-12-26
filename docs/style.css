@@ -991,3 +991,35 @@ textarea::placeholder {
     transition: none;
   }
 }
+.last-result {
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.last-result button {
+  flex: none;
+}
+.answer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(51px, 1fr));
+  gap: 6px;
+  margin: 16px 0;
+}
+.answer-grid button {
+  padding: 7px 2px;
+  min-height: 44px;
+}
+.answer-grid [aria-current] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+#time:not(:empty) {
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+}
+@media (max-width: 480px) {
+  .quiz .actions {
+    flex-wrap: wrap;
+  }
+  .quiz .actions button {
+    flex: 1 1 auto;
+  }
+}

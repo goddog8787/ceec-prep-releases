@@ -42,6 +42,8 @@ let run = state.run,
   year = "",
   search = "";
 function save() {
+  if (run?.exam)
+    run.responses[run.pos] = { choice: run.choice, draft: run.draft };
   state.run = run;
   persist();
 }
@@ -97,8 +99,13 @@ function focusContent(target = main.querySelector("h1")) {
   target.tabIndex = -1;
   target.focus({ preventScroll: true });
 }
-function go(n, moveFocus = true) {
+function stopTimer() {
   clearInterval(interval);
+  interval = null;
+}
+function go(n, moveFocus = true) {
+  if (n === 5 && !run) return;
+  stopTimer();
   page = n;
   document.body.classList.toggle("practicing", n === 5);
   document.title = "學測++｜" + (tabs[n] || "作答中");
@@ -107,11 +114,18 @@ function go(n, moveFocus = true) {
     .map((t, i) => btn(icon(navicons[i]) + t, "go:" + i, i === n ? "on" : ""))
     .join("");
   $("nav .on")?.setAttribute("aria-current", "page");
+  if (expireIfDue()) return;
+  if (n === 6) return results();
+  if (state.showResult) {
+    state.showResult = false;
+    save();
+  }
   if (n === 0) home();
   if (n === 1) library();
   if (n === 2 || n === 3) collection(n === 2 ? state.wrong : state.stars);
   if (n === 4) stats();
   if (n === 5) quiz();
+  else if (run?.end) interval = setInterval(tick, 500);
   if (moveFocus) focusContent();
 }
 function home() {
@@ -130,6 +144,7 @@ function home() {
  <section class="card goal"><div class="line"><h2>今日目標</h2>${btn(icon("pencil") + " 調整", "config")}</div>
  <div class="ring" style="--p:${Math.min(100, (today / state.goal) * 100)}%"><div><b>${today}</b><small> / ${state.goal}</small></div><small>已答題數</small></div>
  <span class="muted">${today >= state.goal ? "今日目標已達成！" : "再答 " + (state.goal - today) + " 題就達成目標"}</span></section></div>
+ ${state.lastResult && !run?.exam ? '<div class="line last-result"><span>最近一次 · ' + esc(state.lastResult.name) + "</span>" + btn("考後回顧", "lastResult", "link") + "</div>" : ""}
  <div class="grid"><section><div class="line section"><h2>分科練習</h2>${btn("全部試卷" + arrow, "browse", "link")}</div>
  <div class="subjects">${names.map((s, i) => btn(tile(i) + "<div><h3>" + s + "</h3><small>" + papers.filter((p) => p.sub === s).length + " 份試卷 · " + all.filter((q) => q.paper.sub === s).length + " 題</small></div>" + arrow, "subject:" + i, "subject")).join("")}</div></section>
  <section><h2 class="section">快速練習</h2><div class="card quick">${[
@@ -426,10 +441,19 @@ function paper(i) {
       : "";
   popup(
     esc(p.name),
-    `<p>${p.qs.length} 題 · ${esc(p.session)}</p><p class="muted">逐題練習，選擇題即時批改，非選題自行核對。</p><br><div class="list">${remaining}${btn("整份練習", "whole:" + i, "primary")}${btn("只練選擇題", "auto:" + i, "outline")}</div>`,
+    `<p>${p.qs.length} 題 · ${esc(p.session)}</p><p class="muted">逐題練習，選擇題即時批改，非選題自行核對。</p><br><div class="list">${remaining}${btn("整份練習", "whole:" + i, "primary")}${btn("只練選擇題", "auto:" + i, "outline")}${btn("計時模擬考", "mock:" + i, "outline")}</div>`,
   );
 }
-function start(qs, name, mins = 0) {
+function mock(i) {
+  const p = papers[i];
+  popup(
+    "計時模擬考",
+    `<p>${esc(p.name)} · ${p.qs.length} 題</p><label>限時（分鐘）${select("duration", [5, 15, 30, 60, 80, 90, 100, 110, 120], 90)}</label>
+ <p class="muted">可跳題、修改答案。暫離仍會計時，時間到會交卷。選擇題交卷後批改，其他題自行核對。未答不列入練習統計。</p><br>${btn("開始考試", "beginMock:" + i, "primary wide")}`,
+  );
+}
+function start(qs, name, mins = 0, exam = false) {
+  if (expireIfDue()) return;
   if (!qs.length) return alert("沒有符合的題目");
   if (
     run &&
@@ -437,8 +461,12 @@ function start(qs, name, mins = 0) {
     !confirm("開始新練習會取代未完成的進度。已批改的紀錄會保留，確定開始？")
   )
     return;
+  if (expireIfDue()) return;
   modal.close();
   run = {
+    ...(exam
+      ? { exam: true, responses: qs.map(() => ({ choice: [], draft: "" })) }
+      : {}),
     ids: qs.map((q) => q.id),
     pos: 0,
     name,
@@ -503,9 +531,9 @@ function revealAnswer() {
 }
 const current = () => byId[run.ids[run.pos]];
 function quiz() {
-  clearInterval(interval);
+  stopTimer();
   if (run.pos >= run.ids.length) return finish();
-  if (run.end && Date.now() >= run.end) return finish(true);
+  if (expireIfDue()) return;
   const q = current(),
     done = run.answers[run.pos],
     star = state.stars.includes(q.id),
@@ -518,9 +546,9 @@ function quiz() {
  <div class="list" role="group" aria-labelledby="question-type">${q.o.map((o, i) => btn(esc(optionText(o)), "choose:" + i, "outline option")).join("")}</div>
  ${manual ? '<textarea aria-label="作答內容或計算過程" rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" data-draft>' + esc(run.draft) + "</textarea>" : ""}
  ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}\n${esc(q.e)}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${esc(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
- <div class="line actions">${btn("結束練習", "stopQuiz")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next", "primary") : manual ? (run.reveal ? btn("需複習", "wrong", "outline") + btn("答對", "right", "primary") : btn("核對答案", "revealAnswer", "primary")) : btn("確認答案", "grade", "primary submit")}</div></div>`;
+ ${run.exam ? examControls() : `<div class="line actions">${btn("結束練習", "stopQuiz")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next", "primary") : manual ? (run.reveal ? btn("需複習", "wrong", "outline") + btn("答對", "right", "primary") : btn("核對答案", "revealAnswer", "primary")) : btn("確認答案", "grade", "primary submit")}</div>`}</div>`;
   $(".quiz .line button:last-child").setAttribute("aria-pressed", String(star));
-  if (q.auto)
+  if (q.auto && !run.exam)
     $(".quiz").insertAdjacentHTML(
       "beforeend",
       '<p class="muted shortcuts"></p>',
@@ -566,15 +594,61 @@ function mark() {
   });
   if ($(".submit")) $(".submit").disabled = !run.choice.length;
 }
+function expireIfDue() {
+  if (!run?.end || Date.now() < run.end) return false;
+  finish(true);
+  return true;
+}
 function tick() {
+  if (!run?.end || expireIfDue() || page !== 5) return;
   const left = Math.ceil((run.end - Date.now()) / 1000);
-  if (left <= 0) {
-    modal.close();
-    finish(true);
-    return;
-  }
-  $("#time").textContent =
-    Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  const text = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  $("#time").textContent = text;
+  if (modal.open && $("#sheetTime")) $("#sheetTime").textContent = text;
+}
+window.addEventListener("pageshow", tick);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) tick();
+});
+function examControls() {
+  return `<div class="line actions">
+ ${run.pos ? btn("上一題", "previous", "outline") : ""}
+ ${btn("答題卡", "sheet", "outline")}
+ ${run.pos + 1 < run.ids.length ? btn("下一題", "forward", "primary") : btn("交卷", "handIn", "primary")}
+ </div>`;
+}
+function jump(pos) {
+  if (expireIfDue() || !run?.exam || !run.responses[pos]) return;
+  modal.close();
+  run.pos = pos;
+  run.choice = run.responses[pos].choice;
+  run.draft = run.responses[pos].draft;
+  save();
+  go(5);
+}
+function responseText(response) {
+  return [
+    response.choice.slice().sort().join(""),
+    response.draft.trim() ? response.draft : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+function sheet() {
+  if (expireIfDue() || !run?.exam) return;
+  const count = run.responses.filter(responseText).length;
+  popup(
+    "答題卡",
+    `<p>剩餘 <span role="timer" id="sheetTime">${$("#time").textContent}</span></p><p>已答 ${count} 題 · 未答 ${run.ids.length - count} 題</p>
+ <div class="answer-grid">${run.responses.map((r, i) => `<button type="button" data-action="jump:${i}" class="outline ${responseText(r) ? "on" : ""}" ${i === run.pos ? 'aria-current="step"' : ""} aria-label="第 ${i + 1} 題，${responseText(r) ? "已答" : "未答"}">${i + 1}${responseText(r) ? "✓" : ""}</button>`).join("")}</div>
+ ${btn("交卷", "handIn", "primary wide")}`,
+  );
+}
+function handIn() {
+  if (expireIfDue() || !run?.exam) return;
+  const skipped = run.responses.filter((r) => !responseText(r)).length;
+  const submit = confirm(`還有 ${skipped} 題未答。交卷後不能修改，確定交卷？`);
+  if (!expireIfDue() && submit) finish();
 }
 function starred() {
   toggle(state.stars, current().id);
@@ -585,6 +659,7 @@ function starred() {
   button.innerHTML = icon("bookmark") + (star ? "已收藏" : "收藏");
 }
 function choose(i) {
+  if (expireIfDue() || !run || run.answers[run.pos] || run.reveal) return;
   let q = current(),
     key = q.o[i][1];
   if (q.t === "SINGLE" || (q.t === "MIXED" && /^[A-Z0-9]$/.test(q.a))) {
@@ -593,31 +668,36 @@ function choose(i) {
   } else toggle(run.choice, key);
   mark();
 }
-function grade(ok) {
-  if (run.answers[run.pos] || (current().auto && !run.choice.length)) return;
-  if (run.end && Date.now() >= run.end) return finish(true);
-  const q = current();
-  if (q.auto)
-    ok =
-      run.choice.sort().join("") ===
-      q.a.replace(/[, ]/g, "").split("").sort().join("");
-  const record = {
-    day: date(),
-    id: q.id,
-    ok,
-    answer: [run.choice.slice().sort().join(""), run.draft]
-      .filter(Boolean)
-      .join("\n"),
-  };
-  run.answers.push(record);
+function isCorrect(q, choice) {
+  return (
+    choice.slice().sort().join("") ===
+    q.a.replace(/[, ]/g, "").split("").sort().join("")
+  );
+}
+function logGrade(record) {
   state.log.push(record);
   seen.add(record.id);
-  toggle(state.wrong, q.id, !ok);
+  const index = state.wrong.indexOf(record.id);
+  if (index !== -1) state.wrong.splice(index, 1);
+  if (!record.ok) state.wrong.unshift(record.id);
+}
+function grade(ok) {
+  if (!run || run.exam) return;
+  if (run.answers[run.pos] || (current().auto && !run.choice.length)) return;
+  if (expireIfDue()) return;
+  const q = current();
+  if (q.auto) ok = isCorrect(q, run.choice);
+  const record = { day: date(), id: q.id, ok, answer: responseText(run) };
+  run.answers.push(record);
+  logGrade(record);
+  save();
   quiz();
   focusContent($(".feedback"));
   $(".feedback")?.scrollIntoView({ block: "start" });
 }
 function next() {
+  if (expireIfDue() || !run || run.exam || !run.answers[run.pos]) return;
+  if (run.pos + 1 === run.ids.length) return finish();
   run.pos++;
   run.choice = [];
   run.draft = "";
@@ -626,30 +706,81 @@ function next() {
   go(5);
 }
 function stopQuiz() {
-  if (confirm("確定結束本次練習？未作答的題目不列入統計。")) finish();
+  if (expireIfDue() || !run) return;
+  const submit = confirm(
+    "確定結束本次練習？已選答案會一併批改，未答不列入統計。",
+  );
+  if (!expireIfDue() && submit) finish();
 }
 function finish(timeout = false) {
-  clearInterval(interval);
-  document.title = "學測++｜練習成果";
-  const ls = run.answers,
-    bad = ls.filter((l) => !l.ok).map((l) => byId[l.id]);
-  main.innerHTML = `<div class="card empty"><h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(run.name)} · 已答 ${ls.length} / ${run.ids.length} 題</p><b>答對 ${ls.length - bad.length} 題</b><p>需要複習 ${bad.length} 題</p>${btn("回首頁", "go:0", "outline")} ${bad.length ? btn("重練本次錯題", "retry", "primary") : btn("學習統計", "go:4", "primary")}</div>`;
-  if (ls.length)
-    main.insertAdjacentHTML(
-      "beforeend",
-      '<h2 class="section">逐題回顧</h2><div class="list">' +
-        ls.map(answerCard).join("") +
-        "</div>",
-    );
-  window.retry = () => start(bad, "錯題重練");
+  if (!run) return;
+  stopTimer();
+  modal.close();
+  const day = timeout ? new Date(run.end).toLocaleDateString("sv-SE") : date();
+  const items = run.ids.map((id, i) => {
+    if (run.answers[i]) return run.answers[i];
+    const response = run.exam ? run.responses[i] : i === run.pos ? run : null;
+    const answer = response ? responseText(response) : "";
+    const record = { id, day, answer, ok: null };
+    if (answer && byId[id].auto) {
+      record.ok = isCorrect(byId[id], response.choice);
+      logGrade(record);
+    }
+    return record;
+  });
+  state.lastResult = { name: run.name, timeout, items };
+  state.showResult = true;
   run = null;
   save();
+  results();
+}
+function results() {
+  const result = state.lastResult;
+  if (!result || run?.exam) return;
+  if (!run && !state.showResult) {
+    state.showResult = true;
+    save();
+  }
+  document.title = "學測++｜練習成果";
+  const { name, timeout, items } = result;
+  const correct = items.filter((l) => l.ok === true).length;
+  const wrong = items.filter((l) => l.ok === false);
+  const skipped = items.filter((l) => l.ok === null && !l.answer);
+  const pending = items.length - correct - wrong.length - skipped.length;
+  main.innerHTML = `<div class="card empty"><h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(name)} · 已答 ${items.length - skipped.length} / ${items.length} 題</p><b>答對 ${correct} 題</b><p>答錯 ${wrong.length} 題 · 未答 ${skipped.length} 題 · 待核對 ${pending} 題</p>
+ ${btn("回首頁", "go:0", "outline")} ${wrong.length ? btn("重練本次錯題", "retry", "primary") : btn("學習統計", "go:4", "primary")}
+ ${skipped.length ? btn("練習未答題", "retrySkipped", "outline") : ""}</div>
+ <h2 class="section">逐題回顧</h2><div class="list">${items.map(answerCard).join("")}</div>`;
   page = 6;
+  $("nav .on")?.removeAttribute("aria-current");
+  $("nav .on")?.classList.remove("on");
   document.body.classList.remove("practicing");
   window.scrollTo(0, 0);
   focusContent();
 }
-go(0, false);
+function retryItems(skipped) {
+  const items = state.lastResult.items.filter((l) =>
+    skipped ? l.ok === null && !l.answer : l.ok === false,
+  );
+  start(
+    items.map((l) => byId[l.id]),
+    skipped ? "未答題練習" : "錯題重練",
+  );
+}
+function assess(i, ok) {
+  if (page !== 6 || run) return;
+  const item = state.lastResult.items[i];
+  if (!item || item.ok !== null || !item.answer || byId[item.id].auto) return;
+  item.ok = ok;
+  logGrade({ ...item });
+  save();
+  results();
+  const details = main.querySelectorAll("details")[i];
+  details.open = true;
+  details.querySelector("summary").focus();
+}
+// Timed sessions resume against the original deadline. Untimed drills retain the home shortcut.
+go(run?.end ? 5 : !run && state.showResult && state.lastResult ? 6 : 0, false);
 function showNotes() {
   const ids = Object.keys(state.notes).filter(
     (id) => state.notes[id].trim() && byId[id],
@@ -698,12 +829,13 @@ function weekly() {
   while (counts.has(dayAt(offset--))) streak++;
   return `<section class="card week"><div class="line"><h2>近七天練習</h2><small>連續 ${streak} 天 · 共 ${values.reduce((a, b) => a + b, 0)} 題</small></div><div class="columns">${days.map((d, i) => `<div><small>${values[i]}</small><div class="column" style="height:${Math.max(3, (values[i] / max) * 85)}px"></div><small>${i === 6 ? "今天" : d.slice(5).replace("-", "/")}</small></div>`).join("")}</div></section>`;
 }
-function answerCard(l) {
+function answerCard(l, i) {
   const q = byId[l.id];
-  return `<details class="card"><summary><span class="${l.ok ? "good" : "bad"}">${l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
+  return `<details class="card"><summary><span class="${l.ok === null ? "on" : l.ok ? "good" : "bad"}">${l.ok === null ? (l.answer ? "待核對" : "未答") : l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
  ${questionContent(q, true)}
  ${q.o.map((o) => "<p>" + esc(optionText(o)) + "</p>").join("")}
  <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(q.a)}\n${esc(q.e)}</div>
+ ${l.ok === null && l.answer && !run ? btn("需複習", "assessWrong:" + i, "outline") + btn("答對", "assessRight:" + i, "primary") : ""}
  <label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${esc(state.notes[q.id] || "")}</textarea></label>
  </details>`;
 }
@@ -722,6 +854,7 @@ document.addEventListener("keydown", (e) => {
   )
     return;
   const q = current();
+  if (expireIfDue()) return;
   if (state.shortcuts !== false && e.key.toLowerCase() === "b") {
     e.preventDefault();
     starred();
@@ -734,6 +867,11 @@ document.addEventListener("keydown", (e) => {
       e.target.closest('.option[aria-pressed="true"]'))
   ) {
     e.preventDefault();
+    if (run.exam) {
+      if (run.pos + 1 < run.ids.length) jump(run.pos + 1);
+      else sheet();
+      return;
+    }
     if (run.answers[run.pos]) next();
     else if (run.choice.length) grade();
   } else if (
@@ -745,7 +883,7 @@ document.addEventListener("keydown", (e) => {
     if (q.o[index]) {
       e.preventDefault();
       choose(index);
-      document.querySelectorAll(".option")[index].focus();
+      document.querySelectorAll(".option")[index]?.focus();
     }
   }
 });
@@ -780,7 +918,19 @@ const actions = {
   grade: () => grade(),
   right: () => grade(true),
   wrong: () => grade(false),
-  retry: () => window.retry(),
+  retry: () => retryItems(false),
+  retrySkipped: () => retryItems(true),
+  mock,
+  beginMock: (i) =>
+    start(papers[i].qs, papers[i].name, +$("#duration").value, true),
+  previous: () => jump(run.pos - 1),
+  forward: () => jump(run.pos + 1),
+  jump,
+  sheet,
+  handIn,
+  lastResult: results,
+  assessWrong: (i) => assess(i, false),
+  assessRight: (i) => assess(i, true),
   paper,
   single,
   choose,
@@ -802,7 +952,7 @@ const actions = {
 };
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
-  if (!button || button.disabled) return;
+  if (!button || button.disabled || expireIfDue()) return;
   const [name, index] = button.dataset.action.split(":");
   if (Object.hasOwn(actions, name)) actions[name](Number(index), button);
 });
@@ -815,6 +965,7 @@ document.addEventListener(
 );
 document.addEventListener("input", ({ target }) => {
   if (target.matches("textarea[data-draft]")) {
+    if (expireIfDue()) return;
     run.draft = target.value;
     save();
   }
