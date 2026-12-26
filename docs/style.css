@@ -370,6 +370,7 @@ label input {
 }
 .figure {
   width: 100%;
+  min-height: 44px;
   padding: 0;
   margin: 12px 0;
   cursor: zoom-in;
@@ -1022,4 +1023,17 @@ textarea::placeholder {
   .quiz .actions button {
     flex: 1 1 auto;
   }
+}
+#updateNotice:not([hidden]) {
+  padding: 12px 0;
+  border-bottom: 1px solid currentColor;
+}
+.practicing #updateNotice,
+[data-install][hidden],
+#nativeInstall[hidden] {
+  display: none;
+}
+#installGuide {
+  margin: 20px 0;
+  min-height: 44px;
 }

@@ -8,7 +8,8 @@ import sys
 docs = Path(__file__).resolve().parents[1] / "docs"
 worker = docs / "sw.js"
 html = (docs / "index.html").read_text()
-urls = ["index.html", "peak.svg", *re.findall(r'(?:href|src)="([^"#]+)"', html)]
+icons = json.loads((docs / "manifest.webmanifest").read_text())["icons"]
+urls = ["offline.html", *(icon["src"] for icon in icons), "index.html", "peak.svg", *re.findall(r'(?:href|src)="([^"#]+)"', html)]
 shell = {url: sha256((docs / url.split("?")[0]).read_bytes()).hexdigest() for url in urls}
 bank = sha256((docs / "bank.js").read_bytes()).hexdigest()[:16]
 assert f"bank.js?v={bank}" in shell

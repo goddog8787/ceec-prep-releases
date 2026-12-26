@@ -46,14 +46,14 @@ def check(page, url):
     click("nav button:nth-child(2)")
     assert js("[subject,year,source,kind,search]")==['數學A','115','正式試題','單選題','財神廟']
     js("start([byId['ceec_115_math_a-18']], '雙圖')")
-    page.wait_for_function("Array.from(document.images).every(i=>i.naturalWidth>0)")
+    js("Promise.all(Array.from(document.images, i=>i.decode()))")
     assert page.locator('.figure').count()==2
     for width,height in [(320,568),(360,740),(390,844),(667,375),(800,900),(801,900),(1366,768)]:
         page.set_viewport_size(dict(width=width,height=height))
         for n in range(6):
             js("n=>go(n)",n)
             assert js("document.documentElement.scrollWidth<=innerWidth"),(width,n)
-        page.wait_for_function("Array.from(document.images).every(i=>i.naturalWidth>0)")
+        js("Promise.all(Array.from(document.images, i=>i.decode()))")
         assert js("""[...document.images].every(i=>i.width<=i.naturalWidth &&
           Math.abs(i.getBoundingClientRect().width*i.naturalHeight/i.naturalWidth
           -i.getBoundingClientRect().height)<1)""")
@@ -95,7 +95,7 @@ def check(page, url):
     page.route('**/images/*', lambda route: route.abort(), times=1)
     js("start([byId['ceec_115_math_a-1']], '重試', 1)")
     click('.figure.failed')
-    page.wait_for_function("document.querySelector('.figure img').naturalWidth>0")
+    js("document.querySelector('.figure img').decode()")
     click('.figure')
     js("run.end=Date.now()-1;tick()")
     assert js("!modal.open && !run && page===6 && state.log.length===2")
@@ -103,12 +103,13 @@ def check(page, url):
     print("Filters, grading, manual resume, image retry and timeout OK")
 
 
-def run_browser_test(test, handler=Handler):
+def run_browser_test(test, handler=Handler, engine="chromium"):
     docs = Path(__file__).resolve().parents[1] / 'docs'
     with ThreadingHTTPServer(('127.0.0.1',0),partial(handler,directory=str(docs))) as http:
         Thread(target=http.serve_forever,daemon=True).start()
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(executable_path=which('chromium'))
+            kind = getattr(pw, engine)
+            browser = kind.launch(executable_path=which('chromium') if engine == "chromium" else kind.executable_path)
             test(browser,f'http://127.0.0.1:{http.server_port}/')
             browser.close()
         http.shutdown()

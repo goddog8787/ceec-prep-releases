@@ -4,11 +4,17 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#08766b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="學測++" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="pwa/icon-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png" />
     <title>學測++｜練習中心</title>
     <link
       rel="preload"
@@ -16,12 +22,13 @@
       href="bank.js?v=12d6199d612ed945"
       fetchpriority="high"
     />
-    <link rel="stylesheet" href="style.css?v=8" />
+    <link rel="stylesheet" href="style.css?v=9" />
+    <script defer src="pwa.js?v=1"></script>
     <script defer src="bank.js?v=12d6199d612ed945"></script>
     <script defer src="icons.js"></script>
     <script defer src="storage.js?v=8"></script>
     <script defer src="search.js?v=6"></script>
-    <link id="app-script" rel="preload" as="script" href="app.js?v=9" />
+    <link id="app-script" rel="preload" as="script" href="app.js?v=10" />
     <script defer src="boot.js?v=8"></script>
   </head>
   <body>
@@ -40,6 +47,9 @@
         <button id="retrySave" hidden>重試儲存</button>
       </aside>
     </header>
+    <aside id="updateNotice" class="wrap" role="status" hidden>
+      新版已備妥。完成練習後，請關閉所有學測++ 分頁和主畫面 App，再重新開啟以更新。
+    </aside>
     <main class="wrap" id="content" tabindex="-1">
       <div class="card empty" role="status" id="loading">正在載入題庫…</div>
     </main>

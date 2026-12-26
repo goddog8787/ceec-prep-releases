@@ -90,11 +90,14 @@ function offlineStatus() {
     return "尚未啟用離線題庫，請保持連線。";
   return "離線題庫已啟用。附圖按需快取，未儲存的圖片仍需連線。";
 }
-$("#config").onclick = () =>
+$("#config").onclick = () => {
   popup(
     "學習設定",
-    `<form id="preferences"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>`,
+    `<form id="preferences"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
+      (window.webApp?.instructions() || ""),
   );
+  window.webApp?.bind();
+};
 function refreshGoal() {
   const fromGoal = document.activeElement.closest(".goal");
   home();
@@ -171,7 +174,14 @@ function home() {
    .filter((p) => p.session === "正式試題")
    .slice(0, 6)
    .map(paperButton)
-   .join("")}</div>`;
+   .join(
+     "",
+   )}</div><button type="button" class="link" id="installGuide" data-install hidden>將學測++ 加到主畫面</button>`;
+  $("#installGuide").onclick = () => {
+    popup("加入主畫面", webApp.instructions());
+    window.webApp?.bind();
+  };
+  window.webApp?.refresh();
 }
 function paperButton(p) {
   const count = p.qs.filter((q) => seen.has(q.id)).length;
@@ -1042,6 +1052,7 @@ if (location.protocol !== "file:" && "serviceWorker" in navigator) {
     () => {
       navigator.serviceWorker
         .register("./sw.js", { updateViaCache: "none" })
+        .then(window.webApp?.watch)
         .catch(() => console.warn("離線快取未啟用，請連線後重新載入。"));
     },
     { once: true },

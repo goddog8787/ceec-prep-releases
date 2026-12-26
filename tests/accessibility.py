@@ -1,7 +1,18 @@
 """Run python -B tests/accessibility.py. Set AXE_PATH to axe-core 4.14.1 axe.min.js for scans."""
 import os
 
-from practice import run_browser_test
+from threading import Event
+from practice import Handler, run_browser_test
+
+
+release_images = Event()
+
+
+class SlowImage(Handler):
+    def do_GET(self):
+        if self.path.startswith("/images/"):
+            release_images.wait(10)
+        super().do_GET()
 
 
 def check(browser, url):
@@ -49,7 +60,12 @@ def check(browser, url):
     js("""start([byId['ceec_115_math_a-1'],byId['ceec_115_math_a-2']],'keyboard')""")
     focused(".question-title")
     press("Tab")
-    focused(".figure")
+    try:
+        focused(".figure")
+        assert js("!document.querySelector('.figure img').complete")
+    finally:
+        release_images.set()
+    js("document.querySelector('.figure img').decode()")
     press("Enter")
     press("Tab")
     focused(".original")
@@ -151,4 +167,4 @@ def check(browser, url):
 
 
 if __name__ == "__main__":
-    run_browser_test(check)
+    run_browser_test(check, SlowImage)

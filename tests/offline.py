@@ -89,6 +89,7 @@ def check(browser, base):
     }"""
     revision = "incomplete"
     assert js(update) == "redundant"
+    assert p.is_hidden("#updateNotice")
     context.set_offline(True)
     p.goto(url+"index.html?offline")
     assert js("all.length===3031 && run.choice.length===1")
@@ -96,16 +97,28 @@ def check(browser, base):
     js("$('.figure img').decode()")
     assert js("localStorage.getItem('xuece-v1')") == saved
     assert js("fetch('bank.js?v=obsolete').then(()=>false,()=>true)")
+    p.goto(url+"missing/deep/link")
+    assert "尚未離線儲存" in p.inner_text("h1")
+    assert js("document.querySelector('a').href") == url
+    p.click("a")
+    p.locator(".hero").wait_for()
+    assert js("localStorage.getItem('xuece-v1')") == saved
+    js("go(5)")
     context.set_offline(False)
     print("Incomplete update rejected, offline reload, draft and image OK")
 
     revision = "updated"
     assert js(update) == "installed"
+    assert p.is_hidden("#updateNotice") and js("run.choice.length===1 && page===5")
+    js("go(0)")
+    p.locator("#updateNotice").wait_for()
+    assert "新版已備妥" in p.inner_text("#updateNotice")
     assert not js("getComputedStyle(document.body).getPropertyValue('--revision')")
     p.close()
     p = context.new_page()
     p.goto(url+"?fresh")
     assert p.evaluate("getComputedStyle(document.body).getPropertyValue('--revision')==='updated'")
+    assert p.is_hidden("#updateNotice")
     keys = p.evaluate("caches.keys()")
     assert sorted(keys) == sorted(["xuece:another-site:shell:keep", "xuece:"+url+":shell:updated"]), keys
     assert p.evaluate("localStorage.getItem('xuece-v1')") == saved

@@ -1,6 +1,7 @@
 """Run python -B tests/integrity.py with Playwright and Chromium."""
 import json
 from pathlib import Path
+from playwright.sync_api import expect
 from practice import run_browser_test
 
 
@@ -56,18 +57,18 @@ def check(browser, url):
                 dict(data,run=dict(data["run"],pos=999))]:
         js("document.querySelector('#importStatus').textContent=''")
         upload(bad)
-        page.wait_for_function("document.querySelector('#importStatus').textContent.length>0")
+        expect(page.locator("#importStatus")).not_to_have_text("")
         assert js(stored)==before
 
     page.once("dialog",lambda dialog:dialog.dismiss())
     upload(data)
-    page.wait_for_function("!document.querySelector('#restore').disabled")
+    expect(page.locator("#restore")).to_be_enabled()
     assert js(stored)==before
     js("""()=>{window.realSet=Storage.prototype.setItem;
          Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')}}""")
     page.once("dialog",lambda dialog:dialog.accept())
     upload(data)
-    page.wait_for_function("document.querySelector('#importStatus').textContent.includes('原進度')")
+    expect(page.locator("#importStatus")).to_contain_text("原進度")
     assert js(stored)==before
     js("()=>{Storage.prototype.setItem=window.realSet}")
     page.once("dialog",lambda dialog:dialog.accept())
