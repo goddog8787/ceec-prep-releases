@@ -5,20 +5,21 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#08766b" />
     <title>學測++｜練習中心</title>
-    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="style.css?v=6" />
     <script defer src="bank.js?v=12d6199d612ed945"></script>
     <script defer src="icons.js"></script>
     <script defer src="storage.js?v=4"></script>
     <script defer src="search.js?v=5"></script>
-    <link rel="preload" as="script" href="app.js?v=5" />
+    <link rel="preload" as="script" href="app.js?v=6" />
   </head>
   <body>
+    <a href="#content" class="skip">跳到主要內容</a>
     <header>
       <div class="wrap">
         <button id="home" aria-label="學測++，回到首頁">
           <strong><span id="logo"></span>學測<em>++</em></strong>
         </button>
-        <nav></nav>
+        <nav aria-label="主選單"></nav>
         <button id="config" aria-label="設定"></button>
       </div>
       <aside id="storage" role="alert" hidden>
@@ -27,10 +28,10 @@
         <button id="retrySave" hidden>重試儲存</button>
       </aside>
     </header>
-    <main class="wrap">
+    <main class="wrap" id="content" tabindex="-1">
       <div class="card empty" role="status" id="loading">正在載入題庫…</div>
     </main>
-    <dialog></dialog>
+    <dialog aria-labelledby="dialog-title"></dialog>
     <script>
       // Start only after the bank has loaded. Never reconcile saved IDs against a missing bank.
       document.addEventListener("DOMContentLoaded", () => {

@@ -127,7 +127,7 @@ h3 {
 }
 .muted,
 small {
-  color: #657c7d;
+  color: #546c6d;
   font-weight: 400;
   font-size: 14px;
 }
@@ -739,10 +739,11 @@ header {
 }
 .large .stem,
 .large .option,
-.large .quiz textarea,
+.large textarea,
 .large .feedback,
+.large details summary,
 .large details p {
-  font-size: 21px;
+  font-size: max(21px, 1.3125rem);
   line-height: 1.85;
 }
 .week {
@@ -908,4 +909,85 @@ details p {
 #storage button {
   padding: 5px 9px;
   text-decoration: underline;
+}
+
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 10px 16px;
+  color: #fff;
+  background: #115e55;
+  transform: translateY(-150%);
+}
+.skip:focus {
+  transform: none;
+}
+:focus-visible {
+  outline: 3px solid #005caa;
+  outline-offset: 2px;
+}
+.dark :focus-visible {
+  outline-color: #88cbff;
+}
+nav button:focus-visible {
+  outline-offset: -4px;
+}
+#question-type {
+  font-size: 17px;
+}
+.question-title {
+  font-size: inherit;
+}
+input:not([type="checkbox"]),
+select,
+textarea,
+.option:not(.on, .good, .bad) {
+  border-color: #809191;
+}
+.dark :is(input, select, textarea, .option:not(.on, .good, .bad)) {
+  border-color: #848484;
+}
+.dark .option.on {
+  border-color: #63e3cf;
+}
+.dark .option.good {
+  border-color: #92f6cf;
+}
+.dark .option.bad {
+  border-color: #ffc2ba;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #546c6d;
+  opacity: 1;
+}
+.dark :is(input, textarea)::placeholder {
+  color: #bdbdbd;
+}
+.option[aria-pressed="true"]:not(:disabled) {
+  box-shadow: inset 4px 0 currentColor;
+}
+.large :is(#question-type, .question-title small, .quiz .actions button) {
+  font-size: max(18px, 1.125rem);
+}
+.large .quiz .actions {
+  flex-wrap: wrap;
+}
+.large .quiz .actions button {
+  min-width: fit-content;
+}
+.large .quiz .actions .primary {
+  flex-grow: 1;
+}
+.large .quiz textarea,
+.large details textarea,
+.large #note {
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
 }

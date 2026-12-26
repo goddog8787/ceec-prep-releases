@@ -57,6 +57,8 @@ const select = (id, arr, value = "") =>
   `<select id="${id}">${arr.map((x) => `<option ${x === value ? "selected" : ""}>${x}</option>`).join("")}</select>`;
 function popup(name, content) {
   modal.innerHTML = heading(name, btn(icon("x"), "modal.close()")) + content;
+  modal.querySelector("h1").id = "dialog-title";
+  modal.querySelector("button").setAttribute("aria-label", "關閉");
   modal.showModal();
 }
 $("#home").onclick = () => go(0);
@@ -83,9 +85,19 @@ $("#config").innerHTML = icon("settings");
 $("#config").onclick = () =>
   popup(
     "學習設定",
-    `<form onsubmit="event.preventDefault();state.goal=+$('#goal').value;state.large=$('#large').checked;state.dark=$('#dark').checked;appearance();save();modal.close();if(page===0)go(0)"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目與選項<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form>`,
+    `<form onsubmit="event.preventDefault();state.goal=+$('#goal').value;state.large=$('#large').checked;state.shortcuts=$('#shortcuts').checked;state.dark=$('#dark').checked;appearance();save();modal.close();if(page===0)refreshGoal();if(page===5)updateHint()"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form>`,
   );
-function go(n) {
+function refreshGoal() {
+  const fromGoal = document.activeElement.closest(".goal");
+  home();
+  if (fromGoal) $(".goal button").focus();
+}
+function focusContent(target = main.querySelector("h1")) {
+  if (!target) return;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+}
+function go(n, moveFocus = true) {
   clearInterval(interval);
   page = n;
   document.body.classList.toggle("practicing", n === 5);
@@ -96,11 +108,13 @@ function go(n) {
       btn(icon(navicons[i]) + t, "go(" + i + ")", i === n ? "on" : ""),
     )
     .join("");
+  $("nav .on")?.setAttribute("aria-current", "page");
   if (n === 0) home();
   if (n === 1) library();
   if (n === 2 || n === 3) collection(n === 2 ? state.wrong : state.stars);
   if (n === 4) stats();
   if (n === 5) quiz();
+  if (moveFocus) focusContent();
 }
 function home() {
   const today = state.log.filter((l) => l.day === date()).length;
@@ -159,7 +173,7 @@ function browse(s) {
 }
 function library() {
   main.innerHTML =
-    heading("試題庫", '<small id="count"></small>') +
+    heading("試題庫", '<small id="count" role="status"></small>') +
     `<div class="filters">${select("sub", ["全部科目", ...names], subject)}${select(
       "year",
       [
@@ -222,6 +236,7 @@ function practiceFiltered() {
   start(shuffle(filtered.slice()).slice(0, 10), "篩選練習");
 }
 function moreResults() {
+  const previous = shown;
   $("#more")?.remove();
   $("#hits").insertAdjacentHTML(
     "beforeend",
@@ -238,6 +253,7 @@ function moreResults() {
         (filtered.length - shown) +
         " 題）</button>",
     );
+  if (previous) $("#hits").children[previous]?.focus();
 }
 function questionButton(q) {
   return btn(
@@ -266,9 +282,10 @@ function collection(ids) {
         : "<small>" + ids.length + " 題</small>",
     ) +
     (ids.length
-      ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input id="reviewSearch" type="search" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
+      ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input aria-label="搜尋題目或筆記" id="reviewSearch" type="search" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
       : `<div class="card empty">${icon(navicons[page])}<p>${page === 2 ? "答錯的題目會自動加入，答對後就會移出。" : "作答時點選書籤，就能把題目收藏在這裡。"}</p>${btn("前往試題庫", "go(1)", "primary")}</div>`);
   if (!ids.length) return;
+  $("#reviewSubject").setAttribute("aria-label", "複習科目");
   function update() {
     const s = $("#reviewSubject"),
       term = $("#reviewSearch").value.trim().toLowerCase();
@@ -477,6 +494,7 @@ function revealAnswer() {
   run.reveal = true;
   save();
   quiz();
+  focusContent($(".feedback"));
   $(".feedback")?.scrollIntoView({ block: "start" });
 }
 const current = () => byId[run.ids[run.pos]];
@@ -488,25 +506,35 @@ function quiz() {
     done = run.answers[run.pos],
     star = state.stars.includes(q.id),
     manual = !q.auto;
-  main.innerHTML = `<div class="quiz"><div class="line">${btn(icon("arrow-left") + "暫離", "go(0)")}<b id="time"></b>${btn(icon("bookmark") + (star ? "已收藏" : "收藏"), "starred()", star ? "on" : "")}</div>
+  main.innerHTML = `<div class="quiz"><div class="line">${btn(icon("arrow-left") + "暫離", "go(0)")}<b id="time" ${run.end ? 'role="timer" aria-label="剩餘時間"' : ""}></b>${btn(icon("bookmark") + (star ? "已收藏" : "收藏"), "starred()", star ? "on" : "")}</div>
  <div class="bar"><div style="width:${(100 * (run.pos + 1)) / run.ids.length}%"></div></div>
- <div class="line"><small>${esc(q.paper.name)} · 第 ${q.n} 題</small><small>${run.pos + 1} / ${run.ids.length}</small></div>
- <section class="card"><h3>${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h3>
+ <h1 class="line question-title"><small>${esc(q.paper.name)} · 第 ${q.n} 題</small><small>${run.pos + 1} / ${run.ids.length}</small></h1>
+ <section class="card"><h2 id="question-type">${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h2>
  ${questionContent(q)}
- <div class="list">${q.o.map((o, i) => btn(esc(o), "choose(" + i + ")", "outline option")).join("")}</div>
- ${manual ? '<textarea rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" oninput="run.draft=this.value;save()">' + esc(run.draft) + "</textarea>" : ""}
+ <div class="list" role="group" aria-labelledby="question-type">${q.o.map((o, i) => btn(esc(o), "choose(" + i + ")", "outline option")).join("")}</div>
+ ${manual ? '<textarea aria-label="作答內容或計算過程" rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" oninput="run.draft=this.value;save()">' + esc(run.draft) + "</textarea>" : ""}
  ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}\n${esc(q.e)}</div><label>我的筆記<textarea rows="2" oninput="setNote(current().id,this.value)">${esc(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
  <div class="line actions">${btn("結束練習", "stopQuiz()")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next()", "primary") : manual ? (run.reveal ? btn("需複習", "grade(false)", "outline") + btn("答對", "grade(true)", "primary") : btn("核對答案", "revealAnswer()", "primary")) : btn("確認答案", "grade()", "primary submit")}</div></div>`;
+  $(".quiz .line button:last-child").setAttribute("aria-pressed", String(star));
   if (q.auto)
     $(".quiz").insertAdjacentHTML(
       "beforeend",
-      '<p class="muted shortcuts">數字鍵選答案 · Enter 確認或下一題 · B 收藏</p>',
+      '<p class="muted shortcuts"></p>',
     );
+  updateHint();
   mark();
   if (run.end) {
     interval = setInterval(tick, 500);
     tick();
   }
+}
+function updateHint() {
+  const hint = $(".shortcuts");
+  if (hint)
+    hint.textContent =
+      state.shortcuts === false
+        ? "Enter 確認或下一題"
+        : "數字鍵選答案 · Enter 確認或下一題 · B 收藏";
 }
 function mark() {
   const q = current(),
@@ -546,6 +574,7 @@ function starred() {
   const star = state.stars.includes(current().id);
   const button = $(".quiz .line button:last-child");
   button.classList.toggle("on", star);
+  button.setAttribute("aria-pressed", String(star));
   button.innerHTML = icon("bookmark") + (star ? "已收藏" : "收藏");
 }
 function choose(i) {
@@ -578,6 +607,7 @@ function grade(ok) {
   seen.add(record.id);
   toggle(state.wrong, q.id, !ok);
   quiz();
+  focusContent($(".feedback"));
   $(".feedback")?.scrollIntoView({ block: "start" });
 }
 function next() {
@@ -610,8 +640,9 @@ function finish(timeout = false) {
   page = 6;
   document.body.classList.remove("practicing");
   window.scrollTo(0, 0);
+  focusContent();
 }
-go(0);
+go(0, false);
 function showNotes() {
   const ids = Object.keys(state.notes).filter(
     (id) => state.notes[id].trim() && byId[id],
@@ -628,12 +659,14 @@ function showNotes() {
       '<div class="card empty">作答後，在參考答案下方寫下心得，就會收錄在這裡。</div>') +
     "</div>";
   window.scrollTo(0, 0);
+  document.title = "學測++｜我的筆記";
+  focusContent();
 }
 function editNote(i) {
   const q = all[i];
   popup(
     "編輯筆記",
-    `<textarea id="note" rows="6">${esc(state.notes[q.id])}</textarea><small>清空內容並儲存即可刪除。</small><br>${btn("儲存", "saveNote(" + i + ")", "primary wide")}`,
+    `<textarea aria-label="筆記內容" id="note" rows="6">${esc(state.notes[q.id])}</textarea><small>清空內容並儲存即可刪除。</small><br>${btn("儲存", "saveNote(" + i + ")", "primary wide")}`,
   );
 }
 function saveNote(i) {
@@ -671,16 +704,18 @@ document.addEventListener("keydown", (e) => {
   if (
     page !== 5 ||
     modal.open ||
+    e.defaultPrevented ||
     e.repeat ||
     e.isComposing ||
     e.ctrlKey ||
     e.metaKey ||
     e.altKey ||
+    e.target.isContentEditable ||
     e.target.closest("input,textarea,select")
   )
     return;
   const q = current();
-  if (e.key.toLowerCase() === "b") {
+  if (state.shortcuts !== false && e.key.toLowerCase() === "b") {
     e.preventDefault();
     starred();
     return;
@@ -688,17 +723,22 @@ document.addEventListener("keydown", (e) => {
   if (!q.auto) return;
   if (
     e.key === "Enter" &&
-    (!e.target.closest("button,a") || e.target.closest(".option"))
+    (!e.target.closest("button,a") ||
+      e.target.closest('.option[aria-pressed="true"]'))
   ) {
     e.preventDefault();
     if (run.answers[run.pos]) next();
     else if (run.choice.length) grade();
-  } else if (/^[0-9]$/.test(e.key) && !run.answers[run.pos]) {
+  } else if (
+    state.shortcuts !== false &&
+    /^[0-9]$/.test(e.key) &&
+    !run.answers[run.pos]
+  ) {
     const index = e.key === "0" ? 9 : Number(e.key) - 1;
     if (q.o[index]) {
       e.preventDefault();
-      document.activeElement.blur();
       choose(index);
+      document.querySelectorAll(".option")[index].focus();
     }
   }
 });
