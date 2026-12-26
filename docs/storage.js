@@ -1,0 +1,176 @@
+// Keep the v1 shape, including fields introduced by other releases.
+function loadProgress(byId) {
+  const key = "xuece-v1";
+  const notice = document.querySelector("#storage");
+  const known = (id) => typeof id === "string" && Object.hasOwn(byId, id);
+  const object = (x) => x && typeof x === "object" && !Array.isArray(x);
+  const text = (x) => (typeof x === "string" ? x : "");
+  let snapshot,
+    backupNeeded = false,
+    raw = {};
+
+  function warn(message, retry = false) {
+    notice.hidden = false;
+    notice.querySelector("span").textContent = message;
+    notice.querySelector("#retrySave").hidden = !retry;
+  }
+  try {
+    snapshot = localStorage.getItem(key);
+    if (snapshot !== null) {
+      const parsed = JSON.parse(snapshot);
+      if (object(parsed)) raw = parsed;
+      else backupNeeded = true;
+    }
+  } catch {
+    if (snapshot !== undefined) backupNeeded = true;
+    else warn("無法讀取瀏覽器儲存空間。本次進度只在此分頁保留。");
+  }
+
+  function list(value) {
+    if (Array.isArray(value)) return value;
+    if (value !== undefined) backupNeeded = true;
+    return [];
+  }
+  function ids(value) {
+    const original = list(value);
+    const valid = [...new Set(original.filter(known))];
+    if (valid.length !== original.length) backupNeeded = true;
+    return valid;
+  }
+  function validRecord(r) {
+    if (
+      !object(r) ||
+      !known(r.id) ||
+      typeof r.ok !== "boolean" ||
+      typeof r.day !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(r.day)
+    )
+      return false;
+    const day = new Date(r.day + "T00:00:00Z");
+    return (
+      Number.isFinite(day.getTime()) && day.toISOString().startsWith(r.day)
+    );
+  }
+  function record(r) {
+    if (r.answer === undefined || typeof r.answer === "string") return r;
+    backupNeeded = true;
+    return {
+      ...r,
+      answer: typeof r.answer === "number" ? String(r.answer) : "",
+    };
+  }
+  function restoreRun(r) {
+    if (
+      !object(r) ||
+      !Array.isArray(r.ids) ||
+      !r.ids.every(known) ||
+      !Number.isInteger(r.pos) ||
+      r.pos < 0 ||
+      r.pos >= r.ids.length
+    )
+      return null;
+    const answers = r.answers ?? [];
+    // Do not shift a grade onto a different question or count it a second time.
+    if (
+      !Array.isArray(answers) ||
+      ![r.pos, r.pos + 1].includes(answers.length) ||
+      !answers.every((a, i) => validRecord(a) && a.id === r.ids[i])
+    )
+      return null;
+    const q = byId[r.ids[r.pos]];
+    const keys = q.o.map((o) => o[1]);
+    const choices = list(r.choice);
+    const choice = [...new Set(choices.filter((k) => keys.includes(k)))];
+    if (
+      choice.length !== choices.length ||
+      (r.draft !== undefined && typeof r.draft !== "string")
+    )
+      backupNeeded = true;
+    if (r.end != null && (!Number.isSafeInteger(r.end) || r.end < 0))
+      return null;
+    return {
+      ...r,
+      answers: answers.map(record),
+      choice,
+      draft: text(r.draft),
+      end: r.end ?? 0,
+      name: text(r.name) || "上次練習",
+      reveal: !q.auto && r.reveal === true,
+    };
+  }
+  const history = list(raw.log);
+  const log = history.filter(validRecord).map(record);
+  if (log.length !== history.length) backupNeeded = true;
+  // Keep all attempts for statistics. Only the latest outcome determines review.
+  const previous = ids(raw.wrong);
+  const outcomes = new Map();
+  for (let i = log.length - 1; i >= 0; i--) {
+    const { id, ok } = log[i];
+    if (!outcomes.has(id)) outcomes.set(id, ok);
+  }
+  const wrong = new Set(previous.filter((id) => !outcomes.get(id)));
+  for (const [id, ok] of outcomes) if (!ok) wrong.add(id);
+  if (previous.some((id) => !wrong.has(id))) backupNeeded = true;
+  const notes = {};
+  if (raw.notes !== undefined && !object(raw.notes)) backupNeeded = true;
+  for (const [id, value] of Object.entries(
+    object(raw.notes) ? raw.notes : {},
+  )) {
+    if (!known(id) || typeof value !== "string") backupNeeded = true;
+    else if (value.trim()) notes[id] = value;
+  }
+  const run = restoreRun(raw.run);
+  if (raw.run != null && !run) backupNeeded = true;
+  const goal = typeof raw.goal === "string" ? Number(raw.goal) : raw.goal;
+  const validGoal = Number.isInteger(goal) && goal >= 1 && goal <= 999;
+  if (raw.goal !== undefined && !validGoal) backupNeeded = true;
+  const state = {
+    ...raw,
+    log,
+    wrong: [...wrong],
+    stars: ids(raw.stars),
+    notes,
+    run,
+    goal: validGoal ? goal : 20,
+    dark: raw.dark === true,
+    large: raw.large === true,
+  };
+  if (backupNeeded) warn("部分舊紀錄無法使用。下次儲存前會先備份原始紀錄。");
+
+  const conflict = () =>
+    warn("其他分頁已更新紀錄。此頁暫停儲存，請先下載本頁進度再重新整理。");
+  window.addEventListener("storage", (e) => {
+    if ((e.key === key || e.key === null) && e.storageArea === localStorage)
+      conflict();
+  });
+  function persist() {
+    if (snapshot === undefined) return;
+    try {
+      if (localStorage.getItem(key) !== snapshot) return conflict();
+      if (backupNeeded) {
+        const backup = key + "-backup-" + Date.now();
+        if (localStorage.getItem(backup) !== null)
+          throw new Error("Backup exists");
+        localStorage.setItem(backup, snapshot);
+        backupNeeded = false;
+      }
+      const next = JSON.stringify(state);
+      localStorage.setItem(key, next);
+      snapshot = next;
+      notice.hidden = true;
+    } catch {
+      warn("無法儲存。新進度僅在此頁保留，請下載或釋出空間後重試。", true);
+    }
+  }
+  notice.querySelector("#retrySave").onclick = persist;
+  notice.querySelector("#downloadProgress").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(state)], { type: "application/json" }),
+    );
+    a.download = "xuece-progress.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+  return { state, persist };
+}

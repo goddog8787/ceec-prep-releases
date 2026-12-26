@@ -25,19 +25,6 @@ const tabs = ["練習首頁", "試題庫", "錯題本", "我的收藏", "學習�
 const btn = (label, action, cls = "") =>
   `<button class="${cls}" onclick="${action}">${label}</button>`;
 const date = () => new Date().toLocaleDateString("sv-SE");
-const state = JSON.parse(localStorage.getItem("xuece-v1") || "null") || {
-  goal: 20,
-  wrong: [],
-  stars: [],
-  log: [],
-  notes: {},
-};
-let run = state.run,
-  page = 0,
-  interval,
-  subject = "",
-  year = "",
-  search = "";
 const all = papers.flatMap((p) =>
   p.qs.map((q) => {
     q.paper = p;
@@ -47,9 +34,16 @@ const all = papers.flatMap((p) =>
   }),
 );
 const byId = Object.fromEntries(all.map((q) => [q.id, q]));
+const { state, persist } = loadProgress(byId);
+let run = state.run,
+  page = 0,
+  interval,
+  subject = "",
+  year = "",
+  search = "";
 function save() {
   state.run = run;
-  localStorage.setItem("xuece-v1", JSON.stringify(state));
+  persist();
 }
 function toggle(arr, id, flag = !arr.includes(id)) {
   if (arr.includes(id)) arr.splice(arr.indexOf(id), 1);
@@ -116,7 +110,7 @@ function home() {
       `<span class="muted">${icon("calendar-days")}${new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" })}</span>`,
     ) +
     `
- <div class="grid"><section class="hero"><span class="tag">${resume ? icon("history") + " 已儲存進度" : icon("flame") + " 每日挑戰"}</span>
+ <div class="grid"><section class="hero"><span class="tag">${resume ? icon("history") + " 上次進度" : icon("flame") + " 每日挑戰"}</span>
  <h2>${resume ? (run.end && run.end <= Date.now() ? "計時已結束" : "繼續上次練習") : "今天，來練 10 題"}</h2>
  <p>${resume ? esc(run.name) + " ・ 第 " + (run.pos + 1) + " / " + run.ids.length + " 題" : "六科隨機選題，逐題核對答案。"}</p>
  ${btn((resume ? (run.end && run.end <= Date.now() ? "查看成果" : "繼續作答") : "開始挑戰") + icon("arrow-right"), resume ? "go(5)" : "daily()", "primary")}</section>
@@ -504,7 +498,7 @@ function quiz() {
  ${questionContent(q)}
  <div class="list">${q.o.map((o, i) => btn(esc(o), "choose(" + i + ")", "outline option")).join("")}</div>
  ${manual ? '<textarea rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" oninput="run.draft=this.value;save()">' + esc(run.draft) + "</textarea>" : ""}
- ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}\n${esc(q.e)}</div><label>我的筆記<textarea rows="2" oninput="state.notes[current().id]=this.value;save()">${esc(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
+ ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}\n${esc(q.e)}</div><label>我的筆記<textarea rows="2" oninput="setNote(current().id,this.value)">${esc(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
  <div class="line actions">${btn("結束練習", "stopQuiz()")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next()", "primary") : manual ? (run.reveal ? btn("需複習", "grade(false)", "outline") + btn("答對", "grade(true)", "primary") : btn("核對答案", "revealAnswer()", "primary")) : btn("確認答案", "grade()", "primary submit")}</div></div>`;
   if (q.auto)
     $(".quiz").insertAdjacentHTML(
@@ -646,8 +640,7 @@ function editNote(i) {
   );
 }
 function saveNote(i) {
-  state.notes[all[i].id] = $("#note").value;
-  save();
+  setNote(all[i].id, $("#note").value);
   modal.close();
   showNotes();
 }
@@ -713,6 +706,10 @@ document.addEventListener("keydown", (e) => {
   }
 });
 function recordNote(i, value) {
-  state.notes[all[i].id] = value;
+  setNote(all[i].id, value);
+}
+function setNote(id, value) {
+  if (value.trim()) state.notes[id] = value;
+  else delete state.notes[id];
   save();
 }

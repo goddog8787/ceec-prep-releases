@@ -896,3 +896,16 @@ details p {
     margin: 4px 0;
   }
 }
+#storage:not([hidden]) {
+  padding: 6px 4%;
+  background: #ffedc4;
+  color: #402e0b;
+  font-size: 14px;
+}
+#storage button[hidden] {
+  display: none;
+}
+#storage button {
+  padding: 5px 9px;
+  text-decoration: underline;
+}

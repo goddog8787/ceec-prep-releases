@@ -103,12 +103,16 @@ def check(page, url):
     print("Filters, grading, manual resume, image retry and timeout OK")
 
 
-if __name__ == '__main__':
+def run_browser_test(test):
     docs = Path(__file__).resolve().parents[1] / 'docs'
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(docs))) as http:
         Thread(target=http.serve_forever,daemon=True).start()
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=which('chromium'))
-            check(browser.new_page(),f'http://127.0.0.1:{http.server_port}/')
+            test(browser,f'http://127.0.0.1:{http.server_port}/')
             browser.close()
         http.shutdown()
+
+
+if __name__ == '__main__':
+    run_browser_test(lambda browser, url: check(browser.new_page(), url))

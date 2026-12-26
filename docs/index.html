@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#08766b" />
     <title>學測++｜練習中心</title>
-    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="style.css?v=4" />
   </head>
   <body>
     <header>
@@ -16,11 +16,17 @@
         <nav></nav>
         <button id="config" aria-label="設定"></button>
       </div>
+      <aside id="storage" role="alert" hidden>
+        <span></span>
+        <button id="downloadProgress">下載本頁進度</button>
+        <button id="retrySave" hidden>重試儲存</button>
+      </aside>
     </header>
     <main class="wrap"></main>
     <dialog></dialog>
     <script src="icons.js"></script>
     <script src="bank.js"></script>
-    <script src="app.js?v=3"></script>
+    <script src="storage.js?v=4"></script>
+    <script src="app.js?v=4"></script>
   </body>
 </html>
