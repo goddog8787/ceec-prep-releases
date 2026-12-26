@@ -131,7 +131,7 @@ def check(browser, url):
         js("dark=>{state.dark=dark;appearance()}",dark)
         for step in ["go(0)", "go(1)", "go(2)", "go(3)", "go(4)", "custom(true)",
                      "modal.close();start([byId['ceec_115_math_a-1']],'test')",
-                     "choose(0);grade()", "next()", "go(3);showNotes()",
+                     "choose(0);grade()", "next()", "showShare(outputQuestions())", "modal.close();go(3);showNotes()",
                      "editNote(all.indexOf(byId['ceec_115_math_a-1']))",
                      "modal.close();document.querySelector('#config').click()"]:
             js(step)

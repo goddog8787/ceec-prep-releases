@@ -407,6 +407,7 @@ dialog.viewer {
   font-size: 16px;
 }
 .original {
+  min-height: 44px;
   overflow: auto;
   max-height: calc(96dvh - 80px);
   overscroll-behavior: contain;
@@ -1036,4 +1037,109 @@ textarea::placeholder {
 #installGuide {
   margin: 20px 0;
   min-height: 44px;
+}
+
+.output-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px;
+}
+.output-tools button {
+  min-height: 44px;
+  flex: 1 1 auto;
+}
+.output-tools button[hidden],
+.output-status:empty,
+#worksheet {
+  display: none;
+}
+#shareItem {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+#shareText {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+@page {
+  size: A4;
+  margin: 15mm;
+}
+@media print {
+  html:has(dialog[open]) {
+    overflow: visible;
+  }
+  body > :not(#worksheet),
+  dialog::backdrop {
+    display: none !important;
+  }
+  body,
+  body.dark {
+    background: white;
+    color: black;
+  }
+  body:not(:has(#worksheet))::before {
+    content: "學測++　請從錯題本或考後回顧選擇列印。";
+  }
+  #worksheet {
+    display: block;
+    font:
+      11pt/1.6 system-ui,
+      sans-serif;
+    overflow-wrap: anywhere;
+    color: black;
+  }
+  #worksheet h1 {
+    font-size: 17pt;
+    border-bottom: 2pt solid;
+    padding-bottom: 3mm;
+    margin: 0 0 4mm;
+  }
+  #worksheet h2 {
+    font-size: 12pt;
+    break-after: avoid;
+    margin: 0 0 2mm;
+  }
+  #worksheet article {
+    break-inside: avoid;
+    border-bottom: 0.5pt solid #bbb;
+    padding-block: 4mm;
+  }
+  #worksheet img {
+    display: block;
+    max-width: 100%;
+    max-height: 200mm;
+    width: auto;
+    height: auto;
+    margin: 2mm auto;
+    break-inside: avoid;
+  }
+  #worksheet .scanned > :is(.stem, p) {
+    display: none;
+  }
+  #worksheet .stem,
+  #worksheet p,
+  #worksheet .solution {
+    margin: 1.5mm 0;
+    font-size: inherit;
+    white-space: pre-wrap;
+    line-height: 1.6;
+    orphans: 2;
+    widows: 2;
+  }
+  #worksheet .solution {
+    border-left: 2pt solid;
+    padding-left: 3mm;
+    break-inside: avoid;
+  }
+  #worksheet .blank {
+    margin-top: 4mm;
+    break-before: avoid;
+  }
+  #worksheet section {
+    break-before: page;
+  }
 }

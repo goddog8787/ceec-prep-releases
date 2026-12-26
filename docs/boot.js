@@ -93,6 +93,7 @@ function boot() {
     if (
       typeof icons === "undefined" ||
       typeof createCatalog !== "function" ||
+      typeof printSheet !== "function" ||
       typeof loadProgress !== "function"
     )
       return failed();

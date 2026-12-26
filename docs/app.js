@@ -114,6 +114,9 @@ function stopTimer() {
 }
 function go(n, moveFocus = true) {
   if (n === 5 && !run) return;
+  $("#worksheet")?.remove();
+  if (n !== 7 && location.hash.startsWith("#q="))
+    history.replaceState(null, "", location.pathname + location.search);
   stopTimer();
   page = n;
   document.body.classList.toggle("practicing", n === 5);
@@ -131,6 +134,11 @@ function go(n, moveFocus = true) {
   }
   if (expireIfDue()) return;
   if (n === 6) return results();
+  if (n === 7) {
+    renderShared(sharedQuestion);
+    if (moveFocus) focusContent();
+    return;
+  }
   if (state.showResult) {
     state.showResult = false;
     save();
@@ -322,6 +330,7 @@ function collection(ids) {
   if (!ids.length) return;
   $("#reviewSubject").setAttribute("aria-label", "複習科目");
   function update() {
+    $("#worksheet")?.remove();
     const s = $("#reviewSubject"),
       term = $("#reviewSearch").value.trim().toLowerCase();
     reviewIds = ids.filter(
@@ -333,6 +342,7 @@ function collection(ids) {
     );
     $("#reviewList").innerHTML = reviewIds.length
       ? btn("開始重練 · " + reviewIds.length + " 題", "review", "primary") +
+        (page === 2 ? outputControls("列印練習單") : "") +
         reviewIds.map((id) => questionButton(byId[id])).join("")
       : "沒有符合的題目";
   }
@@ -501,13 +511,15 @@ function start(qs, name, mins = 0, exam = false) {
   go(5);
 }
 // 原卷截圖保留公式與排版。其他插圖仍緊接在題幹之後。
-function questionContent(q, review = false) {
+function questionContent(q, mode = "quiz") {
   const stem = '<div class="stem">' + esc(q.s) + "</div>";
   const figures = q.i
     .map((file, index) => {
       const label = "第 " + q.n + " 題附圖 " + (index + 1);
+      if (mode === "print")
+        return `<img src="images/${esc(file)}" alt="${label}（無法載入，請連線後再印）">`;
       return `<button type="button" class="figure" aria-label="${label}，查看原圖" data-action="figure">
-      <img ${review ? 'loading="lazy"' : 'fetchpriority="high"'} src="images/${esc(file)}" alt="${label}">
+      <img ${mode === "review" ? 'loading="lazy"' : 'fetchpriority="high"'} src="images/${esc(file)}" alt="${label}">
     </button>`;
     })
     .join("");
@@ -776,6 +788,7 @@ function results() {
     state.showResult = true;
     save();
   }
+  $("#worksheet")?.remove();
   document.title = "學測++｜練習成果";
   const { name, timeout, items } = result;
   const correct = items.filter((l) => l.ok === true).length;
@@ -785,7 +798,7 @@ function results() {
   main.innerHTML = `<div class="card empty"><h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(name)} · 已答 ${items.length - skipped.length} / ${items.length} 題</p><b>答對 ${correct} 題</b><p>答錯 ${wrong.length} 題 · 未答 ${skipped.length} 題 · 待核對 ${pending} 題</p>
  ${btn("回首頁", "go:0", "outline")} ${wrong.length ? btn("重練本次錯題", "retry", "primary") : btn("學習統計", "go:4", "primary")}
  ${skipped.length ? btn("練習未答題", "retrySkipped", "outline") : ""}</div>
- <h2 class="section">逐題回顧</h2><div class="list">${items.map(answerCard).join("")}</div>`;
+ <h2 class="section">逐題回顧</h2>${outputControls("列印回顧")}<div class="list">${items.map(answerCard).join("")}</div>`;
   page = 6;
   $("nav .on")?.removeAttribute("aria-current");
   $("nav .on")?.classList.remove("on");
@@ -815,7 +828,28 @@ function assess(i, ok) {
   details.querySelector("summary").focus();
 }
 // Timed sessions resume against the original deadline. Untimed drills retain the home shortcut.
-go(run?.end ? 5 : !run && state.showResult && state.lastResult ? 6 : 0, false);
+let sharedQuestion;
+function openShared(moveFocus) {
+  if (!location.hash.startsWith("#q=") || run?.end || modal.open) return false;
+  const id = location.hash.slice(3);
+  sharedQuestion = Object.hasOwn(byId, id) ? byId[id] : null;
+  go(7, moveFocus);
+  return true;
+}
+if (!openShared(false))
+  go(
+    run?.end ? 5 : !run && state.showResult && state.lastResult ? 6 : 0,
+    false,
+  );
+window.addEventListener("hashchange", () => {
+  if (!openShared(true) && page === 7 && !location.hash) go(0);
+});
+function outputQuestions() {
+  if (page === 2 && $("#reviewList")) return reviewIds.map((id) => byId[id]);
+  if (page === 6) return state.lastResult.items.map((item) => byId[item.id]);
+  if (page === 7 && sharedQuestion) return [sharedQuestion];
+  return [];
+}
 function showNotes() {
   const ids = Object.keys(state.notes).filter(
     (id) => state.notes[id].trim() && byId[id],
@@ -867,8 +901,8 @@ function weekly() {
 function answerCard(l, i) {
   const q = byId[l.id];
   return `<details class="card"><summary><span class="${l.ok === null ? "on" : l.ok ? "good" : "bad"}">${l.ok === null ? (l.answer ? "待核對" : "未答") : l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
- ${questionContent(q, true)}
- ${q.o.map((o) => "<p>" + esc(optionText(o)) + "</p>").join("")}
+ ${questionContent(q, "review")}
+ ${optionParagraphs(q)}
  <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(q.a)}\n${esc(q.e)}</div>
  ${l.ok === null && l.answer && !run ? btn("需複習", "assessWrong:" + i, "outline") + btn("答對", "assessRight:" + i, "primary") : ""}
  <label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${esc(state.notes[q.id] || "")}</textarea></label>
@@ -964,6 +998,8 @@ const actions = {
   sheet,
   handIn,
   lastResult: results,
+  printSheet,
+  shareQuestion: () => showShare(outputQuestions()),
   assessWrong: (i) => assess(i, false),
   assessRight: (i) => assess(i, true),
   paper,
