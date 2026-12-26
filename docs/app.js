@@ -67,6 +67,7 @@ const types = {
   FILL: "選填題",
   MIXED: "混合題",
 };
+const catalog = createCatalog(papers, types);
 let kind = "",
   source = "",
   filtered = [],
@@ -126,7 +127,11 @@ function home() {
  ]
    .map(([t, i, a], j) => btn(tile([1, 3, 5][j], i) + t + arrow, a))
    .join("")}</div></section></div>
- <div class="line section"><h2>歷屆試題</h2><small>大考中心 · 正式試題</small></div><div class="list">${papers.slice(0, 6).map(paperButton).join("")}</div>`;
+ <div class="line section"><h2>歷屆試題</h2><small>大考中心 · 正式試題</small></div><div class="list">${papers
+   .filter((p) => p.session === "正式試題")
+   .slice(0, 6)
+   .map(paperButton)
+   .join("")}</div>`;
 }
 function paperButton(p) {
   return btn(
@@ -134,7 +139,7 @@ function paperButton(p) {
       "<span>" +
       esc(p.name) +
       "<small>" +
-      p.session +
+      esc(p.session) +
       " · " +
       p.qs.length +
       " 題" +
@@ -167,8 +172,18 @@ function library() {
         ),
       ],
       year,
-    )}${select("source", ["所有試卷", "正式試題", "原創模考", "其他試卷"], source)}${select("kind", ["全部題型", ...Object.values(types)], kind)}<input type="search" id="search" placeholder="搜尋卷名、題目或選項" value="${esc(search)}">${btn("清除篩選", "browse('')", "link")}</div><div class="list" id="results"></div>`;
-  $(".filters").oninput = filter;
+    )}${select("source", ["所有試卷", ...catalog.sources], source)}${select("kind", ["全部題型", ...Object.values(types)], kind)}<input type="search" id="search" aria-label="搜尋題庫" placeholder="搜尋卷名、來源、題目或選項" value="${esc(search)}">${btn("清除篩選", "browse('')", "link")}</div><div class="list" id="results"></div>`;
+  for (const [id, label] of Object.entries({
+    sub: "科目",
+    year: "年度",
+    source: "試卷來源",
+    kind: "題型",
+  }))
+    $("#" + id).setAttribute("aria-label", label);
+  $(".filters").oninput = (event) => {
+    if (!event.isComposing) filter();
+  };
+  $("#search").oncompositionend = filter;
   filter();
 }
 function filter() {
@@ -177,52 +192,34 @@ function filter() {
   search = $("#search").value;
   kind = $("#kind").selectedIndex ? $("#kind").value : "";
   source = $("#source").selectedIndex ? $("#source").value : "";
-  const keyword = search.trim().toLowerCase();
-  const ps = papers.filter(
-    (p) =>
-      (!subject || subject === p.sub) &&
-      (!year || year === p.year) &&
-      (!source ||
-        source ===
-          (p.session.includes("原創")
-            ? "原創模考"
-            : p.session === "正式試題"
-              ? "正式試題"
-              : "其他試卷")),
-  );
-  const matches = kind
-    ? []
-    : ps.filter((p) => p.name.toLowerCase().includes(keyword));
-  filtered =
-    keyword || kind
-      ? ps.flatMap((p) =>
-          p.qs.filter(
-            (q) =>
-              (!kind || types[q.t] === kind) &&
-              (!keyword ||
-                [q.s, ...q.o, ...(kind ? [p.name] : [])].some((t) =>
-                  t.toLowerCase().includes(keyword),
-                )),
-          ),
-        )
-      : [];
-  $("#count").textContent =
-    matches.length +
-    " 份試卷" +
-    (keyword || kind ? " · " + filtered.length + " 題" : "");
+  const { matches, questions, paperCount, missing } = catalog.find({
+    subject,
+    year,
+    source,
+    kind,
+    search,
+  });
+  const showQuestions = !!(search.trim() || kind);
+  filtered = questions;
+  $("#count").textContent = paperCount + " 份試卷 · " + filtered.length + " 題";
+  const practice =
+    filtered.length && (showQuestions || subject || source || year);
   $("#results").innerHTML =
-    (filtered.length
-      ? btn(
-          "練習篩選結果（隨機最多 10 題）",
-          "start(shuffle(filtered.slice()).slice(0,10),&quot;篩選練習&quot;)",
-          "primary",
-        )
+    (practice
+      ? btn("練習篩選結果（隨機最多 10 題）", "practiceFiltered()", "primary")
       : "") +
       matches.map(paperButton).join("") +
-      (filtered.length ? '<div class="list" id="hits"></div>' : "") ||
-    "找不到符合的試題，試試其他關鍵字。";
+      (showQuestions && filtered.length
+        ? '<div class="list" id="hits"></div>'
+        : "") ||
+    (missing
+      ? "目前題庫未收錄「" + esc(missing) + "」試卷。"
+      : "找不到符合的試題，請調整篩選或關鍵字。");
   shown = 0;
-  if (filtered.length) moreResults();
+  if (showQuestions && filtered.length) moreResults();
+}
+function practiceFiltered() {
+  start(shuffle(filtered.slice()).slice(0, 10), "篩選練習");
 }
 function moreResults() {
   $("#more")?.remove();
@@ -233,7 +230,7 @@ function moreResults() {
       .map(questionButton)
       .join(""),
   );
-  shown += 30;
+  shown = Math.min(shown + 30, filtered.length);
   if (shown < filtered.length)
     $("#hits").insertAdjacentHTML(
       "beforeend",
@@ -408,7 +405,7 @@ function paper(i) {
       : "";
   popup(
     esc(p.name),
-    `<p>${p.qs.length} 題 · ${p.session}</p><p class="muted">逐題練習，選擇題即時批改，非選題自行核對。</p><br><div class="list">${remaining}${btn("整份練習", "start(papers[" + i + "].qs,papers[" + i + "].name)", "primary")}${btn("只練選擇題", "start(papers[" + i + "].qs.filter(q=>q.auto),papers[" + i + "].name)", "outline")}</div>`,
+    `<p>${p.qs.length} 題 · ${esc(p.session)}</p><p class="muted">逐題練習，選擇題即時批改，非選題自行核對。</p><br><div class="list">${remaining}${btn("整份練習", "start(papers[" + i + "].qs,papers[" + i + "].name)", "primary")}${btn("只練選擇題", "start(papers[" + i + "].qs.filter(q=>q.auto),papers[" + i + "].name)", "outline")}</div>`,
   );
 }
 function start(qs, name, mins = 0) {
