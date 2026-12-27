@@ -19,6 +19,7 @@ def check(browser, url):
                 return
             p.wait_for_timeout(120)
         raise AssertionError((expr,errors,p.inner_text("main")[:200]))
+    p.route("https://www.gstatic.com/firebasejs/**",lambda r:r.abort())
     for width in [960,1024,1280,1440,1920]:
         p.set_viewport_size(dict(width=width,height=900))
         if width==960:
@@ -29,11 +30,12 @@ def check(browser, url):
             if i==9 or i==11:
                 assert js("document.querySelectorAll('.settingsList>.card')[0].getBoundingClientRect().x!==document.querySelectorAll('.settingsList>.card')[%d].getBoundingClientRect().x"%(2 if i==9 else 1))
     print("Wide screen layouts OK")
-    source=(docs/'account.js').read_text().replace('const firebaseConfig = null;',
-        'const firebaseConfig={apiKey:"test",projectId:"test",appId:"test",authDomain:"test"};')
-    p.route('**/account.js*',lambda r:r.fulfill(body=source,content_type="text/javascript"))
     modules={
     "firebase-app.js":"export const getApps=()=>[],initializeApp=()=>({})",
+    "firebase-app-check.js":"""
+      export class ReCaptchaEnterpriseProvider {constructor(key){this.key=key}}
+      export const initializeAppCheck=(app,options)=>{window.verified=options;return {}}
+    """,
     "firebase-auth.js":"""
       export const getAuth=()=>({authStateReady:async()=>{},currentUser:{uid:'sample',displayName:'User'}}),
         browserSessionPersistence={}, setPersistence=async()=>{}, signOut=async a=>{a.currentUser=null}
@@ -54,11 +56,22 @@ def check(browser, url):
     p.route("https://www.gstatic.com/firebasejs/**",lambda r:r.fulfill(
         body=modules[r.request.url.split('/')[-1]],content_type="text/javascript",
         headers={"Access-Control-Allow-Origin":"*"}))
-    p.reload()
+    # Serve the local build at the registered origin with all network clients mocked.
+    def local(r):
+        from urllib.parse import urlsplit
+        name = Path(urlsplit(r.request.url).path).name or "index.html"
+        path = docs / name
+        if path.is_file():
+            r.fulfill(path=path)
+        else:
+            r.fulfill(status=404)
+    p.route("https://goddog8787.github.io/**",local)
+    p.goto("https://goddog8787.github.io/index.html")
     js("go(9)")
     start="#cloudControls .sand"
     p.click(start)
     until("window.store?.revision===1")
+    assert js("verified.provider.key===siteKey && verified.isTokenAutoRefreshEnabled")
     assert js("window.path==='webProgress/sample'")
     js("state.notes[all[0].id]='private';save()")
     until("store.revision===2")

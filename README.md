@@ -14,7 +14,7 @@
 2. 將 `docs/account.js` 的 `firebaseConfig` 換成該 Web App 公開設定物件，包含 `apiKey`、`authDomain`、`projectId` 和 `appId`。使用預設的 firebaseapp.com 驗證網域。不要放入服務帳戶、OAuth 用戶端密鑰或私鑰。
 3. 更新 `docs/index.html` 引用的 account.js 版本，執行 `python -B tools/offline.py` 和 `python -B tools/offline.py --check`，部署後從「設定」實測登入、取消及登出。
 
-設定完成前網站使用本機模式。登入狀態只在目前分頁保留，登出不會清除瀏覽器的本機紀錄。
+正式網域使用 Firebase App Check 搭配 reCAPTCHA Enterprise 計分型網站金鑰。公開初始化設定只供識別應用程式，資料存取由 Firebase 驗證及 Firestore 規則管理。使用其他網域須同步調整 Firebase 授權網域、網站金鑰限制、初始化條件和 CSP。登入狀態只在目前分頁保留，登出不會清除瀏覽器的本機紀錄。
 
 ### 啟用跨裝置同步和 AI
 

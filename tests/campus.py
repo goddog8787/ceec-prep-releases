@@ -12,6 +12,9 @@ def check(browser, url):
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.set_default_timeout(8000)
+    source = (docs / "account.js").read_text()
+    offline = "const firebaseConfig = null;\nlet accountClient;" + source.split("let accountClient;", 1)[1]
+    p.route("**/account.js*", lambda r: r.fulfill(body=offline, content_type="text/javascript"))
     p.goto(url)
     js = p.evaluate
 
@@ -42,7 +45,8 @@ def check(browser, url):
     p.tap("#home")
     go(11)
     p.set_input_files("#album", docs / "pwa/icon-180.png")
-    p.wait_for_function("document.querySelector('#photo img')?.naturalWidth===180")
+    p.locator("#photo img").evaluate("img => img.decode()")
+    assert js("document.querySelector('#photo img').naturalWidth===180")
     p.fill("#photoTerm", "財神廟")
     tap("compare")
     assert p.locator("#photoHits button").count() > 0
@@ -73,12 +77,8 @@ def check(browser, url):
     js("logGrade({id:all[0].id,ok:true,day:date()});save()")
     p.reload()
     assert js("due(all[0].id)===1 && reviewPool().length===1")
-    # Supply a test-only configuration and intercept both SDK modules.
-    source = (docs / "account.js").read_text().replace(
-        "const firebaseConfig = null;",
-        'const firebaseConfig={apiKey:"test",authDomain:"test",projectId:"test",appId:"test"};')
-    p.route("**/account.js*", lambda r: r.fulfill(body=source, content_type="text/javascript"))
-
+    # Exercise the real Web App configuration against mocked SDK modules.
+    p.unroute("**/account.js*")
     def module(r):
         app = "export const getApps=()=>[],initializeApp=()=>({})"
         auth = """
