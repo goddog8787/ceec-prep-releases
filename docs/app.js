@@ -64,6 +64,15 @@ function popup(name, content) {
   modal.innerHTML = heading(name, btn(icon("x"), "close")) + content;
   modal.querySelector("h1").id = "dialog-title";
   modal.querySelector("button").setAttribute("aria-label", "關閉");
+  const source = document.activeElement
+    ?.closest("button")
+    ?.getBoundingClientRect();
+  modal.style.setProperty(
+    "--origin",
+    source
+      ? `${(100 * (source.left + source.width / 2)) / innerWidth}% ${(100 * (source.top + source.height / 2)) / innerHeight}%`
+      : "center",
+  );
   modal.showModal();
 }
 // Native fragment navigation would replace the shared question ID.
@@ -103,7 +112,7 @@ function offlineStatus() {
 $("#config").onclick = () => {
   popup(
     "學習設定",
-    `<form id="preferences"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
+    `<form id="preferences" data-preview="${state.motion}"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
       (window.webApp?.instructions() || ""),
   );
   window.webApp?.bind();
@@ -128,6 +137,7 @@ function go(n, moveFocus = true) {
   if (n !== 7 && location.hash.startsWith("#q="))
     history.replaceState(null, "", location.pathname + location.search);
   stopTimer();
+  const previousPage = page;
   page = n;
   document.body.classList.toggle("practicing", n === 5);
   document.title = "學測++｜" + (tabs[n] || "作答中");
@@ -137,6 +147,8 @@ function go(n, moveFocus = true) {
     nav.innerHTML = tabs
       .map((t, i) => btn(icon(navicons[i]) + t, "go:" + i))
       .join("");
+  if (n < tabs.length) nav.style.setProperty("--tab", n);
+  main.dataset.direction = n < previousPage ? "back" : "forward";
   for (const [i, button] of Array.from(nav.children).entries()) {
     button.classList.toggle("on", i === n);
     if (i === n) button.setAttribute("aria-current", "page");
@@ -161,6 +173,49 @@ function go(n, moveFocus = true) {
   else if (run?.end) interval = setInterval(tick, 500);
   if (moveFocus) focusContent();
 }
+// Static geometry is reused on every visit. Only the two depth layers move.
+function landscape() {
+  const contours = Array.from(
+    { length: 26 },
+    (_, n) =>
+      `<path d="M-45 ${211 + 3 * n} C140 ${228 + n * 4} 194 ${164 + n * 5} 291 ${174 + n * 3} S433 ${48 + n * 4} 535 ${112 + n * 4} S628 ${142 + n * 2} 718 ${84 + n * 4}"/>`,
+  ).join("");
+  return `<svg class="landscape" viewBox="0 0 650 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#fff5ca"/><stop offset="1" stop-color="#ffb567"/></linearGradient>
+      <linearGradient id="slope" x2=".2" y2="1"><stop stop-color="#21af9b"/><stop offset="1" stop-color="#00403e"/></linearGradient>
+      <linearGradient id="thread"><stop stop-color="#80fff0" stop-opacity="0"/><stop offset=".7" stop-color="#c8fff6"/><stop offset="1" stop-color="#60ddcf"/></linearGradient>
+      <path id="crest" pathLength="1" d="M-45 211 C140 228 194 164 291 174 S433 48 535 112 S628 142 718 84"/>
+      <path id="glint" d="M0 -7 Q0 0 6 0 Q0 0 0 7 Q0 0 -6 0 Q0 0 0 -7"/>
+    </defs>
+    <g class="sky">
+      <g class="sun">
+        <circle cx="492" cy="102" r="82" fill="none" stroke="currentColor" opacity=".26"/>
+        <circle cx="492" cy="102" r="65" fill="none" stroke="currentColor" opacity=".36"/>
+        <circle cx="492" cy="102" r="51" fill="url(#dawn)"/>
+        <circle cx="558" cy="53" r="3" fill="currentColor"/>
+      </g>
+      <g fill="currentColor"><use href="#glint" x="381" y="64"/><use href="#glint" x="604" y="34"/><circle cx="354" cy="96" r="1.7"/><circle cx="410" cy="37" r="1.3"/></g>
+      <path fill="#228f87" opacity=".35" d="M20 230 Q210 205 320 143T480 138C563 115 596 47 720 57V300H20Z"/>
+      <path fill="#0d897e" opacity=".58" d="M150 213 Q300 172 365 141C475 89 486 187 588 124Q650 84 720 100V300H150Z"/>
+    </g>
+    <g class="terrain">
+      <path fill="url(#slope)" d="M-45 211 C140 228 194 164 291 174 S433 48 535 112 S628 142 718 84 V315H-45Z"/>
+      <g fill="none" stroke="url(#thread)" opacity=".38" stroke-width=".8">${contours}</g>
+      <use href="#crest" stroke="url(#thread)" stroke-width="1.4" fill="none"/>
+      <use href="#crest" class="trace" stroke="#fffce1" stroke-width="2.5" fill="none"/>
+    </g>
+  </svg>`;
+}
+function scoreDial(correct, graded) {
+  const percent = graded ? Math.round((100 * correct) / graded) : null;
+  return `<div class="score-dial">
+    <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="50"/>
+      <circle class="score-arc" cx="56" cy="56" r="50" pathLength="100" stroke-dasharray="${percent || 0} 100"/>
+    </svg>
+    <strong>${percent === null ? "—" : percent + "%"}</strong><small>正確率</small></div>`;
+}
+
 function home() {
   const day = date();
   const today = state.log.filter((l) => l.day === day).length;
@@ -171,7 +226,7 @@ function home() {
       `<span class="muted">${icon("calendar-days")}${new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" })}</span>`,
     ) +
     `
- <div class="grid"><section class="hero"><span class="tag">${resume ? icon("history") + " 上次進度" : icon("flame") + " 每日挑戰"}</span>
+ <div class="grid"><section class="hero">${landscape()}<span class="tag">${resume ? icon("history") + " 上次進度" : icon("flame") + " 每日挑戰"}</span>
  <h2>${resume ? "繼續上次練習" : "今天，來練 10 題"}</h2>
  <p>${resume ? esc(run.name) + " ・ 第 " + (run.pos + 1) + " / " + run.ids.length + " 題" : "六科隨機選題，逐題核對答案。"}</p>
  ${btn((resume ? "繼續作答" : "開始挑戰") + icon("arrow-right"), resume ? "go:5" : "daily", "primary")}</section>
@@ -595,14 +650,17 @@ function quiz() {
     done = run.answers[run.pos],
     star = state.stars.includes(q.id),
     manual = !q.auto;
-  main.innerHTML = `<div class="quiz"><div class="line">${btn(icon("arrow-left") + "暫離", "go:0")}<b id="time" ${run.end ? 'role="timer" aria-label="剩餘時間"' : ""}></b>${btn(icon("bookmark") + (star ? "已收藏" : "收藏"), "starred", star ? "on" : "")}</div>
- <div class="bar"><div style="width:${(100 * (run.pos + 1)) / run.ids.length}%"></div></div>
+  const previous = $(".quiz .bar div")?.style.width;
+  const progress = (100 * (run.pos + 1)) / run.ids.length;
+  const direction = parseFloat(previous) > progress ? "back" : "forward";
+  main.innerHTML = `<div class="quiz" data-direction="${direction}" data-step="${done || run.reveal ? "feedback" : "question"}"><div class="line">${btn(icon("arrow-left") + "暫離", "go:0")}<b id="time" ${run.end ? 'role="timer" aria-label="剩餘時間"' : ""}></b>${btn(icon("bookmark") + (star ? "已收藏" : "收藏"), "starred", star ? "on" : "")}</div>
+ <div class="bar"><div style="--from:${previous || "0%"};width:${progress}%"></div></div>
  <h1 class="line question-title"><small>${esc(q.paper.name)} · 第 ${q.n} 題</small><small>${run.pos + 1} / ${run.ids.length}</small></h1>
  <section class="card"><h2 id="question-type">${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h2>
  ${questionContent(q)}
  <div class="list" role="group" aria-labelledby="question-type">${q.o.map((o, i) => btn(esc(optionText(o)), "choose:" + i, "outline option")).join("")}</div>
  ${manual ? '<textarea aria-label="作答內容或計算過程" rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" data-draft>' + textareaText(run.draft) + "</textarea>" : ""}
- ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(referenceAnswer(q))}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
+ ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12L10 18L21 5"/></svg>答對了！' : "已加入錯題本") + "\n" : ""}參考答案：${esc(referenceAnswer(q))}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
  ${run.exam ? examControls() : `<div class="line actions">${btn("結束練習", "stopQuiz")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next", "primary") : manual ? (run.reveal ? btn("需複習", "wrong", "outline") + btn("答對", "right", "primary") : btn("核對答案", "revealAnswer", "primary")) : btn("確認答案", "grade", "primary submit")}</div>`}</div>`;
   $(".quiz .line button:last-child").setAttribute("aria-pressed", String(star));
   if (q.auto && !run.exam)
@@ -727,11 +785,11 @@ function choose(i) {
   } else toggle(run.choice, key);
   mark();
   const option = document.querySelectorAll(".option")[i];
-  if (motionEnabled(state.motion) && option?.animate)
+  if (state.motion === "flow" && !reducedMotion.matches && option?.animate)
     option.animate(
       [
-        { boxShadow: "inset 0 0 0 3px #39b6a4" },
-        { boxShadow: "inset 0 0 0 0 transparent" },
+        { boxShadow: "inset 0 0 0 1px #39b6a4, 0 0 0 0 #39b6a44d" },
+        { boxShadow: "inset 0 0 0 0 transparent, 0 0 0 6px transparent" },
       ],
       240,
     );
@@ -819,7 +877,7 @@ function results() {
   const wrong = items.filter((l) => l.ok === false);
   const skipped = items.filter((l) => l.ok === null && !l.answer);
   const pending = items.length - correct - wrong.length - skipped.length;
-  main.innerHTML = `<div class="card empty"><h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(name)} · 已答 ${items.length - skipped.length} / ${items.length} 題</p><b>答對 ${correct} 題</b><p>答錯 ${wrong.length} 題 · 未答 ${skipped.length} 題 · 待核對 ${pending} 題</p>
+  main.innerHTML = `<div class="card empty outcome">${scoreDial(correct, correct + wrong.length)}<h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(name)} · 已答 ${items.length - skipped.length} / ${items.length} 題</p><b>答對 ${correct} 題</b><p>答錯 ${wrong.length} 題 · 未答 ${skipped.length} 題 · 待核對 ${pending} 題</p>
  ${btn("回首頁", "go:0", "outline")} ${wrong.length ? btn("重練本次錯題", "retry", "primary") : btn("學習統計", "go:4", "primary")}
  ${skipped.length ? btn("練習未答題", "retrySkipped", "outline") : ""}</div>
  <h2 class="section">逐題回顧</h2>${outputControls("列印回顧")}<div class="list">${items.map(answerCard).join("")}</div>`;
@@ -1074,7 +1132,6 @@ document.addEventListener("input", ({ target }) => {
 modal.addEventListener("submit", (event) => {
   event.preventDefault();
   state.motion = $("#preferences").elements.motion.value;
-  clearEffect();
   state.goal = Number($("#goal").value);
   state.large = $("#large").checked;
   state.shortcuts = $("#shortcuts").checked;
@@ -1194,11 +1251,8 @@ window.recovery.ready({
 
 // Feedback is decorative. Never defer navigation, selection or grading.
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-function motionEnabled(mode) {
-  return mode !== "off" && !reducedMotion.matches;
-}
 function motionPicker() {
-  const labels = ["漣漪", "星芒", "泡泡", "關閉"];
+  const labels = ["流光", "輕柔", "關閉"];
   return `<fieldset class="motion-picker"><legend>動態效果</legend><div>${motionModes
     .map(
       (mode, i) =>
@@ -1206,69 +1260,51 @@ function motionPicker() {
     )
     .join(
       "",
-    )}</div><small class="preview-tip">點選預覽，儲存後套用。</small><small class="reduce-tip">系統已開啟減少動態效果，動畫暫停。</small></fieldset>`;
+    )}</div><small class="preview-tip">流光搭配景深與光影，輕柔只保留淡入。</small><small class="reduce-tip">系統已開啟減少動態效果，動畫暫停。</small></fieldset>`;
 }
 
-let effectTimer;
-function clearEffect() {
-  clearTimeout(effectTimer);
-  $("#tap-effect")?.remove();
+// A local highlight follows the input origin. No floating elements or timers.
+function illuminate(target, event) {
+  const box = target.getBoundingClientRect();
+  const x = event ? event.clientX - box.left : box.width / 2;
+  const y = event ? event.clientY - box.top : box.height / 2;
+  target.style.setProperty("--light-x", x + "px");
+  target.style.setProperty("--light-y", y + "px");
+  return [x / box.width - 0.5, y / box.height - 0.5];
 }
-reducedMotion.addEventListener?.("change", clearEffect);
-modal.addEventListener("close", clearEffect);
-
-function showEffect(mode, target, event) {
-  clearEffect();
-  if (!motionEnabled(mode) || !Element.prototype.animate) return;
-  const rect = target.getBoundingClientRect();
-  const x = event?.detail ? event.clientX : rect.x + rect.width / 2;
-  const y = event?.detail ? event.clientY : rect.y + rect.height / 2;
-  const layer = document.createElement("div");
-  layer.id = "tap-effect";
-  layer.setAttribute("aria-hidden", "true");
-  (modal.open ? modal : document.body).append(layer);
-  const count = { ripple: 2, spark: 8, bubble: 5 }[mode];
-  const duration = mode === "bubble" ? 580 : 420;
-  for (let i = 0; i < count; i++) {
-    const part = document.createElement("i");
-    part.className = mode;
-    part.style.left = x + "px";
-    part.style.top = y + "px";
-    layer.append(part);
-    const angle = (i * 360) / count;
-    const frames =
-      mode === "ripple"
-        ? ["scale(.18)", "scale(1)"]
-        : mode === "spark"
-          ? [
-              `rotate(${angle}deg) translateY(-6px)`,
-              `rotate(${angle}deg) translateY(-${i % 2 ? 27 : 36}px) scale(.4)`,
-            ]
-          : [
-              "scale(.3)",
-              `translate(${(i - 2) * 13}px,-${[27, 46, 60, 39, 24][i]}px) scale(${i % 2 ? 1.15 : 0.75})`,
-            ];
-    part.animate(
-      { transform: frames, opacity: [1, 1, 0.92, 0] },
-      {
-        duration,
-        delay: mode === "ripple" ? i * 75 : 0,
-        easing: "cubic-bezier(.18,.5,.45,1)",
-        fill: "both",
-      },
-    );
+function trackDepth(event) {
+  if (state.motion !== "flow" || reducedMotion.matches) return;
+  const card = event.target.closest(
+    ".hero, .subject, .paper, .quick button, .primary",
+  );
+  if (!card) return;
+  const [x, y] = illuminate(card, event);
+  const hero = card.closest(".hero");
+  if (!hero) return;
+  const [dx, dy] = hero === card ? [x, y] : illuminate(hero, event);
+  hero.style.setProperty("--dx", dx * 20 + "px");
+  hero.style.setProperty("--dy", dy * 12 + "px");
+}
+document.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") trackDepth(e);
+});
+document.addEventListener("pointerdown", (e) => {
+  trackDepth(e);
+  if (state.motion !== "flow" || reducedMotion.matches) return;
+  const button = e.target.closest("button:not(:disabled):not(.figure)");
+  if (button && !button.closest(".viewer")) illuminate(button, e);
+});
+document.addEventListener("pointerout", (e) => {
+  const hero = e.target.closest(".hero");
+  if (
+    hero &&
+    (!(e.relatedTarget instanceof Node) || !hero.contains(e.relatedTarget))
+  ) {
+    hero.style.removeProperty("--dx");
+    hero.style.removeProperty("--dy");
   }
-  // A superseded animation must never remove the next click's overlay.
-  effectTimer = setTimeout(() => layer.remove(), duration + 90);
-}
-document.addEventListener(
-  "click",
-  (event) => {
-    const preview = event.target.closest(".motion-picker input");
-    if (preview) return showEffect(preview.value, preview.parentElement);
-    const button = event.target.closest("button:not(:disabled):not(.figure)");
-    if (button && !button.closest(".viewer"))
-      showEffect(state.motion, button, event);
-  },
-  true,
-);
+});
+modal.addEventListener("change", (e) => {
+  if (e.target.name === "motion")
+    $("#preferences").dataset.preview = e.target.value;
+});

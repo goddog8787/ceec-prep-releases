@@ -1,4 +1,4 @@
-const motionModes = ["ripple", "spark", "bubble", "off"];
+const motionModes = ["flow", "quiet", "off"];
 
 function normalizeProgress(raw, byId) {
   let backupNeeded = false;
@@ -180,7 +180,7 @@ function normalizeProgress(raw, byId) {
     lastResult,
     showResult: raw.showResult === true && !!lastResult && !run,
     goal: validGoal ? goal : 20,
-    motion: motionModes.includes(raw.motion) ? raw.motion : "ripple",
+    motion: motionModes.includes(raw.motion) ? raw.motion : "flow",
     dark: raw.dark === true,
     large: raw.large === true,
     shortcuts: raw.shortcuts !== false,

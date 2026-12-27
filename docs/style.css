@@ -169,7 +169,6 @@ small {
 .hero {
   position: relative;
   overflow: hidden;
-  background: #d5f4ed url(peak.svg) right center/auto 100% no-repeat;
   border-radius: 19px;
   padding: 29px 32px;
   isolation: isolate;
@@ -178,12 +177,7 @@ small {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    #d5f4ed 12%,
-    #d5f4edeb 29%,
-    transparent 60%
-  );
+
   z-index: -1;
 }
 .hero h2 {
@@ -528,17 +522,6 @@ html {
   nav button {
     padding-inline: 10px;
   }
-  .hero {
-    background-position: right -85px center;
-  }
-  .hero:before {
-    background: linear-gradient(
-      90deg,
-      #d5f4ed 10%,
-      #d5f4eddb 40%,
-      transparent 80%
-    );
-  }
 }
 @media (max-width: 800px) {
   html {
@@ -587,9 +570,7 @@ html {
     padding: 5px 0;
     border: 0;
   }
-  nav button.on {
-    background: #eaf7f4;
-  }
+
   .grid {
     display: flex;
     flex-direction: column;
@@ -618,9 +599,7 @@ html {
   .goal h2 {
     font-size: 16px;
   }
-  .hero {
-    background-position: right center;
-  }
+
   main.wrap {
     padding: 20px 0 calc(var(--nav-height) + 46px + var(--safe-bottom));
   }
@@ -682,27 +661,15 @@ html {
 @media (max-width: 570px) {
   .hero {
     padding: 19px;
-    background-size: auto 78%;
-    background-position: right -55px bottom;
-    background-color: #c2eee9;
   }
   .hero p {
     font-size: 13px;
   }
-  .hero:before {
-    background: linear-gradient(
-      90deg,
-      #d5f4ed 12%,
-      #d5f4edba 46%,
-      transparent 82%
-    );
-  }
+
   .hero .primary {
     font-size: 14px;
   }
-  .hero h2 {
-    font-size: 23px;
-  }
+
   .title .muted svg {
     display: none;
   }
@@ -855,9 +822,7 @@ details p {
   background: #242424;
   color: #f1f1f1;
 }
-.dark .hero:before {
-  display: none;
-}
+
 .dark .hero p {
   color: #ccc;
   max-width: none;
@@ -1202,113 +1167,479 @@ html.keyboard-open {
 .reduce-tip {
   display: none;
 }
-#tap-effect {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
+/* The horizon is drawn behind the reading surface. */
+.hero,
+.dark .hero {
+  --wash: #def5ef;
+  background: linear-gradient(110deg, var(--wash) 32%, #a1dcd6 100%);
+}
+.dark .hero {
+  --wash: #1c2222;
+  background: linear-gradient(120deg, var(--wash) 30%, #164343);
+}
+.hero:before,
+.dark .hero:before {
+  display: block;
+  background: linear-gradient(90deg, var(--wash) 19%, transparent 69%);
+}
+.landscape {
   pointer-events: none;
-  z-index: 20;
-  contain: strict;
-}
-#tap-effect i {
   position: absolute;
-  width: 12px;
-  height: 12px;
-  margin: -6px;
-  border-radius: 50%;
-  color: #0fa58f;
-  background: currentColor;
+  inset: auto 0 0 auto;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  color: #157366;
+  mask-image: linear-gradient(90deg, transparent 18%, black 67%);
 }
-#tap-effect i:nth-child(even) {
-  color: #ffab47;
+.dark .landscape {
+  color: #aff5de;
 }
-#tap-effect .ripple {
-  width: 64px;
-  height: 64px;
-  margin: -32px;
-  background: transparent;
-  border: 2px solid currentColor;
-  box-shadow: 0 0 0 1px #ffffff80;
+.landscape .trace {
+  stroke-dasharray: 0.12 1;
+  stroke-dashoffset: -1;
+  opacity: 0;
 }
-#tap-effect .spark {
-  width: 4px;
-  height: 13px;
-  margin: -6.5px -2px;
-  border-radius: 4px;
+.hero h2 {
+  letter-spacing: -0.035em;
 }
-#tap-effect .bubble {
-  background:
-    radial-gradient(circle at 32% 28%, white 10%, transparent 18%), currentColor;
-  box-shadow: 0 0 0 1px #ffffff80;
+.hero .primary,
+.quiz .primary {
+  box-shadow: 0 4px 12px #013b351c;
 }
-@keyframes study-pop {
-  0% {
-    transform: scale(0.72);
+.hero .primary {
+  gap: 16px;
+}
+@media (max-width: 570px) {
+  .landscape {
+    right: -7%;
+    height: 84%;
+    width: 107%;
+    mask-image: linear-gradient(90deg, transparent 36%, black 72%);
   }
-  60% {
-    transform: scale(1.12);
+  .hero h2 {
+    font-size: clamp(20px, 5.5vw, 25px);
+  }
+  .hero p,
+  .dark .hero p {
+    max-width: 58%;
+  }
+}
+nav button.on,
+.dark nav button.on {
+  border-color: transparent;
+  background: transparent;
+}
+@media (min-width: 801px) {
+  nav {
+    position: relative;
+    --safe-side: 0px;
+  }
+}
+nav::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  bottom: 0;
+  left: var(--safe-side);
+  width: calc((100% - 2 * var(--safe-side)) / 5);
+  transform: translateX(calc(var(--tab, 0) * 100%));
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent 17%,
+    #08796c 17% 83%,
+    transparent 83%
+  );
+  opacity: 0;
+}
+nav:has(.on)::before {
+  opacity: 1;
+}
+.dark nav::before {
+  background: linear-gradient(
+    90deg,
+    transparent 17%,
+    #63e3cf 17% 83%,
+    transparent 83%
+  );
+}
+@media (max-width: 800px) {
+  nav::before {
+    top: 0;
+    bottom: auto;
+  }
+  .goal .line {
+    flex-shrink: 0;
+  }
+  .goal button {
+    white-space: nowrap;
+  }
+}
+@property --p {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes goal-fill {
+  from {
+    --p: 0%;
+  }
+}
+@keyframes tick-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.tick {
+  margin-right: 6px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.score-dial {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  margin: 0 auto 16px;
+  width: 116px;
+  height: 116px;
+}
+.score-dial strong {
+  font-size: 27px;
+  letter-spacing: -0.04em;
+}
+.score-dial small {
+  font-size: 13px;
+}
+.score-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: #d9ece8;
+  stroke-width: 6;
+}
+.dark .score-dial svg {
+  stroke: #384340;
+}
+.score-arc {
+  stroke: #098577;
+}
+.dark .score-arc {
+  stroke: #70ebce;
+}
+.outcome {
+  padding-block: 24px;
+}
+.outcome b {
+  font-size: 19px;
+}
+.outcome p {
+  margin: 10px 0 17px;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(12px);
+  }
+}
+@keyframes settle {
+  from {
+    transform: translateY(9px) scale(0.982);
+  }
+}
+@keyframes enter-tab {
+  from {
+    transform: translateX(var(--entry, 12px));
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0.28;
+  }
+}
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes fill-bar {
+  from {
+    width: var(--from, 0%);
+  }
+}
+@keyframes score {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes dawn {
+  from {
+    opacity: 0;
+    transform: translateY(52px);
+  }
+}
+@keyframes ridge {
+  from {
+    transform: translateY(54px);
+  }
+}
+@keyframes sunlight {
+  0% {
+    stroke-dashoffset: 0.14;
+    opacity: 0;
+  }
+  32%,
+  72% {
+    opacity: 1;
   }
   100% {
-    transform: scale(1);
+    stroke-dashoffset: -1;
+    opacity: 0;
   }
 }
-@keyframes study-rise {
+@keyframes mark-answer {
   from {
-    transform: scaleY(0.05);
-  }
-  to {
-    transform: scaleY(1);
+    transform: scaleY(0);
   }
 }
-@keyframes study-reveal {
-  from {
-    opacity: 0.6;
-    transform: translateY(5px);
+@keyframes save-bookmark {
+  0% {
+    transform: translateY(4px) scale(0.8);
   }
-  to {
+  50% {
+    transform: translateY(-3px) scale(1.12);
+  }
+}
+
+@keyframes glimmer {
+  from {
+    opacity: 0;
+  }
+  35% {
     opacity: 1;
-    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
   }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  body:not([data-motion="off"]) {
-    button:not(.figure):active {
-      scale: 0.98;
+  body {
+    --ease: cubic-bezier(0.2, 0.75, 0.18, 1);
+  }
+  body[data-motion="quiet"]
+    :is(
+      main > .title,
+      main > .grid,
+      .quiz .feedback,
+      .outcome,
+      dialog[open]:not(.viewer)
+    ) {
+    animation: fade-in 0.18s ease-out;
+  }
+  #preferences[data-preview="quiet"] input:checked + span {
+    animation: fade-in 0.2s ease-out;
+  }
+  #preferences[data-preview="flow"] input:checked + span {
+    animation: settle 0.34s var(--ease);
+  }
+  body[data-motion="flow"] {
+    [data-direction="forward"] {
+      --entry: 12px;
     }
-    .subject .tile,
-    nav button.on svg,
-    .quiz [data-action="starred"].on svg {
-      animation: study-pop 280ms ease-out backwards;
+    [data-direction="back"] {
+      --entry: -12px;
     }
-    .subject:nth-child(2) .tile {
-      animation-delay: 30ms;
+    .sky,
+    .terrain {
+      transition: translate 0.76s var(--ease);
     }
-    .subject:nth-child(3) .tile {
-      animation-delay: 60ms;
+    .sky {
+      translate: calc(-1 * var(--dx, 0px)) calc(-1 * var(--dy, 0px));
     }
-    .subject:nth-child(4) .tile {
+    .sun {
+      animation: dawn 1.1s var(--ease) backwards;
+    }
+    .terrain {
+      translate: var(--dx, 0px) var(--dy, 0px);
+      animation: ridge 0.9s var(--ease) backwards;
+    }
+    .trace {
+      animation: sunlight 1.8s 0.26s ease-in-out;
+    }
+    .hero .tag,
+    .hero h2,
+    .hero p,
+    .hero .primary,
+    .subject,
+    .stats .card,
+    .quick button {
+      animation: arrive 0.45s var(--ease) backwards;
+    }
+    .hero h2,
+    .stats .card:nth-child(2),
+    .subject:nth-child(2),
+    .quick button:nth-child(2) {
+      animation-delay: 45ms;
+    }
+    .hero p,
+    .stats .card:nth-child(3),
+    .subject:nth-child(3),
+    .quick button:nth-child(3) {
       animation-delay: 90ms;
     }
-    .subject:nth-child(5) .tile {
-      animation-delay: 120ms;
+    .hero .primary,
+    .subject:nth-child(4) {
+      animation-delay: 135ms;
     }
-    .subject:nth-child(6) .tile {
-      animation-delay: 150ms;
+    .subject:nth-child(5) {
+      animation-delay: 165ms;
+    }
+    .subject:nth-child(6) {
+      animation-delay: 195ms;
+    }
+    main > .title,
+    .quiz[data-step="question"] .question-title,
+    .quiz[data-step="question"] .stem {
+      animation: enter-tab 0.3s var(--ease);
+    }
+    .quiz[data-step="question"] > .bar div,
+    .bar:not(.quiz .bar) div {
+      animation: fill-bar 0.48s var(--ease);
     }
     .column {
       transform-origin: bottom;
-      animation: study-rise 380ms ease-out;
+      animation: rise 0.62s var(--ease);
     }
+    .columns > div:nth-child(even) .column {
+      animation-delay: 55ms;
+      animation-fill-mode: backwards;
+    }
+    .score-arc {
+      animation: score 0.88s 0.08s var(--ease) backwards;
+    }
+    .outcome,
+    .goal,
+    dialog[open]:not(.viewer) {
+      animation: settle 0.32s var(--ease);
+    }
+    .outcome strong,
     .quiz .feedback,
-    .empty h1 {
-      animation: study-reveal 190ms ease-out;
+    details[open] > .feedback {
+      animation: arrive 0.32s var(--ease);
+    }
+    nav::before {
+      transition:
+        transform 0.4s var(--ease),
+        opacity 0.15s;
+    }
+    .ring {
+      animation: goal-fill 0.8s var(--ease);
+    }
+    .tick path {
+      stroke-dasharray: 1;
+      animation: tick-line 0.32s 0.12s ease-out backwards;
+    }
+    .filters,
+    .week,
+    .list > details:nth-child(-n + 4) {
+      animation: arrive 0.26s var(--ease);
+    }
+    dialog[open]:not(.viewer) {
+      transform-origin: var(--origin, center);
+    }
+    .quiz [data-action="starred"].on svg {
+      fill: currentColor;
+      animation: save-bookmark 0.36s var(--ease);
+    }
+    .hero .primary svg,
+    .subject > svg,
+    .paper > svg:last-child {
+      transition: translate 0.32s var(--ease);
+    }
+    button:not(.figure) {
+      transition:
+        background-color 0.16s,
+        color 0.16s,
+        border-color 0.16s,
+        scale 0.2s var(--ease),
+        transform 0.25s var(--ease),
+        box-shadow 0.25s var(--ease);
+    }
+    button:not(.figure, .option, nav button):active {
+      scale: 0.978;
+    }
+    :is(.primary, .subject, .paper, .quick button, .option) {
+      position: relative;
+    }
+    :is(.primary, .subject, .paper, .quick button, .option)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.32s;
+      background: radial-gradient(
+        135px circle at var(--light-x, 50%) var(--light-y, 50%),
+        #37bcaa22,
+        transparent
+      );
+    }
+    .primary::after {
+      background: radial-gradient(
+        100px circle at var(--light-x, 50%) var(--light-y, 50%),
+        #ffffff40,
+        transparent
+      );
+    }
+    :is(.primary, .subject, .paper, .quick button, .option):active::after {
+      opacity: 1;
+      transition: none;
+    }
+    .option.on::after {
+      background: radial-gradient(
+        ellipse at var(--light-x, 50%) var(--light-y, 50%),
+        #24c8a838,
+        transparent 74%
+      );
+      animation: glimmer 0.4s ease-out;
+    }
+    .option.on::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 19%;
+      height: 62%;
+      width: 3px;
+      border-radius: 9px;
+      background: currentColor;
+      animation: mark-answer 0.27s var(--ease);
+    }
+  }
+}
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body[data-motion="flow"] {
+    :is(.subject, .paper):hover {
+      box-shadow: 0 10px 24px #063f3610;
+    }
+    :is(.primary, .subject, .paper, .quick button):hover::after {
+      opacity: 1;
+    }
+    :is(.hero .primary, .subject, .paper):hover > svg:last-child {
+      translate: 4px 0;
     }
   }
 }
 body[data-motion="off"] button {
   transition: none;
 }
-body[data-motion="off"] :is(.subject, .paper):hover {
+body:not([data-motion="flow"]) :is(.subject, .paper):hover {
   transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1316,8 +1647,7 @@ body[data-motion="off"] :is(.subject, .paper):hover {
   .paper:hover {
     transform: none;
   }
-  .preview-tip,
-  #tap-effect {
+  .preview-tip {
     display: none;
   }
   .reduce-tip {
