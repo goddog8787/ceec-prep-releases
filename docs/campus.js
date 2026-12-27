@@ -412,7 +412,7 @@ function settingsPage() {
  <section class="card" id="account"></section>
  <section class="card"><h2>${icon("moon")} 介面主題</h2>${chips("theme", ["跟隨系統", "淺色護眼", "深色專注"], mode, "segments")}
  <hr><h2>${icon("book-open") || ""} 閱讀字體大小（題目與選項）</h2>${chips("font", ["緊湊", "標準", "放大"], state.large ? 2 : state.compact ? 0 : 1, "segments")}</section>
- <section class="card"><h2>${icon("bell")} 每日目標與提醒</h2><label>每日刷題目標：<output id="goalNum">${state.goal}</output> 題<input type="range" id="goalRange" min="1" max="${Math.max(100, state.goal)}" value="${state.goal}"></label>
+ <section class="card"><h2>${icon("bell")} 每日目標與提醒</h2><label>本機刷題目標：<output id="goalNum">${state.goal}</output> 題<input type="range" id="goalRange" min="1" max="${Math.max(100, state.goal)}" value="${state.goal}"></label>
  <hr><div class="line"><div>各科目標級分（115 學測級距）<br><small>${state.targets.map((t, i) => ["國", "英", "數A", "數B", "自", "社"][i] + t).join("・")}</small></div>${ui("設定", "targets", "outline")}</div><hr>
  <div class="line"><div>考試倒數<br><small>${state.targetDate}</small></div>${ui("修改日期", "date", "outline")}</div><hr>
  <p>每日學習提醒</p>${chips("reminder", ["07:30", "19:30", "21:00", "22:30"], reminderIndex)}${ui("加入行事曆（每天）", "calendar", "sand wide")}</section>
@@ -586,7 +586,9 @@ function community() {
     '<div class="settingsList"><section class="card"><h2>' +
     icon("messages-square") +
     (communityTab ? "討論草稿" : "讀書群邀請") +
-    '</h2><p class="muted">目前尚未連接 App 社群。可先在這裡撰寫並複製到你的群組。</p><label>' +
+    '</h2><p class="muted">登入即可查看 App 讀書群與討論區。未登入時可複製草稿。</p>' +
+    btn("登入 Google", "go:9", "sand") +
+    "<label>" +
     (communityTab ? "討論主題" : "群組名稱") +
     '<input id="topic" maxlength="80"></label><label>考科' +
     select("discussionSub", ["跨科", ...names]) +
@@ -669,7 +671,7 @@ document.addEventListener("click", async (event) => {
         status: 0,
         term: "",
       });
-      return dashboard();
+      return go(0);
     case "speed":
     case "mix":
       return start(
@@ -755,7 +757,7 @@ document.addEventListener("click", async (event) => {
       return;
     case "stats":
       statTab = i;
-      return progressPage();
+      return go(4);
     case "formula":
       formulaSub = i;
       listFormulas();
@@ -767,7 +769,7 @@ document.addEventListener("click", async (event) => {
       return;
     case "community":
       communityTab = i;
-      return community();
+      return go(8);
     case "copy": {
       const msg = [
         "【" + $("#discussionSub").value + "】" + $("#topic").value,

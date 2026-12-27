@@ -40,6 +40,21 @@ def check(browser, url):
       export const getAuth=()=>({authStateReady:async()=>{},currentUser:{uid:'sample',displayName:'User'}}),
         browserSessionPersistence={}, setPersistence=async()=>{}, signOut=async a=>{a.currentUser=null}
     """,
+    "firebase-firestore.js":"""
+      export const getFirestore=()=>({}),doc=()=>({}),collection=(db,name)=>({name}),query=v=>v,where=()=>{},
+        onSnapshot=(ref,fn)=>{
+          const name=ref.name, fake={
+            mistakes:{examTitle:'手機試卷',questionText:'題庫外的題目',personalNote:'私人筆記',questionNumber:5},
+            voiceNotes:{title:'手機錄音',memoText:'聽力'},
+            communityPosts:{title:'<img src=x>',content:'討論中',authorName:'學生'},
+            replies:{authorName:'回覆者',content:'<b>回答</b>'},
+            leaderboard:{displayName:'小明',xpPoints:30}
+          };
+          const send=()=>fn({data:()=>null,docs:fake[name]?[{ref:{id:'x',path:name+'/x'},data:()=>fake[name]}]:[]});
+          window.feed??={};window.feed[name]=send;queueMicrotask(send);
+          return ()=>delete window.feed[name]
+        }
+    """,
     "firebase-firestore-lite.js":"""
       export const getFirestore=()=>({}),doc=(db,c,u)=>{window.path=c+'/'+u;return {}},
         getDoc=async()=>({exists:()=>!!window.store,data:()=>window.store}),
@@ -86,6 +101,38 @@ def check(browser, url):
     p.click(start)
     p.wait_for_selector("#pull")
     assert js("!syncSession")
+    until("shared?.mistakes?.length===1")
+    p.set_viewport_size(dict(width=320,height=650))
+    for i, term in [(2,'題庫外的題目'),(13,'手機錄音'),(4,'累計')]:
+        js("i=>go(i)",i)
+        assert term in p.inner_text('#studyList')
+        assert js("document.documentElement.scrollWidth<=innerWidth")
+    p.click('[data-ui="stats:2"]')
+    until("document.querySelector('#studyList').innerText.includes('小明')")
+    js("go(8)")
+    p.click('[data-ui="community:1"]')
+    p.fill('#studyContent','正在編輯')
+    js("feed.communityPosts()")
+    assert p.input_value('#studyContent')=='正在編輯'
+    p.click('[data-study="thread"]')
+    assert p.inner_text('#dialog-title')=='<img src=x>' and not p.locator('dialog img').count()
+    assert '<b>回答</b>' in p.inner_text('#studyMessages')
+    p.click('dialog [data-action=close]')
+    js("go(0)")
+    until("!feed.replies&&!feed.communityPosts&&!feed.leaderboard")
+    # Retry a failed submission on reload, only for its original account.
+    js("""() => {
+        shared.store.grades=async()=>{throw Error('offline')};
+        shareGrades([{ok:true,id:all[0].id,answer:'C'}]);
+    }""")
+    until("shared.failed && shared.queue.length===1")
+    original=js('shared.queue[0].id')
+    p.reload()
+    until("shared?.failed && shared.queue.length===1")
+    assert js("shared.queue[0].id")==original
+    js("shared.store.grades=async id=>{window.replayed=id};flushGrades(shared)")
+    until("!shared.busy && !shared.queue.length")
+    assert js('window.replayed')==original
     js("go(11)")
     p.set_input_files("#album",docs/"pwa/icon-180.png")
     p.fill("#photoTerm","解釋這一題")
@@ -95,6 +142,7 @@ def check(browser, url):
     assert p.inner_text('.tutor [role=status]')=='<b>解題</b>'
     js("go(9)")
     p.click("#login")
+    until("!shared && Object.keys(feed).length===0")
     assert not p.locator(start).count()
     assert not errors,errors
     print(browser.browser_type.name, "sync, conflict guard, AI and logout OK")

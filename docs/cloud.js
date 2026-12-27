@@ -174,7 +174,7 @@ function cloudControls(auth, instance, panel) {
   el.replaceChildren();
   if (!auth.currentUser?.uid) return;
   el.innerHTML =
-    '<hr><h3>網頁版跨裝置同步</h3><p id="syncState" role="status"></p><div id="cloudChoice"></div><div class="pair"><button class="sand">比對進度</button><button class="outline">停止同步</button></div>';
+    '<hr><h3>網頁逐題備份（獨立於 App）</h3><p id="syncState" role="status"></p><div id="cloudChoice"></div><div class="pair"><button class="sand">比對進度</button><button class="outline">停止同步</button></div>';
   const [start, stop] = el.querySelectorAll("button");
   start.onclick = () => {
     el.querySelector("#cloudChoice").replaceChildren();
@@ -187,7 +187,7 @@ function cloudControls(auth, instance, panel) {
   syncStatus(
     syncSession?.uid === auth.currentUser.uid
       ? "本分頁自動上傳中"
-      : "僅保留本機紀錄。請在自己的裝置上啟用同步。",
+      : "尚未啟用網頁備份。",
   );
 }
 function tutorButton(index = "photo") {
