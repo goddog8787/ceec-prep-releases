@@ -539,15 +539,16 @@ function listFormulas() {
   $("#sum").textContent = cards.length + " 條公式・寬公式可左右滑動";
   $("#formulaList").innerHTML = cards.join("") || "沒有符合的公式";
 }
-let picture;
+let picture, selectedPhoto;
 function clearPicture() {
   if (picture) URL.revokeObjectURL(picture);
   picture = null;
+  selectedPhoto = null;
 }
 function cameraPage() {
   main.innerHTML =
     hiddenTitle() +
-    '<div class="settingsList"><section class="card"><h2 class="accentTitle">拍下紙本考卷題目</h2><p class="muted">照片只在這個頁面預覽。輸入題目關鍵字，從現有題庫比對相似試題。</p><div id="photo">' +
+    '<div class="settingsList"><section class="card"><h2 class="accentTitle">拍下紙本考卷題目</h2><p class="muted">可輸入關鍵字比對本機題庫，或選擇將照片與題目送交 AI。</p><div id="photo">' +
     icon("camera") +
     '尚未選取考卷照片</div><div class="pair">' +
     ui(icon("camera") + "拍照", "camera", "sand") +
@@ -556,6 +557,7 @@ function cameraPage() {
     select("photoSub", ["全部科目", ...names]) +
     '<label>題目關鍵字<input type="search" id="photoTerm" placeholder="輸入題幹或選項"></label>' +
     ui("比對題庫", "compare", "primary wide") +
+    tutorButton() +
     '<div id="photoHits"></div></section></div>';
   $("#photoSub").setAttribute("aria-label", "考科提示");
   for (const id of ["camera", "album"])
@@ -563,6 +565,8 @@ function cameraPage() {
       const file = e.target.files[0];
       if (!file) return;
       clearPicture();
+      selectedPhoto = file;
+      $(".tutor [role=status]").textContent = "";
       const img = new Image();
       img.alt = "考卷照片";
       img.onerror = () => {

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com https://firebasevertexai.googleapis.com https://firebaseinstallations.googleapis.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <meta
@@ -20,7 +20,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png" />
     <title>學測++｜練習中心</title>
     <link rel="stylesheet" href="style.css?v=15" />
-    <link rel="stylesheet" href="campus.css?v=1" />
+    <link rel="stylesheet" href="campus.css?v=2" />
     <script defer src="recovery.js?v=1"></script>
     <script defer src="pwa.js?v=1"></script>
     <script
@@ -34,12 +34,13 @@
     <script defer src="search.js?v=6"></script>
     <script defer src="output.js?v=1"></script>
     <script defer src="formulas.js?v=1"></script>
-    <script defer src="account.js?v=1"></script>
-    <script defer src="campus.js?v=1"></script>
+    <script defer src="account.js?v=2"></script>
+    <script defer src="cloud.js?v=1"></script>
+    <script defer src="campus.js?v=2"></script>
     <script
       defer
       id="boot"
-      data-app-src="app.js?v=18"
+      data-app-src="app.js?v=19"
       src="boot.js?v=10"
     ></script>
   </head>
