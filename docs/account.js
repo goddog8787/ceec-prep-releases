@@ -28,6 +28,8 @@ async function openAccount() {
   const auth = sdk.getAuth(instance);
   await sdk.setPersistence(auth, sdk.browserSessionPersistence);
   await auth.authStateReady();
+  sdk.onAuthStateChanged?.(auth, () => connectShared(auth, instance));
+  connectShared(auth, instance);
   return { auth, sdk, instance };
 }
 async function accountPanel() {
@@ -35,7 +37,7 @@ async function accountPanel() {
   panel.innerHTML =
     "<h2>" +
     icon("cloud") +
-    ' Google 帳號</h2><p id="accountState" role="status"></p><button type="button" id="login" class="outline wide" disabled>使用 Google 登入</button><small>使用 Google reCAPTCHA 防止濫用。登入後可啟用同步。登出後，本機資料仍會保留，請勿在共用裝置同步。</small><div id="cloudControls"></div>';
+    ' Google 帳號</h2><p id="accountState" role="status"></p><button type="button" id="login" class="outline wide" disabled>使用 Google 登入</button><small>使用 Google reCAPTCHA 防止濫用。登入後新作答與收藏自動同步至 App。登出後，本機資料仍會保留，請勿在共用裝置同步。</small><div id="studyStatus" role="status"></div><div id="studySettings"></div><div id="cloudControls"></div>';
   const label = panel.querySelector("#accountState"),
     button = panel.querySelector("button");
   if (
@@ -57,6 +59,8 @@ async function accountPanel() {
     const { auth, sdk, instance } = await accountClient;
     const draw = () => {
       const user = auth.currentUser;
+      connectShared(auth, instance);
+      if (shared) renderStudy(shared);
       cloudControls(auth, instance, panel);
       label.textContent = user
         ? [user.displayName, user.email].filter(Boolean).join(" · ") || "已登入"
@@ -69,6 +73,15 @@ async function accountPanel() {
       button.disabled = true;
       try {
         if (auth.currentUser) {
+          if (
+            shared?.queue.length &&
+            !confirm(
+              "還有未同步作答，登出後需在此分頁登入原帳號重試。繼續登出？",
+            )
+          ) {
+            button.disabled = false;
+            return;
+          }
           stopSync();
           await sdk.signOut(auth);
         } else await sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider());

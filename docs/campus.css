@@ -939,3 +939,66 @@ body .stats {
     padding: 3px 10px 8px 3px;
   }
 }
+.studySwitch,
+#studyList,
+#studyMessages,
+.studyLayout,
+.studyLayout > section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studySwitch {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  margin-block: 12px;
+}
+#studyList,
+#studyMessages {
+  margin-top: 12px;
+}
+#studyList p,
+#studyMessages p {
+  white-space: pre-wrap;
+}
+#studyList article,
+#studyMessages article,
+.studyLayout > * {
+  min-width: 0;
+}
+[data-study] {
+  margin: 3px;
+  min-height: 44px;
+  max-width: 100%;
+}
+#studyMessages {
+  max-height: 40vh;
+  overflow: auto;
+}
+.studyLayout :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .studyLayout {
+    grid-template-columns: minmax(270px, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+  main > #studyList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  main > #studyList > :is(section, h2, small) {
+    grid-column: 1/-1;
+  }
+}
+#studyFilter,
+#studyResolved {
+  max-width: 100%;
+  min-height: 44px;
+  margin-bottom: 10px;
+}
+#studyResolved {
+  margin-inline-start: 0;
+}
