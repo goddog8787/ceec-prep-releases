@@ -23,7 +23,7 @@ def check(browser, url):
     js("start([all.find(q=>q.t==='FILL')], '手寫')")
     p.fill("[data-draft]", value)
     p.reload()
-    p.click(".hero button")
+    p.click('[data-action="go:5"]')
     assert p.input_value("[data-draft]") == value
     p.click('[data-action="revealAnswer"]')
     p.fill("[data-note]", value)
@@ -62,6 +62,7 @@ def check(browser, url):
     assert js("!window.webApp && $('#installGuide').hidden")
     p.click("#config")
     p.click('#preferences button')
+    p.click('[data-action="go:12"]')
     p.click(".hero button")
     assert js("page===5 && run.ids.length===10")
     assert not errors, errors

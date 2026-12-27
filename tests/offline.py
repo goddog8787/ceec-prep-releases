@@ -101,7 +101,7 @@ def check(browser, base):
     assert "尚未離線儲存" in p.inner_text("h1")
     assert js("document.querySelector('a').href") == url
     p.click("a")
-    p.locator(".hero").wait_for()
+    p.locator(".overview").wait_for()
     assert js("localStorage.getItem('xuece-v1')") == saved
     js("go(5)")
     context.set_offline(False)

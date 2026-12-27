@@ -12,6 +12,7 @@ def check(browser, url):
     p.goto(url)
     js = p.evaluate
     assert js("state.motion==='flow' && normalizeProgress({motion:'spark'},byId).state.motion==='flow'")
+    js("go(12)")
     assert js("getComputedStyle($('.sun')).animationName==='dawn'")
     assert js("getComputedStyle($('.trace')).animationName==='sunlight'")
     js("go(4);go(1);go(0)")
@@ -27,6 +28,7 @@ def check(browser, url):
     p.tap("#preferences button")
     p.reload()
     assert js("state.motion==='quiet' && portableProgress(state).motion==='quiet'")
+    js("go(12)")
     assert js("getComputedStyle($('.sun')).animationName==='none'")
     p.tap("#config")
     p.tap('input[value="flow"]')
@@ -59,6 +61,7 @@ def check(browser, url):
     p.reload()
     assert js("state.motion==='off' && getComputedStyle($('.score-arc')).animationName==='none'")
     p.tap("#home")
+    js("go(12)")
     assert js("getComputedStyle($('.sun')).animationName==='none'")
     assert not errors, errors
     print(browser.browser_type.name, "landscape, tabs, rapid taps, progress, timer, score and motion preferences OK")

@@ -36,7 +36,7 @@ def check(browser, url):
     p.set_default_timeout(7000)
     js, click = p.evaluate, p.click
     p.goto(url)
-    p.locator(".hero").wait_for()
+    p.locator(".overview").wait_for()
     js("setNote(all[0].id,'PRIVATE-NOTE')")
     stored = "localStorage.getItem('xuece-v1')"
     saved = js(stored)
@@ -72,11 +72,11 @@ def check(browser, url):
     assert js("!window.executed")
     assert backup("#recoveryBackup")==saved
     click("#recoveryRetry")
-    p.locator(".hero").wait_for()
+    p.locator(".overview").wait_for()
     for script in ["boot","app"]:
         cold_failure(script)
         click("#recoveryHome")
-        p.locator(".hero").wait_for()
+        p.locator(".overview").wait_for()
     print("Corrupt bank blocked before execution, raw backup, missing boot and app recovered")
 
     # Corrupt the current render after saving a grade. Retry must not replay it.
@@ -105,7 +105,7 @@ def check(browser, url):
     assert "PRIVATE-LATEST" in json.loads(backup("#recoveryBackup"))["notes"].values()
     assert js("!dispatchEvent(new Event('beforeunload',{cancelable:true}))")
     click("#recoveryHome")
-    p.locator(".hero").wait_for()
+    p.locator(".overview").wait_for()
     assert js("state.notes[all[0].id]==='PRIVATE-LATEST'")
     js("()=>{Storage.prototype.setItem=window.previousSet}")
     click("#retrySave")
@@ -184,10 +184,10 @@ def check(browser, url):
     context.set_offline(False)
     expect(p.locator("#connection")).to_be_hidden()
     p.click("#recoveryRetry")
-    p.locator(".hero").wait_for()
+    p.locator(".overview").wait_for()
     context.set_offline(True)
     p.reload()
-    p.locator(".hero").wait_for()
+    p.locator(".overview").wait_for()
     assert js("all.length===3031 && state.notes[all[0].id]==='offline-note'")
     # An installed worker can still provide a retry page after cache eviction.
     Faults.failure = "all"
@@ -201,7 +201,7 @@ def check(browser, url):
     Faults.failure = ""
     context.set_offline(False)
     p.click("a")
-    p.locator(".hero").wait_for()
+    p.locator(".overview").wait_for()
     assert js(stored)==saved
     context.close()
     print("Offline partial cache, reconnect, repair and second offline launch OK")

@@ -35,7 +35,7 @@ def check(browser, base):
             page.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
         page.goto(url)
         js = page.evaluate
-        page.locator(".hero").wait_for()
+        page.locator(".overview").wait_for()
         if device == "iPhone":
             for _ in range(150):
                 if js("!!navigator.serviceWorker?.controller"):

@@ -20,7 +20,7 @@ def measure(browser, url):
     for _ in range(9):
         p = browser.new_page()
         p.add_init_script("""const observer = new MutationObserver(()=>{
-          if (document.querySelector('.hero')) {
+          if (document.querySelector('.overview')) {
             performance.mark('home-ready')
             observer.disconnect()
           }

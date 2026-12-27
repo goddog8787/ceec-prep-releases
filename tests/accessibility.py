@@ -39,7 +39,7 @@ def check(browser, url):
     focused(".skip")
     press("Enter")
     focused("main")
-    page.focus("nav button:nth-child(2)")
+    page.focus('[data-action="go:1"]')
     press("Enter")
     focused("main h1")
     assert js("document.querySelector('nav .on').getAttribute('aria-current')==='page'")
@@ -98,7 +98,7 @@ def check(browser, url):
     page.check("#large")
     page.click("dialog .primary")
     page.reload()
-    page.click(".hero button")
+    page.click('[data-action="go:5"]')
     press("b")
     press("2")
     assert js("state.stars.length===1 && run.choice.join('')==='1'")
@@ -129,7 +129,7 @@ def check(browser, url):
     scans = 0
     for dark in [False, True]:
         js("dark=>{state.dark=dark;appearance()}",dark)
-        for step in ["go(0)", "go(1)", "go(2)", "go(3)", "go(4)", "custom(true)",
+        for step in ["go(0)", "go(8)", "go(9)", "go(10)", "go(11)", "go(12)", "go(1)", "go(2)", "go(3)", "go(4)", "custom(true)",
                      "modal.close();start([byId['ceec_115_math_a-1']],'test')",
                      "choose(0);grade()", "next()", "showShare(outputQuestions())", "modal.close();go(3);showNotes()",
                      "editNote(all.indexOf(byId['ceec_115_math_a-1']))",
@@ -140,7 +140,7 @@ def check(browser, url):
                 assert js("modal.scrollWidth<=modal.clientWidth"),step
             if js("!!document.querySelector('#note')"):
                 assert js("parseFloat(getComputedStyle(document.querySelector('#note')).fontSize)>=21")
-            if step == "go(0)":
+            if step == "go(12)":
                 ratios = js("""()=>{
                   const lum = rgb=>rgb.match(/\\d+/g).map(Number).slice(0,3)
                     .map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
