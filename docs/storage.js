@@ -41,6 +41,7 @@ function normalizeProgress(raw, byId) {
       !object(r) ||
       !Array.isArray(r.ids) ||
       !r.ids.every(known) ||
+      new Set(r.ids).size !== r.ids.length ||
       !Number.isInteger(r.pos) ||
       r.pos < 0 ||
       r.pos >= r.ids.length
@@ -51,7 +52,6 @@ function normalizeProgress(raw, byId) {
         !Number.isSafeInteger(r.end) ||
         r.end <= 0 ||
         r.answers?.length ||
-        new Set(r.ids).size !== r.ids.length ||
         !Array.isArray(r.responses) ||
         r.responses.length !== r.ids.length
       )
@@ -100,6 +100,8 @@ function normalizeProgress(raw, byId) {
       (r.draft !== undefined && typeof r.draft !== "string")
     )
       backupNeeded = true;
+    if ((q.auto && r.draft) || (q.t === "SINGLE" && choice.length > 1))
+      return null;
     if (r.end != null && (!Number.isSafeInteger(r.end) || r.end < 0))
       return null;
     return {
@@ -289,21 +291,18 @@ function loadProgress(byId) {
     const r = next.run;
     if (
       r &&
-      (new Set(r.ids).size !== r.ids.length ||
-        r.answers.some((a, i) => {
-          const l = next.log[next.log.length - r.answers.length + i];
-          return (
-            !l ||
-            a.id !== l.id ||
-            a.ok !== l.ok ||
-            a.day !== l.day ||
-            a.answer !== l.answer
-          );
-        }))
+      r.answers.some((a, i) => {
+        const l = next.log[next.log.length - r.answers.length + i];
+        return (
+          !l ||
+          a.id !== l.id ||
+          a.ok !== l.ok ||
+          a.day !== l.day ||
+          a.answer !== l.answer
+        );
+      })
     )
       throw Error("練習進度與作答紀錄不一致。");
-    if (r && byId[r.ids[r.pos]].t === "SINGLE" && r.choice.length > 1)
-      throw Error("單選題只能選擇一個答案。");
     if (snapshot === undefined || !notice.hidden)
       throw Error("請先處理儲存警告並重新整理，再匯入。");
     if (

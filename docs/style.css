@@ -192,6 +192,7 @@ small {
   margin: 7px 0 3px;
 }
 .hero p {
+  max-width: 60%;
   font-size: 15px;
   color: #315f5b;
   margin-bottom: 21px;
@@ -504,9 +505,6 @@ html {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.accent {
-  color: #08796c;
-}
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -690,7 +688,6 @@ html {
   }
   .hero p {
     font-size: 13px;
-    max-width: 170px;
   }
   .hero:before {
     background: linear-gradient(
@@ -718,9 +715,6 @@ html {
   .subject small {
     letter-spacing: -0.4px;
   }
-}
-.hero p {
-  max-width: 60%;
 }
 .hero {
   overflow-wrap: anywhere;

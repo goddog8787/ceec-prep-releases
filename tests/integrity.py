@@ -54,6 +54,9 @@ def check(browser, url):
                                              buffer=raw.encode()))
 
     for bad in ["{",{},dict(data,stars=["missing"]),dict(data,format="unknown"),
+                dict(data,run=dict(data["run"],draft="不可見答案")),
+                dict(data,run=dict(data["run"],ids=data["run"]["ids"]*2)),
+                dict(data,run=dict(data["run"],choice=["1","2"])),
                 dict(data,run=dict(data["run"],pos=999))]:
         js("document.querySelector('#importStatus').textContent=''")
         upload(bad)

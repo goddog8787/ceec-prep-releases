@@ -77,3 +77,20 @@
 在專案根目錄安裝 Python Playwright 與 Chromium、WebKit 後，執行 `python -B tests/viewport.py` 和 `python -B tests/viewport.py --webkit`。測試涵蓋 22 種視窗尺寸，包含 320–430px 手機直向、橫向、平板與桌面。測試會從現有題庫選出最長題幹與選項，並在獨立瀏覽器環境建立長答案與回顧紀錄。
 
 自動測試模擬安全區、觸控、鍵盤覆蓋與視窗縮小。實機驗收時，可在 iOS Safari 和 Android Chrome 開啟大字模式，輸入非選題草稿、旋轉畫面、收起鍵盤，再開啟答題卡與原圖。確認輸入位置可見、草稿仍在，且捲到底能點到交卷按鈕。
+
+## 合併前完整檢查
+
+在專案根目錄使用 Bash。需有 Node.js、Python Playwright、系統 Chromium、Playwright WebKit、Poppler，並將環境變數 `AXE_PATH` 指向 axe-core 4.14.1 的 `axe.min.js`。效能腳本量測九次取中位數，結果會隨機器與負載變動。
+
+```bash
+set -e
+test -f "${AXE_PATH:?請指定 axe.min.js}"
+for script in docs/*.js; do node --check "$script"; done
+python -B tools/offline.py --check
+for test in tests/*.py; do python -B "$test"; done
+for test in audit output pwa recovery viewport; do
+  python -B "tests/$test.py" --webkit
+done
+```
+
+`tests/audit.py` 會跨頁測試分享網址、鍵盤導覽、草稿與筆記換行、進度驗證、答案顯示，以及安裝功能載入失敗時能否繼續練習。

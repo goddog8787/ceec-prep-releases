@@ -9,6 +9,8 @@ const esc = (x) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+// HTML discards one leading newline immediately after a textarea start tag.
+const textareaText = (value) => "\n" + esc(value);
 const names = ["國綜", "英文", "數學A", "數學B", "自然", "社會"],
   symbols = ["book-open", "languages", "radical", "sigma", "atom", "earth"],
   colors = ["#167c69", "#4071c2", "#845ac2", "#c97320", "#10869d", "#ca5963"];
@@ -47,9 +49,10 @@ function save() {
   state.run = run;
   persist();
 }
-function toggle(arr, id, flag = !arr.includes(id)) {
-  if (arr.includes(id)) arr.splice(arr.indexOf(id), 1);
-  if (flag) arr.unshift(id);
+function toggle(arr, id) {
+  const index = arr.indexOf(id);
+  if (index === -1) arr.unshift(id);
+  else arr.splice(index, 1);
   save();
 }
 const heading = (name, right = "") =>
@@ -63,6 +66,12 @@ function popup(name, content) {
   modal.querySelector("button").setAttribute("aria-label", "關閉");
   modal.showModal();
 }
+// Native fragment navigation would replace the shared question ID.
+$(".skip").onclick = (event) => {
+  event.preventDefault();
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: "start" });
+};
 $("#home").onclick = () => go(0);
 const seen = new Set(state.log.map((l) => l.id));
 const types = {
@@ -162,9 +171,9 @@ function home() {
     ) +
     `
  <div class="grid"><section class="hero"><span class="tag">${resume ? icon("history") + " 上次進度" : icon("flame") + " 每日挑戰"}</span>
- <h2>${resume ? (run.end && run.end <= Date.now() ? "計時已結束" : "繼續上次練習") : "今天，來練 10 題"}</h2>
+ <h2>${resume ? "繼續上次練習" : "今天，來練 10 題"}</h2>
  <p>${resume ? esc(run.name) + " ・ 第 " + (run.pos + 1) + " / " + run.ids.length + " 題" : "六科隨機選題，逐題核對答案。"}</p>
- ${btn((resume ? (run.end && run.end <= Date.now() ? "查看成果" : "繼續作答") : "開始挑戰") + icon("arrow-right"), resume ? "go:5" : "daily", "primary")}</section>
+ ${btn((resume ? "繼續作答" : "開始挑戰") + icon("arrow-right"), resume ? "go:5" : "daily", "primary")}</section>
  <section class="card goal"><div class="line"><h2>今日目標</h2>${btn(icon("pencil") + " 調整", "config")}</div>
  <div class="ring" style="--p:${Math.min(100, (today / state.goal) * 100)}%"><div><b>${today}</b><small> / ${state.goal}</small></div><small>已答題數</small></div>
  <span class="muted">${today >= state.goal ? "今日目標已達成！" : "再答 " + (state.goal - today) + " 題就達成目標"}</span></section></div>
@@ -185,11 +194,12 @@ function home() {
    .join(
      "",
    )}</div><button type="button" class="link" id="installGuide" data-install hidden>將學測++ 加到主畫面</button>`;
+  if (!window.webApp) return;
   $("#installGuide").onclick = () => {
     popup("加入主畫面", webApp.instructions());
-    window.webApp?.bind();
+    webApp.bind();
   };
-  window.webApp?.refresh();
+  webApp.refresh();
 }
 function paperButton(p) {
   const count = p.qs.filter((q) => seen.has(q.id)).length;
@@ -590,8 +600,8 @@ function quiz() {
  <section class="card"><h2 id="question-type">${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h2>
  ${questionContent(q)}
  <div class="list" role="group" aria-labelledby="question-type">${q.o.map((o, i) => btn(esc(optionText(o)), "choose:" + i, "outline option")).join("")}</div>
- ${manual ? '<textarea aria-label="作答內容或計算過程" rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" data-draft>' + esc(run.draft) + "</textarea>" : ""}
- ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}\n${esc(q.e)}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${esc(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
+ ${manual ? '<textarea aria-label="作答內容或計算過程" rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" data-draft>' + textareaText(run.draft) + "</textarea>" : ""}
+ ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(referenceAnswer(q))}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
  ${run.exam ? examControls() : `<div class="line actions">${btn("結束練習", "stopQuiz")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next", "primary") : manual ? (run.reveal ? btn("需複習", "wrong", "outline") + btn("答對", "right", "primary") : btn("核對答案", "revealAnswer", "primary")) : btn("確認答案", "grade", "primary submit")}</div>`}</div>`;
   $(".quiz .line button:last-child").setAttribute("aria-pressed", String(star));
   if (q.auto && !run.exam)
@@ -880,7 +890,7 @@ function editNote(i) {
   const q = all[i];
   popup(
     "編輯筆記",
-    `<textarea aria-label="筆記內容" id="note" rows="6">${esc(state.notes[q.id])}</textarea><small>清空內容並儲存即可刪除。</small><br>${btn("儲存", "saveNote:" + i, "primary wide")}`,
+    `<textarea aria-label="筆記內容" id="note" rows="6">${textareaText(state.notes[q.id])}</textarea><small>清空內容並儲存即可刪除。</small><br>${btn("儲存", "saveNote:" + i, "primary wide")}`,
   );
 }
 function saveNote(i) {
@@ -910,9 +920,9 @@ function answerCard(l, i) {
   return `<details class="card"><summary><span class="${l.ok === null ? "on" : l.ok ? "good" : "bad"}">${l.ok === null ? (l.answer ? "待核對" : "未答") : l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
  ${questionContent(q, "review")}
  ${optionParagraphs(q)}
- <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(q.a)}\n${esc(q.e)}</div>
+ <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(referenceAnswer(q))}</div>
  ${l.ok === null && l.answer && !run ? btn("需複習", "assessWrong:" + i, "outline") + btn("答對", "assessRight:" + i, "primary") : ""}
- <label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${esc(state.notes[q.id] || "")}</textarea></label>
+ <label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>
  </details>`;
 }
 document.addEventListener("keydown", (e) => {
