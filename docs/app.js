@@ -9,6 +9,8 @@ const esc = (x) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+// HTML discards one leading newline immediately after a textarea start tag.
+const textareaText = (value) => "\n" + esc(value);
 const names = ["國綜", "英文", "數學A", "數學B", "自然", "社會"],
   symbols = ["book-open", "languages", "radical", "sigma", "atom", "earth"],
   colors = ["#167c69", "#4071c2", "#845ac2", "#c97320", "#10869d", "#ca5963"];
@@ -23,21 +25,8 @@ const tabs = ["練習首頁", "試題庫", "錯題本", "我的收藏", "學習�
     "chart-no-axes-column",
   ];
 const btn = (label, action, cls = "") =>
-  `<button class="${cls}" onclick="${action}">${label}</button>`;
+  `<button class="${cls}" type="button" data-action="${esc(action)}">${label}</button>`;
 const date = () => new Date().toLocaleDateString("sv-SE");
-const state = JSON.parse(localStorage.getItem("xuece-v1") || "null") || {
-  goal: 20,
-  wrong: [],
-  stars: [],
-  log: [],
-  notes: {},
-};
-let run = state.run,
-  page = 0,
-  interval,
-  subject = "",
-  year = "",
-  search = "";
 const all = papers.flatMap((p) =>
   p.qs.map((q) => {
     q.paper = p;
@@ -47,24 +36,42 @@ const all = papers.flatMap((p) =>
   }),
 );
 const byId = Object.fromEntries(all.map((q) => [q.id, q]));
+const { state, persist, exportProgress, importProgress } = loadProgress(byId);
+let run = state.run,
+  page = 0,
+  interval,
+  subject = "",
+  year = "",
+  search = "";
 function save() {
+  if (run?.exam)
+    run.responses[run.pos] = { choice: run.choice, draft: run.draft };
   state.run = run;
-  localStorage.setItem("xuece-v1", JSON.stringify(state));
+  persist();
 }
-function toggle(arr, id, flag = !arr.includes(id)) {
-  if (arr.includes(id)) arr.splice(arr.indexOf(id), 1);
-  if (flag) arr.unshift(id);
+function toggle(arr, id) {
+  const index = arr.indexOf(id);
+  if (index === -1) arr.unshift(id);
+  else arr.splice(index, 1);
   save();
 }
 const heading = (name, right = "") =>
   `<div class="title"><h1>${name}</h1>${right}</div>`;
 const arrow = icon("chevron-right");
 const select = (id, arr, value = "") =>
-  `<select id="${id}">${arr.map((x) => `<option ${x === value ? "selected" : ""}>${x}</option>`).join("")}</select>`;
+  `<select id="${id}">${arr.map((x) => `<option ${x === value ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
 function popup(name, content) {
-  modal.innerHTML = heading(name, btn(icon("x"), "modal.close()")) + content;
+  modal.innerHTML = heading(name, btn(icon("x"), "close")) + content;
+  modal.querySelector("h1").id = "dialog-title";
+  modal.querySelector("button").setAttribute("aria-label", "關閉");
   modal.showModal();
 }
+// Native fragment navigation would replace the shared question ID.
+$(".skip").onclick = (event) => {
+  event.preventDefault();
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: "start" });
+};
 $("#home").onclick = () => go(0);
 const seen = new Set(state.log.map((l) => l.id));
 const types = {
@@ -73,6 +80,7 @@ const types = {
   FILL: "選填題",
   MIXED: "混合題",
 };
+const catalog = createCatalog(papers, types);
 let kind = "",
   source = "",
   filtered = [],
@@ -85,29 +93,76 @@ function appearance() {
 appearance();
 $("#logo").innerHTML = icon("graduation-cap");
 $("#config").innerHTML = icon("settings");
-$("#config").onclick = () =>
+function offlineStatus() {
+  if (location.protocol === "file:") return "目前使用本機檔案。";
+  if (!navigator.serviceWorker?.controller)
+    return "尚未啟用離線題庫，請保持連線。";
+  return "離線題庫已啟用。附圖按需快取，未儲存的圖片仍需連線。";
+}
+$("#config").onclick = () => {
   popup(
     "學習設定",
-    `<form onsubmit="event.preventDefault();state.goal=+$('#goal').value;state.large=$('#large').checked;state.dark=$('#dark').checked;appearance();save();modal.close();if(page===0)go(0)"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目與選項<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form>`,
+    `<form id="preferences"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
+      (window.webApp?.instructions() || ""),
   );
-function go(n) {
+  window.webApp?.bind();
+};
+function refreshGoal() {
+  const fromGoal = document.activeElement.closest(".goal");
+  home();
+  if (fromGoal) $(".goal button").focus();
+}
+function focusContent(target = main.querySelector("h1")) {
+  if (!target) return;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+}
+function stopTimer() {
   clearInterval(interval);
+  interval = null;
+}
+function go(n, moveFocus = true) {
+  if (n === 5 && !run) return;
+  $("#worksheet")?.remove();
+  if (n !== 7 && location.hash.startsWith("#q="))
+    history.replaceState(null, "", location.pathname + location.search);
+  stopTimer();
   page = n;
+  document.body.classList.toggle("practicing", n === 5);
   document.title = "學測++｜" + (tabs[n] || "作答中");
   window.scrollTo(0, 0);
-  $("nav").innerHTML = tabs
-    .map((t, i) =>
-      btn(icon(navicons[i]) + t, "go(" + i + ")", i === n ? "on" : ""),
-    )
-    .join("");
+  const nav = $("nav");
+  if (!nav.childElementCount)
+    nav.innerHTML = tabs
+      .map((t, i) => btn(icon(navicons[i]) + t, "go:" + i))
+      .join("");
+  for (const [i, button] of Array.from(nav.children).entries()) {
+    button.classList.toggle("on", i === n);
+    if (i === n) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  if (expireIfDue()) return;
+  if (n === 6) return results();
+  if (n === 7) {
+    renderShared(sharedQuestion);
+    if (moveFocus) focusContent();
+    return;
+  }
+  if (state.showResult) {
+    state.showResult = false;
+    save();
+  }
   if (n === 0) home();
   if (n === 1) library();
   if (n === 2 || n === 3) collection(n === 2 ? state.wrong : state.stars);
   if (n === 4) stats();
   if (n === 5) quiz();
+  else if (run?.end) interval = setInterval(tick, 500);
+  if (moveFocus) focusContent();
 }
 function home() {
-  const today = state.log.filter((l) => l.day === date()).length;
+  const day = date();
+  const today = state.log.filter((l) => l.day === day).length;
   const resume = run && run.pos < run.ids.length;
   main.innerHTML =
     heading(
@@ -115,40 +170,52 @@ function home() {
       `<span class="muted">${icon("calendar-days")}${new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" })}</span>`,
     ) +
     `
- <div class="grid"><section class="hero"><span class="tag">${resume ? icon("history") + " 已儲存進度" : icon("flame") + " 每日挑戰"}</span>
- <h2>${resume ? (run.end && run.end <= Date.now() ? "計時已結束" : "繼續上次練習") : "今天，來練 10 題"}</h2>
+ <div class="grid"><section class="hero"><span class="tag">${resume ? icon("history") + " 上次進度" : icon("flame") + " 每日挑戰"}</span>
+ <h2>${resume ? "繼續上次練習" : "今天，來練 10 題"}</h2>
  <p>${resume ? esc(run.name) + " ・ 第 " + (run.pos + 1) + " / " + run.ids.length + " 題" : "六科隨機選題，逐題核對答案。"}</p>
- ${btn((resume ? (run.end && run.end <= Date.now() ? "查看成果" : "繼續作答") : "開始挑戰") + icon("arrow-right"), resume ? "go(5)" : "daily()", "primary")}</section>
- <section class="card goal"><div class="line"><h2>今日目標</h2>${btn(icon("pencil") + " 調整", "$('#config').click()")}</div>
+ ${btn((resume ? "繼續作答" : "開始挑戰") + icon("arrow-right"), resume ? "go:5" : "daily", "primary")}</section>
+ <section class="card goal"><div class="line"><h2>今日目標</h2>${btn(icon("pencil") + " 調整", "config")}</div>
  <div class="ring" style="--p:${Math.min(100, (today / state.goal) * 100)}%"><div><b>${today}</b><small> / ${state.goal}</small></div><small>已答題數</small></div>
  <span class="muted">${today >= state.goal ? "今日目標已達成！" : "再答 " + (state.goal - today) + " 題就達成目標"}</span></section></div>
- <div class="grid"><section><div class="line section"><h2>分科練習</h2>${btn("全部試卷" + arrow, "browse('')", "link")}</div>
- <div class="subjects">${names.map((s, i) => btn(tile(i) + "<div><h3>" + s + "</h3><small>" + papers.filter((p) => p.sub === s).length + " 份試卷 · " + all.filter((q) => q.paper.sub === s).length + " 題</small></div>" + arrow, "browse(names[" + i + "])", "subject")).join("")}</div></section>
+ ${state.lastResult && !run?.exam ? '<div class="line last-result"><span>最近一次 · ' + esc(state.lastResult.name) + "</span>" + btn("考後回顧", "lastResult", "link") + "</div>" : ""}
+ <div class="grid"><section><div class="line section"><h2>分科練習</h2>${btn("全部試卷" + arrow, "browse", "link")}</div>
+ <div class="subjects">${names.map((s, i) => btn(tile(i) + "<div><h3>" + s + "</h3><small>" + papers.filter((p) => p.sub === s).length + " 份試卷 · " + all.filter((q) => q.paper.sub === s).length + " 題</small></div>" + arrow, "subject:" + i, "subject")).join("")}</div></section>
  <section><h2 class="section">快速練習</h2><div class="card quick">${[
-   ["自訂練習", "shuffle", "custom(false)"],
-   ["計時挑戰", "timer", "custom(true)"],
-   ["錯題重練", "book-open-check", "go(2)"],
+   ["自訂練習", "shuffle", "custom"],
+   ["計時挑戰", "timer", "timed"],
+   ["錯題重練", "book-open-check", "go:2"],
  ]
    .map(([t, i, a], j) => btn(tile([1, 3, 5][j], i) + t + arrow, a))
    .join("")}</div></section></div>
- <div class="line section"><h2>歷屆試題</h2><small>大考中心 · 正式試題</small></div><div class="list">${papers.slice(0, 6).map(paperButton).join("")}</div>`;
+ <div class="line section"><h2>歷屆試題</h2><small>大考中心 · 正式試題</small></div><div class="list">${papers
+   .filter((p) => p.session === "正式試題")
+   .slice(0, 6)
+   .map(paperButton)
+   .join(
+     "",
+   )}</div><button type="button" class="link" id="installGuide" data-install hidden>將學測++ 加到主畫面</button>`;
+  if (!window.webApp) return;
+  $("#installGuide").onclick = () => {
+    popup("加入主畫面", webApp.instructions());
+    webApp.bind();
+  };
+  webApp.refresh();
 }
 function paperButton(p) {
+  const count = p.qs.filter((q) => seen.has(q.id)).length;
   return btn(
     tile(names.indexOf(p.sub)) +
       "<span>" +
       esc(p.name) +
       "<small>" +
-      p.session +
+      esc(p.session) +
       " · " +
       p.qs.length +
       " 題" +
-      (p.qs.some((q) => seen.has(q.id))
-        ? " · 已練 " + p.qs.filter((q) => seen.has(q.id)).length + " 題"
-        : "") +
+      (count ? " · 已練 " + count + " 題" : "") +
       "</small></span>" +
       arrow,
-    "paper(" + papers.indexOf(p) + ")",
+    "paper:" + papers.indexOf(p),
     "paper",
   );
 }
@@ -159,7 +226,7 @@ function browse(s) {
 }
 function library() {
   main.innerHTML =
-    heading("試題庫", '<small id="count"></small>') +
+    heading("試題庫", '<small id="count" role="status"></small>') +
     `<div class="filters">${select("sub", ["全部科目", ...names], subject)}${select(
       "year",
       [
@@ -172,8 +239,18 @@ function library() {
         ),
       ],
       year,
-    )}${select("source", ["所有試卷", "正式試題", "原創模考", "其他試卷"], source)}${select("kind", ["全部題型", ...Object.values(types)], kind)}<input type="search" id="search" placeholder="搜尋卷名、題目或選項" value="${esc(search)}">${btn("清除篩選", "browse('')", "link")}</div><div class="list" id="results"></div>`;
-  $(".filters").oninput = filter;
+    )}${select("source", ["所有試卷", ...catalog.sources], source)}${select("kind", ["全部題型", ...Object.values(types)], kind)}<input type="search" id="search" aria-label="搜尋題庫" placeholder="搜尋卷名、來源、題目或選項" value="${esc(search)}">${btn("清除篩選", "browse", "link")}</div><div class="list" id="results"></div>`;
+  for (const [id, label] of Object.entries({
+    sub: "科目",
+    year: "年度",
+    source: "試卷來源",
+    kind: "題型",
+  }))
+    $("#" + id).setAttribute("aria-label", label);
+  $(".filters").oninput = (event) => {
+    if (!event.isComposing) filter();
+  };
+  $("#search").oncompositionend = filter;
   filter();
 }
 function filter() {
@@ -182,54 +259,37 @@ function filter() {
   search = $("#search").value;
   kind = $("#kind").selectedIndex ? $("#kind").value : "";
   source = $("#source").selectedIndex ? $("#source").value : "";
-  const keyword = search.trim().toLowerCase();
-  const ps = papers.filter(
-    (p) =>
-      (!subject || subject === p.sub) &&
-      (!year || year === p.year) &&
-      (!source ||
-        source ===
-          (p.session.includes("原創")
-            ? "原創模考"
-            : p.session === "正式試題"
-              ? "正式試題"
-              : "其他試卷")),
-  );
-  const matches = kind
-    ? []
-    : ps.filter((p) => p.name.toLowerCase().includes(keyword));
-  filtered =
-    keyword || kind
-      ? ps.flatMap((p) =>
-          p.qs.filter(
-            (q) =>
-              (!kind || types[q.t] === kind) &&
-              (!keyword ||
-                [q.s, ...q.o, ...(kind ? [p.name] : [])].some((t) =>
-                  t.toLowerCase().includes(keyword),
-                )),
-          ),
-        )
-      : [];
-  $("#count").textContent =
-    matches.length +
-    " 份試卷" +
-    (keyword || kind ? " · " + filtered.length + " 題" : "");
+  const { matches, questions, paperCount, missing } = catalog.find({
+    subject,
+    year,
+    source,
+    kind,
+    search,
+  });
+  const showQuestions = !!(search.trim() || kind);
+  filtered = questions;
+  $("#count").textContent = paperCount + " 份試卷 · " + filtered.length + " 題";
+  const practice =
+    filtered.length && (showQuestions || subject || source || year);
   $("#results").innerHTML =
-    (filtered.length
-      ? btn(
-          "練習篩選結果（隨機最多 10 題）",
-          "start(shuffle(filtered.slice()).slice(0,10),&quot;篩選練習&quot;)",
-          "primary",
-        )
+    (practice
+      ? btn("練習篩選結果（隨機最多 10 題）", "practiceFiltered", "primary")
       : "") +
       matches.map(paperButton).join("") +
-      (filtered.length ? '<div class="list" id="hits"></div>' : "") ||
-    "找不到符合的試題，試試其他關鍵字。";
+      (showQuestions && filtered.length
+        ? '<div class="list" id="hits"></div>'
+        : "") ||
+    (missing
+      ? "目前題庫未收錄「" + esc(missing) + "」試卷。"
+      : "找不到符合的試題，請調整篩選或關鍵字。");
   shown = 0;
-  if (filtered.length) moreResults();
+  if (showQuestions && filtered.length) moreResults();
+}
+function practiceFiltered() {
+  start(uniqueRandom(filtered).slice(0, 10), "篩選練習");
 }
 function moreResults() {
+  const previous = shown;
   $("#more")?.remove();
   $("#hits").insertAdjacentHTML(
     "beforeend",
@@ -238,14 +298,15 @@ function moreResults() {
       .map(questionButton)
       .join(""),
   );
-  shown += 30;
+  shown = Math.min(shown + 30, filtered.length);
   if (shown < filtered.length)
     $("#hits").insertAdjacentHTML(
       "beforeend",
-      '<button id="more" class="outline" onclick="moreResults()">顯示更多（剩 ' +
+      '<button id="more" class="outline" data-action="moreResults">顯示更多（剩 ' +
         (filtered.length - shown) +
         " 題）</button>",
     );
+  if (previous) $("#hits").children[previous]?.focus();
 }
 function questionButton(q) {
   return btn(
@@ -258,7 +319,7 @@ function questionButton(q) {
       esc(q.s.slice(0, 68)) +
       "…</small></span>" +
       arrow,
-    "single(" + all.indexOf(q) + ")",
+    "single:" + all.indexOf(q),
     "paper",
   );
 }
@@ -270,14 +331,16 @@ function collection(ids) {
     heading(
       tabs[page],
       page === 3
-        ? btn(icon("notebook-pen") + "我的筆記", "showNotes()", "link")
+        ? btn(icon("notebook-pen") + "我的筆記", "showNotes", "link")
         : "<small>" + ids.length + " 題</small>",
     ) +
     (ids.length
-      ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input id="reviewSearch" type="search" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
-      : `<div class="card empty">${icon(navicons[page])}<p>${page === 2 ? "答錯的題目會自動加入，答對後就會移出。" : "作答時點選書籤，就能把題目收藏在這裡。"}</p>${btn("前往試題庫", "go(1)", "primary")}</div>`);
+      ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input aria-label="搜尋題目或筆記" id="reviewSearch" type="search" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
+      : `<div class="card empty">${icon(navicons[page])}<p>${page === 2 ? "答錯的題目會自動加入，答對後就會移出。" : "作答時點選書籤，就能把題目收藏在這裡。"}</p>${btn("前往試題庫", "go:1", "primary")}</div>`);
   if (!ids.length) return;
+  $("#reviewSubject").setAttribute("aria-label", "複習科目");
   function update() {
+    $("#worksheet")?.remove();
     const s = $("#reviewSubject"),
       term = $("#reviewSearch").value.trim().toLowerCase();
     reviewIds = ids.filter(
@@ -288,7 +351,8 @@ function collection(ids) {
         ),
     );
     $("#reviewList").innerHTML = reviewIds.length
-      ? btn("開始重練 · " + reviewIds.length + " 題", "review()", "primary") +
+      ? btn("開始重練 · " + reviewIds.length + " 題", "review", "primary") +
+        (page === 2 ? outputControls("列印練習單") : "") +
         reviewIds.map((id) => questionButton(byId[id])).join("")
       : "沒有符合的題目";
   }
@@ -349,7 +413,7 @@ function stats() {
 function custom(timed) {
   popup(
     timed ? "計時挑戰" : "自訂練習",
-    `<label>科目${select("pick", ["全部科目", ...names])}</label><label>選題方式${select("pool", ["隨機選題", "只練未答題", "只練錯題", "只練收藏"])}</label><label>題數${select("num", [5, 10, 20, 30], 10)}</label>${timed ? "<label>限時（分鐘）" + select("mins", [5, 10, 15, 30], 10) + "</label>" : ""}<p class="muted">隨機抽取可自動批改的選擇題。多選題須全部選對。${timed ? "時間到即結束，暫離仍會計時，未答題不計入紀錄。" : ""}</p><br>${btn("開始練習", "randomSet()", "primary wide")}`,
+    `<label>科目${select("pick", ["全部科目", ...names])}</label><label>選題方式${select("pool", ["隨機選題", "只練未答題", "只練錯題", "只練收藏"])}</label><label>題數${select("num", [5, 10, 20, 30], 10)}</label>${timed ? "<label>限時（分鐘）" + select("mins", [5, 10, 15, 30], 10) + "</label>" : ""}<p class="muted">隨機抽取可自動批改的選擇題。多選題須全部選對。${timed ? "時間到即結束，暫離仍會計時，未答題不計入紀錄。" : ""}</p><br>${btn("開始練習", "randomSet", "primary wide")}`,
   );
 }
 function shuffle(ls) {
@@ -362,16 +426,18 @@ function shuffle(ls) {
 function randomSet() {
   const s = $("#pick").selectedIndex ? $("#pick").value : "";
   const mode = $("#pool").selectedIndex;
-  const qs = all.filter(
-    (q) =>
-      q.auto &&
-      (!s || q.paper.sub === s) &&
-      [
-        true,
-        !seen.has(q.id),
-        state.wrong.includes(q.id),
-        state.stars.includes(q.id),
-      ][mode],
+  const qs = uniqueRandom(
+    all.filter(
+      (q) =>
+        q.auto &&
+        (!s || q.paper.sub === s) &&
+        [
+          true,
+          !seen.has(q.id),
+          state.wrong.includes(q.id),
+          state.stars.includes(q.id),
+        ][mode],
+    ),
   );
   const count = +$("#num").value;
   if (!qs.length)
@@ -381,7 +447,15 @@ function randomSet() {
     !confirm("符合條件的題目只有 " + qs.length + " 題，要全部練習嗎？")
   )
     return;
-  start(shuffle(qs).slice(0, count), s || "跨科練習", +$("#mins")?.value || 0);
+  start(qs.slice(0, count), s || "跨科練習", +$("#mins")?.value || 0);
+}
+function uniqueRandom(pool) {
+  const used = new Set();
+  return shuffle(pool.slice()).filter((q) => {
+    if (used.has(q.contentId)) return false;
+    used.add(q.contentId);
+    return true;
+  });
 }
 function daily() {
   const qs = names.map(
@@ -390,7 +464,11 @@ function daily() {
   start(
     shuffle(
       qs.concat(
-        shuffle(all.filter((q) => q.auto && !qs.includes(q))).slice(0, 4),
+        uniqueRandom(
+          all.filter(
+            (q) => q.auto && !qs.some((item) => item.contentId === q.contentId),
+          ),
+        ).slice(0, 4),
       ),
     ),
     "每日挑戰",
@@ -401,22 +479,23 @@ function paper(i) {
   const pending = p.qs.filter((q) => !seen.has(q.id)).length;
   const remaining =
     pending && pending < p.qs.length
-      ? btn(
-          "只練未答題（" + pending + " 題）",
-          "start(papers[" +
-            i +
-            "].qs.filter(q=>!seen.has(q.id)),papers[" +
-            i +
-            "].name)",
-          "outline",
-        )
+      ? btn("只練未答題（" + pending + " 題）", "pending:" + i, "outline")
       : "";
   popup(
     esc(p.name),
-    `<p>${p.qs.length} 題 · ${p.session}</p><p class="muted">逐題練習，選擇題即時批改，非選題自行核對。</p><br><div class="list">${remaining}${btn("整份練習", "start(papers[" + i + "].qs,papers[" + i + "].name)", "primary")}${btn("只練選擇題", "start(papers[" + i + "].qs.filter(q=>q.auto),papers[" + i + "].name)", "outline")}</div>`,
+    `<p>${p.qs.length} 題 · ${esc(p.session)}</p><p class="muted">逐題練習，選擇題即時批改，非選題自行核對。</p><br><div class="list">${remaining}${btn("整份練習", "whole:" + i, "primary")}${btn("只練選擇題", "auto:" + i, "outline")}${btn("計時模擬考", "mock:" + i, "outline")}</div>`,
   );
 }
-function start(qs, name, mins = 0) {
+function mock(i) {
+  const p = papers[i];
+  popup(
+    "計時模擬考",
+    `<p>${esc(p.name)} · ${p.qs.length} 題</p><label>限時（分鐘）${select("duration", [5, 15, 30, 60, 80, 90, 100, 110, 120], 90)}</label>
+ <p class="muted">可跳題、修改答案。暫離仍會計時，時間到會交卷。選擇題交卷後批改，其他題自行核對。未答不列入練習統計。</p><br>${btn("開始考試", "beginMock:" + i, "primary wide")}`,
+  );
+}
+function start(qs, name, mins = 0, exam = false) {
+  if (expireIfDue()) return;
   if (!qs.length) return alert("沒有符合的題目");
   if (
     run &&
@@ -424,8 +503,12 @@ function start(qs, name, mins = 0) {
     !confirm("開始新練習會取代未完成的進度。已批改的紀錄會保留，確定開始？")
   )
     return;
+  if (expireIfDue()) return;
   modal.close();
   run = {
+    ...(exam
+      ? { exam: true, responses: qs.map(() => ({ choice: [], draft: "" })) }
+      : {}),
     ids: qs.map((q) => q.id),
     pos: 0,
     name,
@@ -437,33 +520,113 @@ function start(qs, name, mins = 0) {
   save();
   go(5);
 }
+// 原卷截圖保留公式與排版。其他插圖仍緊接在題幹之後。
+function questionContent(q, mode = "quiz") {
+  const stem = '<div class="stem">' + esc(q.s) + "</div>";
+  const figures = q.i
+    .map((file, index) => {
+      const label = "第 " + q.n + " 題附圖 " + (index + 1);
+      if (mode === "print")
+        return `<img src="images/${esc(file)}" alt="${label}（無法載入，請連線後再印）">`;
+      return `<button type="button" class="figure" aria-label="${label}，查看原圖" data-action="figure">
+      <img ${mode === "review" ? 'loading="lazy"' : 'fetchpriority="high"'} src="images/${esc(file)}" alt="${label}">
+    </button>`;
+    })
+    .join("");
+  return q.i.some((file) => file.includes("_band."))
+    ? figures + stem
+    : stem + figures;
+}
+function figureFailed(img) {
+  const button = img.closest("button");
+  button.classList.add("failed");
+  button.setAttribute("aria-label", img.alt + "載入失敗，重試");
+  img.hidden = true;
+  button.append(img.alt + "載入失敗，點此重試");
+}
+function openFigure(button) {
+  const img = button.querySelector("img");
+  if (img.hidden) {
+    button.replaceChildren(img);
+    button.classList.remove("failed");
+    button.setAttribute("aria-label", img.alt + "，查看原圖");
+    img.hidden = false;
+    img.src = img.src;
+    return;
+  }
+  // Reuse the decoded resource at its intrinsic dimensions.
+  const original = img.cloneNode();
+
+  original.removeAttribute("loading");
+  modal.classList.add("viewer");
+  modal.addEventListener("close", () => modal.classList.remove("viewer"), {
+    once: true,
+  });
+  popup(img.alt, '<div class="original" tabindex="0"></div>');
+  modal.querySelector(".original").append(original);
+  modal.querySelector("button").setAttribute("aria-label", "關閉原圖");
+}
+function revealAnswer() {
+  run.reveal = true;
+  save();
+  quiz();
+  focusContent($(".feedback"));
+  $(".feedback")?.scrollIntoView({ block: "start" });
+}
 const current = () => byId[run.ids[run.pos]];
+let upcomingImages = [];
+function warmNextQuestion() {
+  const upcoming = byId[run.ids[run.pos + 1]];
+  upcomingImages = [];
+  if (!upcoming || navigator.connection?.saveData || !navigator.onLine) return;
+  upcomingImages = upcoming.i.map((file) => {
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = "images/" + file;
+    return image;
+  });
+}
 function quiz() {
-  clearInterval(interval);
+  stopTimer();
   if (run.pos >= run.ids.length) return finish();
+  if (expireIfDue()) return;
   const q = current(),
     done = run.answers[run.pos],
     star = state.stars.includes(q.id),
     manual = !q.auto;
-  main.innerHTML = `<div class="quiz"><div class="line">${btn(icon("arrow-left") + "暫離", "go(0)")}<b id="time"></b>${btn(icon("bookmark") + (star ? "已收藏" : "收藏"), "starred()", star ? "on" : "")}</div>
+  main.innerHTML = `<div class="quiz"><div class="line">${btn(icon("arrow-left") + "暫離", "go:0")}<b id="time" ${run.end ? 'role="timer" aria-label="剩餘時間"' : ""}></b>${btn(icon("bookmark") + (star ? "已收藏" : "收藏"), "starred", star ? "on" : "")}</div>
  <div class="bar"><div style="width:${(100 * (run.pos + 1)) / run.ids.length}%"></div></div>
- <div class="line"><small>${esc(q.paper.name)} · 第 ${q.n} 題</small><small>${run.pos + 1} / ${run.ids.length}</small></div>
- <section class="card"><h3>${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h3>
- <div class="stem">${esc(q.s)}</div>${q.i.map((i) => '<a target="_blank" rel="noopener" href="images/' + i + '"><img alt="試題附圖，點擊放大" src="images/' + i + '"></a>').join("")}
- <div class="list">${q.o.map((o, i) => btn(esc(o), "choose(" + i + ")", "outline option")).join("")}</div>
- ${manual ? '<textarea rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" oninput="run.draft=this.value;save()">' + esc(run.draft) + "</textarea>" : ""}
- ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}\n${esc(q.e)}</div><label>我的筆記<textarea rows="2" oninput="state.notes[current().id]=this.value;save()">${esc(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
- <div class="line">${btn("結束練習", "stopQuiz()")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next()", "primary") : manual ? (run.reveal ? btn("需複習", "grade(false)", "outline") + btn("答對", "grade(true)", "primary") : btn("核對答案", "run.reveal=true;save();quiz()", "primary")) : btn("確認答案", "grade()", "primary submit")}</div></div>`;
-  if (q.auto)
+ <h1 class="line question-title"><small>${esc(q.paper.name)} · 第 ${q.n} 題</small><small>${run.pos + 1} / ${run.ids.length}</small></h1>
+ <section class="card"><h2 id="question-type">${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h2>
+ ${questionContent(q)}
+ <div class="list" role="group" aria-labelledby="question-type">${q.o.map((o, i) => btn(esc(optionText(o)), "choose:" + i, "outline option")).join("")}</div>
+ ${manual ? '<textarea aria-label="作答內容或計算過程" rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" data-draft>' + textareaText(run.draft) + "</textarea>" : ""}
+ ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? "答對了！" : "已加入錯題本") + "\n" : ""}參考答案：${esc(referenceAnswer(q))}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
+ ${run.exam ? examControls() : `<div class="line actions">${btn("結束練習", "stopQuiz")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next", "primary") : manual ? (run.reveal ? btn("需複習", "wrong", "outline") + btn("答對", "right", "primary") : btn("核對答案", "revealAnswer", "primary")) : btn("確認答案", "grade", "primary submit")}</div>`}</div>`;
+  $(".quiz .line button:last-child").setAttribute("aria-pressed", String(star));
+  if (q.auto && !run.exam)
     $(".quiz").insertAdjacentHTML(
       "beforeend",
-      '<p class="muted shortcuts">數字鍵選答案 · Enter 確認或下一題 · B 收藏</p>',
+      '<p class="muted shortcuts"></p>',
     );
+  updateHint();
   mark();
+  if (done || run.exam) warmNextQuestion();
   if (run.end) {
     interval = setInterval(tick, 500);
     tick();
   }
+}
+function updateHint() {
+  const hint = $(".shortcuts");
+  if (hint)
+    hint.textContent =
+      state.shortcuts === false
+        ? "Enter 確認或下一題"
+        : "數字鍵選答案 · Enter 確認或下一題 · B 收藏";
+}
+function optionText(o) {
+  return o.trim().length === 3 ? o + "（見附圖）" : o;
 }
 function mark() {
   const q = current(),
@@ -482,53 +645,117 @@ function mark() {
             : "on"
           : "");
     el.setAttribute("aria-pressed", on);
+    if (done || run.reveal) {
+      el.textContent = (on ? "已選 ‧ " : "") + optionText(q.o[i]);
+    }
   });
   if ($(".submit")) $(".submit").disabled = !run.choice.length;
 }
+function expireIfDue() {
+  if (!run?.end || Date.now() < run.end) return false;
+  finish(true);
+  return true;
+}
 function tick() {
+  if (!run?.end || expireIfDue() || page !== 5) return;
   const left = Math.ceil((run.end - Date.now()) / 1000);
-  if (left <= 0) {
-    modal.close();
-    finish(true);
-    return;
-  }
-  $("#time").textContent =
-    Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  const text = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  if (!$("#time")) return;
+  $("#time").textContent = text;
+  if (modal.open && $("#sheetTime")) $("#sheetTime").textContent = text;
+}
+window.addEventListener("pageshow", tick);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) tick();
+});
+function examControls() {
+  return `<div class="line actions">
+ ${run.pos ? btn("上一題", "previous", "outline") : ""}
+ ${btn("答題卡", "sheet", "outline")}
+ ${run.pos + 1 < run.ids.length ? btn("下一題", "forward", "primary") : btn("交卷", "handIn", "primary")}
+ </div>`;
+}
+function jump(pos) {
+  if (expireIfDue() || !run?.exam || !run.responses[pos]) return;
+  modal.close();
+  run.pos = pos;
+  run.choice = run.responses[pos].choice;
+  run.draft = run.responses[pos].draft;
+  save();
+  go(5);
+}
+function responseText(response) {
+  return [
+    response.choice.slice().sort().join(""),
+    response.draft.trim() ? response.draft : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+function sheet() {
+  if (expireIfDue() || !run?.exam) return;
+  const count = run.responses.filter(responseText).length;
+  popup(
+    "答題卡",
+    `<p>剩餘 <span role="timer" id="sheetTime">${$("#time").textContent}</span></p><p>已答 ${count} 題 · 未答 ${run.ids.length - count} 題</p>
+ <div class="answer-grid">${run.responses.map((r, i) => `<button type="button" data-action="jump:${i}" class="outline ${responseText(r) ? "on" : ""}" ${i === run.pos ? 'aria-current="step"' : ""} aria-label="第 ${i + 1} 題，${responseText(r) ? "已答" : "未答"}">${i + 1}${responseText(r) ? "✓" : ""}</button>`).join("")}</div>
+ ${btn("交卷", "handIn", "primary wide")}`,
+  );
+}
+function handIn() {
+  if (expireIfDue() || !run?.exam) return;
+  const skipped = run.responses.filter((r) => !responseText(r)).length;
+  const submit = confirm(`還有 ${skipped} 題未答。交卷後不能修改，確定交卷？`);
+  if (!expireIfDue() && submit) finish();
 }
 function starred() {
   toggle(state.stars, current().id);
-  quiz();
+  const star = state.stars.includes(current().id);
+  const button = $(".quiz .line button:last-child");
+  button.classList.toggle("on", star);
+  button.setAttribute("aria-pressed", String(star));
+  button.innerHTML = icon("bookmark") + (star ? "已收藏" : "收藏");
 }
 function choose(i) {
+  if (expireIfDue() || !run || run.answers[run.pos] || run.reveal) return;
   let q = current(),
     key = q.o[i][1];
-  if (q.t === "SINGLE") run.choice = [key];
-  else toggle(run.choice, key);
-  save();
+  if (q.t === "SINGLE" || (q.t === "MIXED" && /^[A-Z0-9]$/.test(q.a))) {
+    run.choice = [key];
+    save();
+  } else toggle(run.choice, key);
   mark();
 }
-function grade(ok) {
-  if (run.answers[run.pos] || (current().auto && !run.choice.length)) return;
-  if (run.end && Date.now() >= run.end) return finish(true);
-  const q = current();
-  if (q.auto)
-    ok =
-      run.choice.sort().join("") ===
-      q.a.replace(/[, ]/g, "").split("").sort().join("");
-  const record = {
-    day: date(),
-    id: q.id,
-    ok,
-    answer: q.auto ? run.choice.join("") : run.draft,
-  };
-  run.answers.push(record);
+function isCorrect(q, choice) {
+  return (
+    choice.slice().sort().join("") ===
+    q.a.replace(/[, ]/g, "").split("").sort().join("")
+  );
+}
+function logGrade(record) {
   state.log.push(record);
   seen.add(record.id);
-  toggle(state.wrong, q.id, !ok);
+  const index = state.wrong.indexOf(record.id);
+  if (index !== -1) state.wrong.splice(index, 1);
+  if (!record.ok) state.wrong.unshift(record.id);
+}
+function grade(ok) {
+  if (!run || run.exam) return;
+  if (run.answers[run.pos] || (current().auto && !run.choice.length)) return;
+  if (expireIfDue()) return;
+  const q = current();
+  if (q.auto) ok = isCorrect(q, run.choice);
+  const record = { day: date(), id: q.id, ok, answer: responseText(run) };
+  run.answers.push(record);
+  logGrade(record);
+  save();
   quiz();
-  $(".feedback")?.scrollIntoView({ block: "center" });
+  focusContent($(".feedback"));
+  $(".feedback")?.scrollIntoView({ block: "start" });
 }
 function next() {
+  if (expireIfDue() || !run || run.exam || !run.answers[run.pos]) return;
+  if (run.pos + 1 === run.ids.length) return finish();
   run.pos++;
   run.choice = [];
   run.draft = "";
@@ -537,55 +764,137 @@ function next() {
   go(5);
 }
 function stopQuiz() {
-  if (confirm("確定結束本次練習？未作答的題目不列入統計。")) finish();
+  if (expireIfDue() || !run) return;
+  const submit = confirm(
+    "確定結束本次練習？已選答案會一併批改，未答不列入統計。",
+  );
+  if (!expireIfDue() && submit) finish();
 }
 function finish(timeout = false) {
-  clearInterval(interval);
-  document.title = "學測++｜練習成果";
-  const ls = run.answers,
-    bad = ls.filter((l) => !l.ok).map((l) => byId[l.id]);
-  main.innerHTML = `<div class="card empty"><h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(run.name)} · 已答 ${ls.length} / ${run.ids.length} 題</p><b>答對 ${ls.length - bad.length} 題</b><p>需要複習 ${bad.length} 題</p>${btn("回首頁", "go(0)", "outline")} ${bad.length ? btn("重練本次錯題", "retry()", "primary") : btn("學習統計", "go(4)", "primary")}</div>`;
-  if (ls.length)
-    main.insertAdjacentHTML(
-      "beforeend",
-      '<h2 class="section">逐題回顧</h2><div class="list">' +
-        ls.map(answerCard).join("") +
-        "</div>",
-    );
-  window.retry = () => start(bad, "錯題重練");
+  if (!run) return;
+  stopTimer();
+  modal.close();
+  const day = timeout ? new Date(run.end).toLocaleDateString("sv-SE") : date();
+  const newGrades = [];
+  const items = run.ids.map((id, i) => {
+    if (run.answers[i]) return run.answers[i];
+    const response = run.exam ? run.responses[i] : i === run.pos ? run : null;
+    const answer = response ? responseText(response) : "";
+    const record = { id, day, answer, ok: null };
+    if (answer && byId[id].auto) {
+      record.ok = isCorrect(byId[id], response.choice);
+      newGrades.push(record);
+    }
+    return record;
+  });
+  // A failed calculation must leave the entire exam retryable.
+  newGrades.forEach(logGrade);
+  state.lastResult = { name: run.name, timeout, items };
+  state.showResult = true;
   run = null;
   save();
-  page = 6;
-  window.scrollTo(0, 0);
+  results();
 }
-go(0);
+function results() {
+  const result = state.lastResult;
+  if (!result || run?.exam) return;
+  if (!run && !state.showResult) {
+    state.showResult = true;
+    save();
+  }
+  $("#worksheet")?.remove();
+  document.title = "學測++｜練習成果";
+  const { name, timeout, items } = result;
+  const correct = items.filter((l) => l.ok === true).length;
+  const wrong = items.filter((l) => l.ok === false);
+  const skipped = items.filter((l) => l.ok === null && !l.answer);
+  const pending = items.length - correct - wrong.length - skipped.length;
+  main.innerHTML = `<div class="card empty"><h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(name)} · 已答 ${items.length - skipped.length} / ${items.length} 題</p><b>答對 ${correct} 題</b><p>答錯 ${wrong.length} 題 · 未答 ${skipped.length} 題 · 待核對 ${pending} 題</p>
+ ${btn("回首頁", "go:0", "outline")} ${wrong.length ? btn("重練本次錯題", "retry", "primary") : btn("學習統計", "go:4", "primary")}
+ ${skipped.length ? btn("練習未答題", "retrySkipped", "outline") : ""}</div>
+ <h2 class="section">逐題回顧</h2>${outputControls("列印回顧")}<div class="list">${items.map(answerCard).join("")}</div>`;
+  page = 6;
+  $("nav .on")?.removeAttribute("aria-current");
+  $("nav .on")?.classList.remove("on");
+  document.body.classList.remove("practicing");
+  window.scrollTo(0, 0);
+  focusContent();
+}
+function retryItems(skipped) {
+  const items = state.lastResult.items.filter((l) =>
+    skipped ? l.ok === null && !l.answer : l.ok === false,
+  );
+  start(
+    items.map((l) => byId[l.id]),
+    skipped ? "未答題練習" : "錯題重練",
+  );
+}
+function assess(i, ok) {
+  if (page !== 6 || run) return;
+  const item = state.lastResult.items[i];
+  if (!item || item.ok !== null || !item.answer || byId[item.id].auto) return;
+  item.ok = ok;
+  logGrade({ ...item });
+  save();
+  results();
+  const details = main.querySelectorAll("details")[i];
+  details.open = true;
+  details.querySelector("summary").focus();
+}
+// Timed sessions resume against the original deadline. Untimed drills retain the home shortcut.
+let sharedQuestion;
+function openShared(moveFocus) {
+  if (!location.hash.startsWith("#q=") || run?.end || modal.open) return false;
+  const id = location.hash.slice(3);
+  sharedQuestion = Object.hasOwn(byId, id) ? byId[id] : null;
+  go(7, moveFocus);
+  return true;
+}
+if (location.hash === "#home") {
+  history.replaceState(null, "", location.pathname + location.search);
+  go(0, false);
+} else if (!openShared(false))
+  go(
+    run?.end ? 5 : !run && state.showResult && state.lastResult ? 6 : 0,
+    false,
+  );
+window.addEventListener("hashchange", () => {
+  if (!openShared(true) && page === 7 && !location.hash) go(0);
+});
+function outputQuestions() {
+  if (page === 2 && $("#reviewList")) return reviewIds.map((id) => byId[id]);
+  if (page === 6) return state.lastResult.items.map((item) => byId[item.id]);
+  if (page === 7 && sharedQuestion) return [sharedQuestion];
+  return [];
+}
 function showNotes() {
   const ids = Object.keys(state.notes).filter(
     (id) => state.notes[id].trim() && byId[id],
   );
   main.innerHTML =
-    heading("我的筆記", btn("回收藏", "go(3)", "link")) +
+    heading("我的筆記", btn("回收藏", "go:3", "link")) +
     '<div class="list">' +
     (ids
       .map(
         (id) =>
-          `<div class="card">${questionButton(byId[id])}<div class="stem">${esc(state.notes[id])}</div>${btn("編輯筆記", "editNote(" + all.indexOf(byId[id]) + ")", "outline")}</div>`,
+          `<div class="card">${questionButton(byId[id])}<div class="stem">${esc(state.notes[id])}</div>${btn("編輯筆記", "editNote:" + all.indexOf(byId[id]), "outline")}</div>`,
       )
       .join("") ||
       '<div class="card empty">作答後，在參考答案下方寫下心得，就會收錄在這裡。</div>') +
     "</div>";
   window.scrollTo(0, 0);
+  document.title = "學測++｜我的筆記";
+  focusContent();
 }
 function editNote(i) {
   const q = all[i];
   popup(
     "編輯筆記",
-    `<textarea id="note" rows="6">${esc(state.notes[q.id])}</textarea><small>清空內容並儲存即可刪除。</small><br>${btn("儲存", "saveNote(" + i + ")", "primary wide")}`,
+    `<textarea aria-label="筆記內容" id="note" rows="6">${textareaText(state.notes[q.id])}</textarea><small>清空內容並儲存即可刪除。</small><br>${btn("儲存", "saveNote:" + i, "primary wide")}`,
   );
 }
 function saveNote(i) {
-  state.notes[all[i].id] = $("#note").value;
-  save();
+  setNote(all[i].id, $("#note").value);
   modal.close();
   showNotes();
 }
@@ -606,48 +915,267 @@ function weekly() {
   while (counts.has(dayAt(offset--))) streak++;
   return `<section class="card week"><div class="line"><h2>近七天練習</h2><small>連續 ${streak} 天 · 共 ${values.reduce((a, b) => a + b, 0)} 題</small></div><div class="columns">${days.map((d, i) => `<div><small>${values[i]}</small><div class="column" style="height:${Math.max(3, (values[i] / max) * 85)}px"></div><small>${i === 6 ? "今天" : d.slice(5).replace("-", "/")}</small></div>`).join("")}</div></section>`;
 }
-function answerCard(l) {
+function answerCard(l, i) {
   const q = byId[l.id];
-  return `<details class="card"><summary><span class="${l.ok ? "good" : "bad"}">${l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
- <div class="stem">${esc(q.s)}</div>${q.i.map((i) => '<img loading="lazy" alt="試題附圖" src="images/' + i + '">').join("")}
- ${q.o.map((o) => "<p>" + esc(o) + "</p>").join("")}
- <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(q.a)}\n${esc(q.e)}</div>
- <label>我的筆記<textarea rows="2" oninput="recordNote(${all.indexOf(q)},this.value)">${esc(state.notes[q.id] || "")}</textarea></label>
+  return `<details class="card"><summary><span class="${l.ok === null ? "on" : l.ok ? "good" : "bad"}">${l.ok === null ? (l.answer ? "待核對" : "未答") : l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
+ ${questionContent(q, "review")}
+ ${optionParagraphs(q)}
+ <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(referenceAnswer(q))}</div>
+ ${l.ok === null && l.answer && !run ? btn("需複習", "assessWrong:" + i, "outline") + btn("答對", "assessRight:" + i, "primary") : ""}
+ <label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>
  </details>`;
 }
 document.addEventListener("keydown", (e) => {
   if (
     page !== 5 ||
+    $("#recoveryRetry") ||
     modal.open ||
+    e.defaultPrevented ||
     e.repeat ||
     e.isComposing ||
     e.ctrlKey ||
     e.metaKey ||
     e.altKey ||
+    e.target.isContentEditable ||
     e.target.closest("input,textarea,select")
   )
     return;
   const q = current();
-  if (e.key.toLowerCase() === "b") {
+  if (expireIfDue()) return;
+  if (state.shortcuts !== false && e.key.toLowerCase() === "b") {
     e.preventDefault();
     starred();
     return;
   }
   if (!q.auto) return;
-  if (e.key === "Enter" && !e.target.closest("button,a")) {
+  if (
+    e.key === "Enter" &&
+    (!e.target.closest("button,a") ||
+      e.target.closest('.option[aria-pressed="true"]'))
+  ) {
     e.preventDefault();
+    if (run.exam) {
+      if (run.pos + 1 < run.ids.length) jump(run.pos + 1);
+      else sheet();
+      return;
+    }
     if (run.answers[run.pos]) next();
     else if (run.choice.length) grade();
-  } else if (/^[0-9]$/.test(e.key) && !run.answers[run.pos]) {
+  } else if (
+    state.shortcuts !== false &&
+    /^[0-9]$/.test(e.key) &&
+    !run.answers[run.pos]
+  ) {
     const index = e.key === "0" ? 9 : Number(e.key) - 1;
     if (q.o[index]) {
       e.preventDefault();
-      document.activeElement.blur();
       choose(index);
+      document.querySelectorAll(".option")[index]?.focus();
     }
   }
 });
 function recordNote(i, value) {
-  state.notes[all[i].id] = value;
+  setNote(all[i].id, value);
+}
+function setNote(id, value) {
+  if (value.trim()) state.notes[id] = value;
+  else delete state.notes[id];
   save();
 }
+
+// Dynamic views use a fixed list of actions. No HTML event handlers or code evaluation.
+const actions = {
+  close: () => modal.close(),
+  config: () => $("#config").click(),
+  go: (i) => go(i),
+  browse: () => browse(""),
+  subject: (i) => browse(names[i]),
+  custom: () => custom(false),
+  timed: () => custom(true),
+  daily,
+  practiceFiltered,
+  moreResults,
+  randomSet,
+  showNotes,
+  review,
+  starred,
+  stopQuiz,
+  next,
+  revealAnswer,
+  grade: () => grade(),
+  right: () => grade(true),
+  wrong: () => grade(false),
+  retry: () => retryItems(false),
+  retrySkipped: () => retryItems(true),
+  mock,
+  beginMock: (i) =>
+    start(papers[i].qs, papers[i].name, +$("#duration").value, true),
+  previous: () => jump(run.pos - 1),
+  forward: () => jump(run.pos + 1),
+  jump,
+  sheet,
+  handIn,
+  lastResult: results,
+  printSheet,
+  shareQuestion: () => showShare(outputQuestions()),
+  assessWrong: (i) => assess(i, false),
+  assessRight: (i) => assess(i, true),
+  paper,
+  single,
+  choose,
+  editNote,
+  saveNote,
+  figure: (_, button) => openFigure(button),
+  whole: (i) => start(papers[i].qs, papers[i].name),
+  auto: (i) =>
+    start(
+      papers[i].qs.filter((q) => q.auto),
+      papers[i].name,
+    ),
+  pending: (i) =>
+    start(
+      papers[i].qs.filter((q) => !seen.has(q.id)),
+      papers[i].name,
+    ),
+  export: exportProgress,
+};
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button || button.disabled || expireIfDue()) return;
+  const [name, index] = button.dataset.action.split(":");
+  if (Object.hasOwn(actions, name)) actions[name](Number(index), button);
+});
+document.addEventListener(
+  "error",
+  (event) => {
+    if (event.target.matches?.(".figure img")) figureFailed(event.target);
+  },
+  true,
+);
+document.addEventListener("input", ({ target }) => {
+  if (target.matches("textarea[data-draft]")) {
+    if (expireIfDue()) return;
+    run.draft = target.value;
+    save();
+  }
+  if (target.matches("textarea[data-note]"))
+    recordNote(Number(target.dataset.note), target.value);
+});
+modal.addEventListener("submit", (event) => {
+  event.preventDefault();
+  state.goal = Number($("#goal").value);
+  state.large = $("#large").checked;
+  state.shortcuts = $("#shortcuts").checked;
+  state.dark = $("#dark").checked;
+  appearance();
+  save();
+  modal.close();
+  if (page === 0) refreshGoal();
+  if (page === 5) updateHint();
+});
+modal.addEventListener("change", async ({ target }) => {
+  if (target.id !== "restore" || !target.files.length) return;
+  const status = $("#importStatus");
+  target.disabled = true;
+  try {
+    const file = target.files[0];
+    if (file.size > 10 * 1024 * 1024) throw Error("檔案超過 10 MB。");
+    const data = await file.text();
+    if (!modal.open || !target.isConnected) return;
+    if (importProgress(data)) location.reload();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    target.value = "";
+    target.disabled = false;
+  }
+});
+
+// Offline support is optional. Local files and restricted browsers still work.
+if (location.protocol !== "file:" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    const status = $("#offlineStatus");
+    if (status) status.textContent = offlineStatus();
+    // The first quiz can open while the worker is still installing.
+    for (const img of document.querySelectorAll(".quiz .figure img")) {
+      if (!img.hidden) fetch(img.src).catch(() => {});
+    }
+  });
+  window.addEventListener(
+    "load",
+    () => {
+      navigator.serviceWorker
+        .register("./sw.js", { updateViaCache: "none" })
+        .then(window.webApp?.watch)
+        .catch(() => console.warn("離線快取未啟用，請連線後重新載入。"));
+    },
+    { once: true },
+  );
+}
+
+// Redraw from current state, never replay a failed grading or submission event.
+window.recovery.ready({
+  exportProgress,
+  render(home) {
+    if (home) return go(0);
+    if (!run && state.showResult && state.lastResult) return go(6);
+    go(page === 5 && !run ? 0 : page);
+  },
+});
+
+// Some keyboards resize the layout, others cover it and shrink only the visual viewport.
+(() => {
+  const root = document.documentElement;
+  const viewport = window.visualViewport;
+  let width = innerWidth,
+    fullHeight = innerHeight,
+    frame;
+  function update() {
+    const field = document.activeElement;
+    const editing = field?.matches(
+      "textarea:not([readonly]), input:is([type=search],[type=text],[type=number])",
+    );
+    if (width !== innerWidth || !editing) {
+      width = innerWidth;
+      fullHeight = innerHeight;
+    }
+    const height = viewport?.height ?? innerHeight;
+    const open =
+      editing &&
+      (!viewport || viewport.scale === 1) &&
+      (innerHeight - height > 90 ||
+        ((navigator.maxTouchPoints ||
+          matchMedia("(pointer: coarse)").matches ||
+          "ontouchstart" in window) &&
+          fullHeight - innerHeight > 90));
+    root.classList.toggle("keyboard-open", !!open);
+    if (!open) {
+      for (const name of ["--view-top", "--view-height", "--view-bottom"])
+        root.style.removeProperty(name);
+      return;
+    }
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = Math.max(0, innerHeight - height - top);
+    root.style.setProperty("--view-height", height + "px");
+    root.style.setProperty("--view-top", top + "px");
+    root.style.setProperty("--view-bottom", bottom + "px");
+    const rect = field.getBoundingClientRect();
+    const dialog = field.closest("dialog");
+    if (dialog) {
+      const bounds = dialog.getBoundingClientRect();
+      if (rect.top < bounds.top || rect.bottom > bounds.bottom)
+        dialog.scrollTop +=
+          rect.top + rect.height / 2 - bounds.top - bounds.height / 2;
+    } else if (rect.top < top + 8 || rect.bottom > top + height - 8) {
+      window.scrollBy(0, rect.top + rect.height / 2 - top - height / 2);
+    }
+  }
+  function schedule() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(update);
+  }
+  document.addEventListener("focusin", schedule);
+  document.addEventListener("focusout", schedule);
+  window.addEventListener("resize", schedule);
+  viewport?.addEventListener("resize", schedule);
+})();

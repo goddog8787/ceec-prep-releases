@@ -2,25 +2,72 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
     <meta name="theme-color" content="#08766b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="學測++" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="pwa/icon-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png" />
     <title>學測++｜練習中心</title>
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=13" />
+    <script defer src="recovery.js?v=1"></script>
+    <script defer src="pwa.js?v=1"></script>
+    <script
+      defer
+      fetchpriority="high"
+      src="bank.js?v=12d6199d612ed945"
+      integrity="sha256-EtYZnWEu2UUjuz2+t1QaZks+SzJm55i6+jUOFbukmyU="
+    ></script>
+    <script defer src="icons.js"></script>
+    <script defer src="storage.js?v=10"></script>
+    <script defer src="search.js?v=6"></script>
+    <script defer src="output.js?v=1"></script>
+    <script
+      defer
+      id="boot"
+      data-app-src="app.js?v=14"
+      src="boot.js?v=10"
+    ></script>
   </head>
   <body>
+    <a href="#content" class="skip">跳到主要內容</a>
     <header>
       <div class="wrap">
         <button id="home" aria-label="學測++，回到首頁">
           <strong><span id="logo"></span>學測<em>++</em></strong>
         </button>
-        <nav></nav>
+        <nav aria-label="主選單"></nav>
         <button id="config" aria-label="設定"></button>
       </div>
+      <aside id="storage" role="alert" hidden>
+        <span></span>
+        <button id="downloadProgress">下載本頁進度</button>
+        <button id="retrySave" hidden>重試儲存</button>
+      </aside>
     </header>
-    <main class="wrap"></main>
-    <dialog></dialog>
-    <script src="icons.js"></script>
-    <script src="bank.js"></script>
-    <script src="app.js?v=2"></script>
+    <aside id="updateNotice" class="wrap" role="status" hidden>
+      新版已備妥。完成練習後，請關閉所有學測++ 分頁和主畫面
+      App，再重新開啟以更新。
+    </aside>
+    <aside id="connection" class="wrap" role="status" hidden>
+      目前離線。可繼續使用已載入的題目，缺少的附圖請在恢復連線後點圖重試。
+    </aside>
+    <main class="wrap" id="content" tabindex="-1">
+      <div class="card empty" role="status" id="loading">
+        正在載入題庫…
+        <p>若長時間沒有反應，請確認連線並<a href="">重新載入</a>。</p>
+      </div>
+    </main>
+    <dialog aria-labelledby="dialog-title"></dialog>
   </body>
 </html>
