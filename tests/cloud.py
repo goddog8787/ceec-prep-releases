@@ -67,6 +67,10 @@ def check(browser, url):
             r.fulfill(status=404)
     p.route("https://goddog8787.github.io/**",local)
     p.goto("https://goddog8787.github.io/index.html")
+    # Firebase 11.10 sends App Check exchanges to the content-prefixed host.
+    csp=p.locator('meta[http-equiv="Content-Security-Policy"]').get_attribute("content")
+    connect=next(v.split()[1:] for v in csp.split(";") if v.strip().startswith("connect-src"))
+    assert "https://content-firebaseappcheck.googleapis.com" in connect
     js("go(9)")
     start="#cloudControls .sand"
     p.click(start)
