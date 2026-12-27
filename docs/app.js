@@ -48,6 +48,7 @@ function save() {
     run.responses[run.pos] = { choice: run.choice, draft: run.draft };
   state.run = run;
   persist();
+  syncChanged();
 }
 function toggle(arr, id) {
   const index = arr.indexOf(id);
@@ -637,7 +638,7 @@ function quiz() {
  ${questionContent(q)}
  <div class="list" role="group" aria-labelledby="question-type">${q.o.map((o, i) => btn(esc(optionText(o)), "choose:" + i, "outline option")).join("")}</div>
  ${manual ? '<textarea aria-label="作答內容或計算過程" rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" data-draft>' + textareaText(run.draft) + "</textarea>" : ""}
- ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12L10 18L21 5"/></svg>答對了！' : "已加入錯題本") + "\n" : ""}參考答案：${esc(referenceAnswer(q))}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>` : ""}</section>
+ ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12L10 18L21 5"/></svg>答對了！' : "已加入錯題本") + "\n" : ""}參考答案：${esc(referenceAnswer(q))}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>${!run.exam ? tutorButton(all.indexOf(q)) : ""}` : ""}</section>
  ${run.exam ? examControls() : `<div class="line actions">${btn("結束練習", "stopQuiz")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next", "primary") : manual ? (run.reveal ? btn("需複習", "wrong", "outline") + btn("答對", "right", "primary") : btn("核對答案", "revealAnswer", "primary")) : btn("確認答案", "grade", "primary submit")}</div>`}</div>`;
   $(".quiz .line button:last-child").setAttribute("aria-pressed", String(star));
   if (q.auto && !run.exam)

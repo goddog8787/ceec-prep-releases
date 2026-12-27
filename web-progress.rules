@@ -1,0 +1,13 @@
+// Add inside match /databases/{database}/documents alongside existing rules.
+match /webProgress/{uid} {
+  function owner() { return request.auth != null && request.auth.uid == uid; }
+  function valid(n) {
+    let d = request.resource.data;
+    return d.keys().hasOnly(['updated','revision','payload'])
+      && d.updated == request.time && d.revision is int && d.revision == n
+      && d.payload is string && d.payload.size() <= 950000;
+  }
+  allow get: if owner();
+  allow create: if owner() && valid(1);
+  allow update: if owner() && valid(resource.data.revision + 1);
+}

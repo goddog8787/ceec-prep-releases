@@ -6,7 +6,7 @@
 
 ## 網頁版
 
-從 `docs` 提供靜態網站。網頁版目前收錄 70 份試卷、3,031 題及 53 條公式。題目進度、錯題排程、筆記及收藏保存在目前瀏覽器。共用裝置上的使用者會看到相同的紀錄。拍題只做本機預覽與手動關鍵字查題，討論頁可複製草稿。
+從 `docs` 提供靜態網站。網頁版目前收錄 70 份試卷、3,031 題及 53 條公式。題目進度、錯題排程、筆記及收藏保存在目前瀏覽器。共用裝置上的使用者會看到相同的紀錄。拍題提供本機預覽與關鍵字查題。啟用 Firebase 服務後，可登入並手動送出題目給 Gemini。討論頁可複製草稿。
 
 ### 啟用 Google 登入
 
@@ -14,4 +14,11 @@
 2. 將 `docs/account.js` 的 `firebaseConfig` 換成該 Web App 公開設定物件，包含 `apiKey`、`authDomain`、`projectId` 和 `appId`。使用預設的 firebaseapp.com 驗證網域。不要放入服務帳戶、OAuth 用戶端密鑰或私鑰。
 3. 更新 `docs/index.html` 引用的 account.js 版本，執行 `python -B tools/offline.py` 和 `python -B tools/offline.py --check`，部署後從「設定」實測登入、取消及登出。
 
-設定完成前網站使用本機模式。登入僅驗證身分，工作階段限於目前分頁，沒有與 App 同步資料。測試 `python -B tests/campus.py` 及 `python -B tests/campus.py --webkit` 使用模擬的 Firebase SDK。
+設定完成前網站使用本機模式。登入狀態只在目前分頁保留，登出不會清除瀏覽器的本機紀錄。
+
+### 啟用跨裝置同步和 AI
+
+- 在 Firebase 專案中確認 `docs/cloud.js` 的命名資料庫，將 `web-progress.rules` 內的單一 match 區塊合併至該資料庫現有的 documents 規則內。不要用此片段取代完整規則。部署前確認其他規則沒有授權匿名讀寫或跨帳號存取。測試拒絕不同 UID、過期版本及未登入請求。
+- 網頁版只讀寫 `webProgress/{uid}`。啟用同步前請使用自己的裝置。每次開啟分頁，登入後按「比對進度」並確認，該分頁才會自動上傳變更。換裝置時重新比對。衝突時先備份再選擇版本。雲端單筆上限為 950,000 bytes，網路異常或衝突會停止上傳，需重新比對。未完成測驗、考後回顧、個人設定及番茄鐘留在本機。此版本沒有讀寫 Android 專屬紀錄。
+- 在 Firebase AI Logic 啟用 Gemini Developer API 並確認模型可用。發布設定前檢查 Web App 的 API 限制、配額、App Check 與計費設定。不要把 Gemini API 金鑰放在網頁。登入後，在拍題頁主動送出題目和選定圖片，或於一般練習批改後送出題目、選項、附圖與參考答案。請先移除個資。照片支援每張至多 8 MB 的 JPEG、PNG 和 WebP。
+- `python -B tests/cloud.py` 及 `python -B tests/cloud.py --webkit` 使用模擬 SDK 驗證流程。完成設定後仍需以真實帳號測試登入、兩個裝置間的版本衝突，以及 AI 回覆。
