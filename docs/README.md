@@ -88,9 +88,13 @@ test -f "${AXE_PATH:?請指定 axe.min.js}"
 for script in docs/*.js; do node --check "$script"; done
 python -B tools/offline.py --check
 for test in tests/*.py; do python -B "$test"; done
-for test in audit output pwa recovery viewport; do
+for test in audit motion output pwa recovery viewport; do
   python -B "tests/$test.py" --webkit
 done
 ```
 
 `tests/audit.py` 會跨頁測試分享網址、鍵盤導覽、草稿與筆記換行、進度驗證、答案顯示，以及安裝功能載入失敗時能否繼續練習。
+
+## 動態效果
+
+右上角「學習設定」提供三種模式。「流光」包含首頁日出與山稜描線、游標景深、滑動導覽標記、選項光影、換題進度及成果圓環。「輕柔」只保留短淡入。「關閉」停用動畫。系統「減少動態效果」優先。舊紀錄預設使用流光，已選關閉的使用者仍維持關閉。原圖檢視與列印不套用動態效果。

@@ -1,3 +1,5 @@
+const motionModes = ["flow", "quiet", "off"];
+
 function normalizeProgress(raw, byId) {
   let backupNeeded = false;
   const known = (id) => typeof id === "string" && Object.hasOwn(byId, id);
@@ -178,6 +180,7 @@ function normalizeProgress(raw, byId) {
     lastResult,
     showResult: raw.showResult === true && !!lastResult && !run,
     goal: validGoal ? goal : 20,
+    motion: motionModes.includes(raw.motion) ? raw.motion : "flow",
     dark: raw.dark === true,
     large: raw.large === true,
     shortcuts: raw.shortcuts !== false,
@@ -332,6 +335,7 @@ function portableProgress(s) {
   const attempt = ({ id, day, ok, answer }) => ({ id, day, ok, answer });
   const result = {
     format: "xuece-v1",
+    motion: s.motion,
     goal,
     dark,
     large,
