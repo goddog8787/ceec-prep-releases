@@ -88,9 +88,13 @@ test -f "${AXE_PATH:?請指定 axe.min.js}"
 for script in docs/*.js; do node --check "$script"; done
 python -B tools/offline.py --check
 for test in tests/*.py; do python -B "$test"; done
-for test in audit output pwa recovery viewport; do
+for test in audit motion output pwa recovery viewport; do
   python -B "tests/$test.py" --webkit
 done
 ```
 
 `tests/audit.py` 會跨頁測試分享網址、鍵盤導覽、草稿與筆記換行、進度驗證、答案顯示，以及安裝功能載入失敗時能否繼續練習。
+
+## 動態效果
+
+在右上角「學習設定」選擇漣漪、星芒或泡泡。點選即可預覽，按「儲存設定」後套用。選「關閉」可停用點擊與介面動畫。若系統已開啟「減少動態效果」，網站會暫停動畫並保留所選樣式。舊紀錄預設使用漣漪。

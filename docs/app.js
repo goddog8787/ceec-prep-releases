@@ -87,6 +87,7 @@ let kind = "",
   shown = 0,
   reviewIds = [];
 function appearance() {
+  document.body.dataset.motion = state.motion;
   document.body.classList.toggle("dark", !!state.dark);
   document.body.classList.toggle("large", !!state.large);
 }
@@ -102,7 +103,7 @@ function offlineStatus() {
 $("#config").onclick = () => {
   popup(
     "學習設定",
-    `<form id="preferences"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label><p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
+    `<form id="preferences"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
       (window.webApp?.instructions() || ""),
   );
   window.webApp?.bind();
@@ -725,6 +726,15 @@ function choose(i) {
     save();
   } else toggle(run.choice, key);
   mark();
+  const option = document.querySelectorAll(".option")[i];
+  if (motionEnabled(state.motion) && option?.animate)
+    option.animate(
+      [
+        { boxShadow: "inset 0 0 0 3px #39b6a4" },
+        { boxShadow: "inset 0 0 0 0 transparent" },
+      ],
+      240,
+    );
 }
 function isCorrect(q, choice) {
   return (
@@ -1063,6 +1073,8 @@ document.addEventListener("input", ({ target }) => {
 });
 modal.addEventListener("submit", (event) => {
   event.preventDefault();
+  state.motion = $("#preferences").elements.motion.value;
+  clearEffect();
   state.goal = Number($("#goal").value);
   state.large = $("#large").checked;
   state.shortcuts = $("#shortcuts").checked;
@@ -1179,3 +1191,84 @@ window.recovery.ready({
   window.addEventListener("resize", schedule);
   viewport?.addEventListener("resize", schedule);
 })();
+
+// Feedback is decorative. Never defer navigation, selection or grading.
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function motionEnabled(mode) {
+  return mode !== "off" && !reducedMotion.matches;
+}
+function motionPicker() {
+  const labels = ["漣漪", "星芒", "泡泡", "關閉"];
+  return `<fieldset class="motion-picker"><legend>動態效果</legend><div>${motionModes
+    .map(
+      (mode, i) =>
+        `<label><input type="radio" name="motion" value="${mode}" ${mode === state.motion ? "checked" : ""}><span>${labels[i]}</span></label>`,
+    )
+    .join(
+      "",
+    )}</div><small class="preview-tip">點選預覽，儲存後套用。</small><small class="reduce-tip">系統已開啟減少動態效果，動畫暫停。</small></fieldset>`;
+}
+
+let effectTimer;
+function clearEffect() {
+  clearTimeout(effectTimer);
+  $("#tap-effect")?.remove();
+}
+reducedMotion.addEventListener?.("change", clearEffect);
+modal.addEventListener("close", clearEffect);
+
+function showEffect(mode, target, event) {
+  clearEffect();
+  if (!motionEnabled(mode) || !Element.prototype.animate) return;
+  const rect = target.getBoundingClientRect();
+  const x = event?.detail ? event.clientX : rect.x + rect.width / 2;
+  const y = event?.detail ? event.clientY : rect.y + rect.height / 2;
+  const layer = document.createElement("div");
+  layer.id = "tap-effect";
+  layer.setAttribute("aria-hidden", "true");
+  (modal.open ? modal : document.body).append(layer);
+  const count = { ripple: 2, spark: 8, bubble: 5 }[mode];
+  const duration = mode === "bubble" ? 580 : 420;
+  for (let i = 0; i < count; i++) {
+    const part = document.createElement("i");
+    part.className = mode;
+    part.style.left = x + "px";
+    part.style.top = y + "px";
+    layer.append(part);
+    const angle = (i * 360) / count;
+    const frames =
+      mode === "ripple"
+        ? ["scale(.18)", "scale(1)"]
+        : mode === "spark"
+          ? [
+              `rotate(${angle}deg) translateY(-6px)`,
+              `rotate(${angle}deg) translateY(-${i % 2 ? 27 : 36}px) scale(.4)`,
+            ]
+          : [
+              "scale(.3)",
+              `translate(${(i - 2) * 13}px,-${[27, 46, 60, 39, 24][i]}px) scale(${i % 2 ? 1.15 : 0.75})`,
+            ];
+    part.animate(
+      { transform: frames, opacity: [1, 1, 0.92, 0] },
+      {
+        duration,
+        delay: mode === "ripple" ? i * 75 : 0,
+        easing: "cubic-bezier(.18,.5,.45,1)",
+        fill: "both",
+      },
+    );
+  }
+  // A superseded animation must never remove the next click's overlay.
+  effectTimer = setTimeout(() => layer.remove(), duration + 90);
+}
+document.addEventListener(
+  "click",
+  (event) => {
+    const preview = event.target.closest(".motion-picker input");
+    if (preview) return showEffect(preview.value, preview.parentElement);
+    const button = event.target.closest("button:not(:disabled):not(.figure)");
+    if (button && !button.closest(".viewer"))
+      showEffect(state.motion, button, event);
+  },
+  true,
+);

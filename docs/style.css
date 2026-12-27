@@ -1151,6 +1151,180 @@ html.keyboard-open {
 .keyboard-open textarea {
   max-height: max(48px, calc(var(--dialog-height) - 32px));
 }
+.motion-picker {
+  min-width: 0;
+  border: none;
+  padding: 0;
+  margin: 18px 0;
+}
+.motion-picker legend {
+  padding: 0;
+}
+.motion-picker > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.25em, 1fr));
+  gap: 5px;
+  margin: 7px 0;
+}
+.motion-picker label {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+.motion-picker label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.motion-picker span {
+  display: grid;
+  place-items: center;
+  border: 1px solid #809191;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 5px 0;
+}
+.motion-picker input:checked + span {
+  background: #08796c;
+  border-color: #08796c;
+  color: white;
+  font-weight: 700;
+}
+.motion-picker input:focus-visible + span {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px #08796c;
+}
+.reduce-tip {
+  display: none;
+}
+#tap-effect {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 20;
+  contain: strict;
+}
+#tap-effect i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  color: #0fa58f;
+  background: currentColor;
+}
+#tap-effect i:nth-child(even) {
+  color: #ffab47;
+}
+#tap-effect .ripple {
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  background: transparent;
+  border: 2px solid currentColor;
+  box-shadow: 0 0 0 1px #ffffff80;
+}
+#tap-effect .spark {
+  width: 4px;
+  height: 13px;
+  margin: -6.5px -2px;
+  border-radius: 4px;
+}
+#tap-effect .bubble {
+  background:
+    radial-gradient(circle at 32% 28%, white 10%, transparent 18%), currentColor;
+  box-shadow: 0 0 0 1px #ffffff80;
+}
+@keyframes study-pop {
+  0% {
+    transform: scale(0.72);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes study-rise {
+  from {
+    transform: scaleY(0.05);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes study-reveal {
+  from {
+    opacity: 0.6;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  body:not([data-motion="off"]) {
+    button:not(.figure):active {
+      scale: 0.98;
+    }
+    .subject .tile,
+    nav button.on svg,
+    .quiz [data-action="starred"].on svg {
+      animation: study-pop 280ms ease-out backwards;
+    }
+    .subject:nth-child(2) .tile {
+      animation-delay: 30ms;
+    }
+    .subject:nth-child(3) .tile {
+      animation-delay: 60ms;
+    }
+    .subject:nth-child(4) .tile {
+      animation-delay: 90ms;
+    }
+    .subject:nth-child(5) .tile {
+      animation-delay: 120ms;
+    }
+    .subject:nth-child(6) .tile {
+      animation-delay: 150ms;
+    }
+    .column {
+      transform-origin: bottom;
+      animation: study-rise 380ms ease-out;
+    }
+    .quiz .feedback,
+    .empty h1 {
+      animation: study-reveal 190ms ease-out;
+    }
+  }
+}
+body[data-motion="off"] button {
+  transition: none;
+}
+body[data-motion="off"] :is(.subject, .paper):hover {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .subject:hover,
+  .paper:hover {
+    transform: none;
+  }
+  .preview-tip,
+  #tap-effect {
+    display: none;
+  }
+  .reduce-tip {
+    display: block;
+  }
+}
+
 @page {
   size: A4;
   margin: 15mm;
