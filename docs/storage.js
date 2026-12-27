@@ -179,7 +179,55 @@ function normalizeProgress(raw, byId) {
     run,
     lastResult,
     showResult: raw.showResult === true && !!lastResult && !run,
-    goal: validGoal ? goal : 20,
+    goal: validGoal ? goal : raw.goal === undefined ? 5 : 20,
+    followSystem: raw.followSystem === true,
+    compact: raw.compact === true && raw.large !== true,
+    minimal: raw.minimal === true,
+    targetDate:
+      typeof raw.targetDate === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(raw.targetDate) &&
+      Number.isFinite(Date.parse(raw.targetDate))
+        ? raw.targetDate
+        : "2027-01-22",
+    targets: [13, 13, 13, 11, 13, 13].map((v, i) =>
+      Number.isInteger(raw.targets?.[i]) &&
+      raw.targets[i] > 0 &&
+      raw.targets[i] <= 15
+        ? raw.targets[i]
+        : v,
+    ),
+    favorites: [
+      ...new Set(
+        list(raw.favorites).filter(
+          (i) => Number.isInteger(i) && i >= 0 && i < 53,
+        ),
+      ),
+    ],
+    schedule: Object.fromEntries(
+      Object.entries(object(raw.schedule) ? raw.schedule : {}).filter(
+        ([id, r]) =>
+          known(id) &&
+          object(r) &&
+          Number.isInteger(r.step) &&
+          r.step >= 0 &&
+          r.step <= 4 &&
+          Number.isSafeInteger(r.due),
+      ),
+    ),
+    focusLog: object(raw.focusLog)
+      ? Object.fromEntries(
+          Object.entries(raw.focusLog).filter(
+            ([k, v]) =>
+              /^\d{4}-\d{2}-\d{2}$/.test(k) && Number.isSafeInteger(v) && v > 0,
+          ),
+        )
+      : {},
+    focusEnd:
+      Number.isSafeInteger(raw.focusEnd) &&
+      raw.focusEnd > 0 &&
+      raw.focusEnd <= Date.now() + 1500000
+        ? raw.focusEnd
+        : 0,
     motion: motionModes.includes(raw.motion) ? raw.motion : "flow",
     dark: raw.dark === true,
     large: raw.large === true,
@@ -336,6 +384,15 @@ function portableProgress(s) {
   const result = {
     format: "xuece-v1",
     motion: s.motion,
+    followSystem: s.followSystem,
+    compact: s.compact,
+    minimal: s.minimal,
+    targetDate: s.targetDate,
+    targets: s.targets,
+    favorites: s.favorites,
+    schedule: s.schedule,
+    focusLog: s.focusLog,
+    focusEnd: s.focusEnd,
     goal,
     dark,
     large,

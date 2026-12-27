@@ -50,7 +50,7 @@ def check(browser, base):
       save(); appearance(); go(2)
     }""", [one,two])
     p.fill("#reviewSearch","PRIVATE_NOTE")
-    assert p.locator("#reviewList .paper").count()==1
+    assert p.locator("#reviewList .recap").count()==1
 
     def action(name):
         click('[data-action="'+name+'"]')

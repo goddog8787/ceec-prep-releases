@@ -23,7 +23,7 @@ def check(browser, url):
         raw = value if isinstance(value, str) else json.dumps(value)
         js("raw=>{localStorage.clear();localStorage.setItem('xuece-v1',raw)}", raw)
         page.reload()
-        assert page.locator(".hero").count()
+        assert page.locator(".overview").count()
         return raw
 
     def stored():
@@ -39,7 +39,7 @@ def check(browser, url):
                answers=[attempt], choice=["1"], draft=""))
     seed(old)
     assert not page.is_visible("#storage")
-    click(".hero button")
+    click('[data-action="go:5"]')
     assert page.is_visible(".feedback")
     click(".actions .primary")
     assert stored()["log"] == [attempt]
@@ -52,7 +52,7 @@ def check(browser, url):
     assert stored()["wrong"] == [] and stored()["stars"] == [Q]
     assert stored()["notes"][Q] == "以前的筆記"
     js("go(4)")
-    assert page.locator(".stats b").all_text_contents() == ["2", "50%", "1"]
+    assert page.locator(".stats b").all_text_contents() == ["2 題", "50%", "1 天", "0 題"]
     assert page.locator(".columns>div:last-child small").first.inner_text() == "2"
     js("go(3);showNotes()")
     page.get_by_text("編輯筆記").click()
@@ -86,7 +86,7 @@ def check(browser, url):
     assert js("localStorage.getItem('xuece-v1')")==raw
     js("""()=>{window.originalSet=Storage.prototype.setItem;
          Storage.prototype.setItem=()=>{throw new DOMException("Full","QuotaExceededError")}}""")
-    click(".hero button")
+    click('[data-ui="mix:10"]')
     assert page.is_visible(".quiz") and page.is_visible("#retrySave")
     assert js("localStorage.getItem('xuece-v1')")==raw
     js("()=>{Storage.prototype.setItem=window.originalSet}")
@@ -97,7 +97,7 @@ def check(browser, url):
     seed(old)
     js("""()=>{window.originalSet=Storage.prototype.setItem;
          Storage.prototype.setItem=()=>{throw new DOMException("Full","QuotaExceededError")}}""")
-    click(".hero button")
+    click('[data-action="go:5"]')
     click(".quiz .line button:last-child")
     page.fill(".quiz textarea", "新筆記")
     assert stored()==old and page.is_visible("#retrySave")
@@ -125,7 +125,7 @@ def check(browser, url):
         get(){throw new DOMException('Denied','SecurityError')}})""")
     page.reload()
     assert page.is_visible("#storage")
-    click(".hero button")
+    click('[data-ui="mix:10"]')
     js("choose(0);grade();go(4)")
     assert js("state.log.length===1")
     assert not errors,errors

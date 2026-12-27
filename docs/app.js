@@ -2,7 +2,7 @@ const $ = (s) => document.querySelector(s),
   main = $("main"),
   modal = $("dialog");
 const icon = (n) =>
-  `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</svg>`;
+  `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${icons[n] || campusIcons[n]}</svg>`;
 const esc = (x) =>
   String(x)
     .replaceAll("&", "&amp;")
@@ -97,6 +97,9 @@ let kind = "",
   reviewIds = [];
 function appearance() {
   document.body.dataset.motion = state.motion;
+  document.body.classList.toggle("compact", state.compact);
+  if (state.followSystem)
+    state.dark = matchMedia("(prefers-color-scheme:dark)").matches;
   document.body.classList.toggle("dark", !!state.dark);
   document.body.classList.toggle("large", !!state.large);
 }
@@ -117,11 +120,6 @@ $("#config").onclick = () => {
   );
   window.webApp?.bind();
 };
-function refreshGoal() {
-  const fromGoal = document.activeElement.closest(".goal");
-  home();
-  if (fromGoal) $(".goal button").focus();
-}
 function focusContent(target = main.querySelector("h1")) {
   if (!target) return;
   target.tabIndex = -1;
@@ -140,20 +138,10 @@ function go(n, moveFocus = true) {
   const previousPage = page;
   page = n;
   document.body.classList.toggle("practicing", n === 5);
-  document.title = "學測++｜" + (tabs[n] || "作答中");
   window.scrollTo(0, 0);
-  const nav = $("nav");
-  if (!nav.childElementCount)
-    nav.innerHTML = tabs
-      .map((t, i) => btn(icon(navicons[i]) + t, "go:" + i))
-      .join("");
-  if (n < tabs.length) nav.style.setProperty("--tab", n);
+  if (n !== 11) clearPicture();
+  renderChrome(n);
   main.dataset.direction = n < previousPage ? "back" : "forward";
-  for (const [i, button] of Array.from(nav.children).entries()) {
-    button.classList.toggle("on", i === n);
-    if (i === n) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-  }
   if (expireIfDue()) return;
   if (n === 6) return results();
   if (n === 7) {
@@ -165,10 +153,16 @@ function go(n, moveFocus = true) {
     state.showResult = false;
     save();
   }
-  if (n === 0) home();
+  if (n === 0) dashboard();
+  if (n === 8) community();
+  if (n === 9) settingsPage();
+  if (n === 10) formulaPage();
+  if (n === 11) cameraPage();
+  if (n === 12) practiceCenter();
+  if (n === 13) showNotes();
   if (n === 1) library();
-  if (n === 2 || n === 3) collection(n === 2 ? state.wrong : state.stars);
-  if (n === 4) stats();
+  if (n === 2 || n === 3) collection(n === 2 ? reviewPool() : state.stars);
+  if (n === 4) progressPage();
   if (n === 5) quiz();
   else if (run?.end) interval = setInterval(tick, 500);
   if (moveFocus) focusContent();
@@ -216,7 +210,7 @@ function scoreDial(correct, graded) {
     <strong>${percent === null ? "—" : percent + "%"}</strong><small>正確率</small></div>`;
 }
 
-function home() {
+function practiceCenter() {
   const day = date();
   const today = state.log.filter((l) => l.day === day).length;
   const resume = run && run.pos < run.ids.length;
@@ -384,15 +378,10 @@ function single(i) {
 }
 function collection(ids) {
   main.innerHTML =
-    heading(
-      tabs[page],
-      page === 3
-        ? btn(icon("notebook-pen") + "我的筆記", "showNotes", "link")
-        : "<small>" + ids.length + " 題</small>",
-    ) +
+    reviewHeader() +
     (ids.length
       ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input aria-label="搜尋題目或筆記" id="reviewSearch" type="search" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
-      : `<div class="card empty">${icon(navicons[page])}<p>${page === 2 ? "答錯的題目會自動加入，答對後就會移出。" : "作答時點選書籤，就能把題目收藏在這裡。"}</p>${btn("前往試題庫", "go:1", "primary")}</div>`);
+      : `<div class="card empty">${icon(navicons[page])}<p>${page === 2 ? "答錯的題目會自動加入，答對後依記憶曲線安排複習。" : "作答時點選書籤，就能把題目收藏在這裡。"}</p>${btn("前往試題庫", "go:1", "primary")}</div>`);
   if (!ids.length) return;
   $("#reviewSubject").setAttribute("aria-label", "複習科目");
   function update() {
@@ -406,13 +395,25 @@ function collection(ids) {
           t.toLowerCase().includes(term),
         ),
     );
+    if (page === 2) reviewIds = scheduled(reviewIds);
     $("#reviewList").innerHTML = reviewIds.length
       ? btn("開始重練 · " + reviewIds.length + " 題", "review", "primary") +
         (page === 2 ? outputControls("列印練習單") : "") +
-        reviewIds.map((id) => questionButton(byId[id])).join("")
+        reviewIds.map((id) => reviewCard(id)).join("")
       : "沒有符合的題目";
   }
   $(".filters").oninput = update;
+  document.querySelectorAll("[data-review]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const [k, v] = b.dataset.review.split(":");
+        reviewFilter[k] = v;
+        b.parentElement
+          .querySelectorAll("button")
+          .forEach((el) => el.setAttribute("aria-pressed", String(el === b)));
+        update();
+      }),
+  );
   update();
 }
 function review() {
@@ -421,35 +422,10 @@ function review() {
     tabs[page],
   );
 }
-function stats() {
-  const log = state.log,
-    rate = (ls) =>
-      ls.length
-        ? Math.round((100 * ls.filter((l) => l.ok).length) / ls.length)
-        : 0;
-  main.innerHTML =
-    heading("學習統計") +
-    '<div class="stats">' +
-    [
-      ["累計答題", log.length],
-      ["正確率", log.length ? rate(log) + "%" : "—"],
-      ["練習天數", new Set(log.map((l) => l.day)).size],
-    ]
-      .map(
-        ([t, n]) =>
-          '<div class="card"><small>' + t + "</small><b>" + n + "</b></div>",
-      )
-      .join("") +
-    "</div>" +
-    weekly() +
-    '<section class="card"><h2>各科正確率</h2>' +
-    names
-      .map((s) => {
-        const ls = log.filter((l) => byId[l.id].paper.sub === s);
-        return `<div class="line section">${s}<small>${ls.length} 題 · ${ls.length ? rate(ls) + "%" : "尚未練習"}</small></div><div class="bar"><div style="width:${rate(ls)}%"></div></div>`;
-      })
-      .join("") +
-    '</section><h2 class="section">最近作答</h2><div class="list">' +
+function recentAnswers() {
+  const log = state.log;
+  return (
+    '<h2 class="section">最近作答</h2><div class="list">' +
     (log
       .slice(-10)
       .reverse()
@@ -464,7 +440,8 @@ function stats() {
           questionButton(byId[l.id]),
       )
       .join("") || "尚無紀錄") +
-    "</div>";
+    "</div>"
+  );
 }
 function custom(timed) {
   popup(
@@ -802,6 +779,7 @@ function isCorrect(q, choice) {
 }
 function logGrade(record) {
   state.log.push(record);
+  scheduleReview(record);
   seen.add(record.id);
   const index = state.wrong.indexOf(record.id);
   if (index !== -1) state.wrong.splice(index, 1);
@@ -882,6 +860,8 @@ function results() {
  ${skipped.length ? btn("練習未答題", "retrySkipped", "outline") : ""}</div>
  <h2 class="section">逐題回顧</h2>${outputControls("列印回顧")}<div class="list">${items.map(answerCard).join("")}</div>`;
   page = 6;
+  clearPicture();
+  renderChrome(6);
   $("nav .on")?.removeAttribute("aria-current");
   $("nav .on")?.classList.remove("on");
   document.body.classList.remove("practicing");
@@ -940,7 +920,7 @@ function showNotes() {
     (id) => state.notes[id].trim() && byId[id],
   );
   main.innerHTML =
-    heading("我的筆記", btn("回收藏", "go:3", "link")) +
+    reviewHeader() +
     '<div class="list">' +
     (ids
       .map(
@@ -964,7 +944,7 @@ function editNote(i) {
 function saveNote(i) {
   setNote(all[i].id, $("#note").value);
   modal.close();
-  showNotes();
+  go(13);
 }
 
 function weekly() {
@@ -1064,7 +1044,7 @@ const actions = {
   practiceFiltered,
   moreResults,
   randomSet,
-  showNotes,
+  showNotes: () => go(13),
   review,
   starred,
   stopQuiz,
@@ -1135,11 +1115,13 @@ modal.addEventListener("submit", (event) => {
   state.goal = Number($("#goal").value);
   state.large = $("#large").checked;
   state.shortcuts = $("#shortcuts").checked;
+  if (state.dark !== $("#dark").checked) state.followSystem = false;
   state.dark = $("#dark").checked;
+  if (state.large) state.compact = false;
   appearance();
   save();
   modal.close();
-  if (page === 0) refreshGoal();
+  if (page === 0 || page === 12 || page === 9) go(page, false);
   if (page === 5) updateHint();
 });
 modal.addEventListener("change", async ({ target }) => {
@@ -1308,3 +1290,4 @@ modal.addEventListener("change", (e) => {
   if (e.target.name === "motion")
     $("#preferences").dataset.preview = e.target.value;
 });
+focusClock();

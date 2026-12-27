@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; frame-src https://*.firebaseapp.com; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <meta
@@ -20,6 +20,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png" />
     <title>學測++｜練習中心</title>
     <link rel="stylesheet" href="style.css?v=15" />
+    <link rel="stylesheet" href="campus.css?v=1" />
     <script defer src="recovery.js?v=1"></script>
     <script defer src="pwa.js?v=1"></script>
     <script
@@ -29,13 +30,16 @@
       integrity="sha256-EtYZnWEu2UUjuz2+t1QaZks+SzJm55i6+jUOFbukmyU="
     ></script>
     <script defer src="icons.js"></script>
-    <script defer src="storage.js?v=12"></script>
+    <script defer src="storage.js?v=14"></script>
     <script defer src="search.js?v=6"></script>
     <script defer src="output.js?v=1"></script>
+    <script defer src="formulas.js?v=1"></script>
+    <script defer src="account.js?v=1"></script>
+    <script defer src="campus.js?v=1"></script>
     <script
       defer
       id="boot"
-      data-app-src="app.js?v=16"
+      data-app-src="app.js?v=18"
       src="boot.js?v=10"
     ></script>
   </head>
@@ -44,9 +48,11 @@
     <header>
       <div class="wrap">
         <button id="home" aria-label="學測++，回到首頁">
-          <strong><span id="logo"></span>學測<em>++</em></strong>
+          <strong><span id="logo"></span>學測<em>++</em></strong
+          ><span id="pageName"></span>
         </button>
         <nav aria-label="主選單"></nav>
+        <div id="tools"></div>
         <button id="config" aria-label="設定"></button>
       </div>
       <aside id="storage" role="alert" hidden>

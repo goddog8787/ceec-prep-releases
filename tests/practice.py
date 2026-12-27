@@ -36,14 +36,14 @@ def check(page, url):
     print("Decoded", count, "unique images")
     assert count == 904
     js("state.dark=state.large=true;appearance();save()")
-    click("nav button:nth-child(2)")
+    click('[data-action="go:1"]')
     for key, label in [('sub','數學A'),('year','115'),('source','正式試題'),('kind','單選題')]:
         page.select_option('#'+key, label=label)
     page.fill('#search','財神廟')
     assert js("filtered.length===1 && filtered[0].id==='ceec_115_math_a-1'")
     click('#hits .paper')
     click('#home')
-    click("nav button:nth-child(2)")
+    click('[data-action="go:1"]')
     assert js("[subject,year,source,kind,search]")==['數學A','115','正式試題','單選題','財神廟']
     js("start([byId['ceec_115_math_a-18']], '雙圖')")
     js("Promise.all(Array.from(document.images, i=>i.decode()))")
@@ -85,7 +85,7 @@ def check(page, url):
     page.locator('.option').nth(3).click()
     page.fill('.quiz textarea','說明')
     page.reload()
-    click('.hero button')
+    click('[data-action="go:5"]')
     click('.actions .primary')
     click('.actions .primary')
     assert js("state.log.at(-1).answer")=='AD\n說明'

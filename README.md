@@ -3,3 +3,15 @@
 學測題庫練習 App（Android），內含 265 份試卷共 11,463 題，含計時挑戰、錯題複習與 AI 解題。
 
 最新版下載：到 Releases 頁面下載 ceec-prep-debug.apk，安裝方式見 release 說明。
+
+## 網頁版
+
+從 `docs` 提供靜態網站。網頁版目前收錄 70 份試卷、3,031 題及 53 條公式。題目進度、錯題排程、筆記及收藏保存在目前瀏覽器。共用裝置上的使用者會看到相同的紀錄。拍題只做本機預覽與手動關鍵字查題，討論頁可複製草稿。
+
+### 啟用 Google 登入
+
+1. 在原 Firebase 專案的「專案設定」註冊網頁應用程式。在 Authentication 的登入方式啟用 Google，將 `goddog8787.github.io` 加入已授權網域。開發測試時另加本機主機名稱。
+2. 將 `docs/account.js` 的 `firebaseConfig` 換成該 Web App 公開設定物件，包含 `apiKey`、`authDomain`、`projectId` 和 `appId`。使用預設的 firebaseapp.com 驗證網域。不要放入服務帳戶、OAuth 用戶端密鑰或私鑰。
+3. 更新 `docs/index.html` 引用的 account.js 版本，執行 `python -B tools/offline.py` 和 `python -B tools/offline.py --check`，部署後從「設定」實測登入、取消及登出。
+
+設定完成前網站使用本機模式。登入僅驗證身分，工作階段限於目前分頁，沒有與 App 同步資料。測試 `python -B tests/campus.py` 及 `python -B tests/campus.py --webkit` 使用模擬的 Firebase SDK。

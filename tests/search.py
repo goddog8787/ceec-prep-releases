@@ -94,7 +94,7 @@ def check(browser, url):
     assert "載入失敗" in page.inner_text("#loading")
     assert js("localStorage.getItem('xuece-v1')")==saved
     page.click("#loading button")
-    page.wait_for_selector(".hero")
+    page.wait_for_selector(".overview")
     assert js("run.ids[0]==='ceec_115_math_a-1'")
     page.route(bank_url, lambda r:r.fulfill(
         content_type="application/javascript",

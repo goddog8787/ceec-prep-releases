@@ -60,7 +60,7 @@ def check(browser, url):
     assert js("page===5 && run.pos===12 && run.end") == end
     assert p.input_value("[data-draft]") == "計算過程 42"
     assert js("run.responses[0].choice[0]==='3' && !state.log.length")
-    assert js("testTimers.size===1 && !document.querySelector('.hero')")
+    assert js("testTimers.size===1 && !document.querySelector('.overview')")
     action("sheet")
     assert p.locator("#sheetTime").inner_text()
     assert "已答 4 題" in p.inner_text("dialog")
