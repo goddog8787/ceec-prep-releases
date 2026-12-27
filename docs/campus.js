@@ -566,7 +566,8 @@ function cameraPage() {
       if (!file) return;
       clearPicture();
       selectedPhoto = file;
-      $(".tutor [role=status]").textContent = "";
+      const status = $(".tutor [role=status]");
+      if (status) status.textContent = "";
       const img = new Image();
       img.alt = "考卷照片";
       img.onerror = () => {

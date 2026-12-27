@@ -1,6 +1,13 @@
 // Only the public Web app settings from Firebase Console belong here.
-const firebaseConfig = null;
+const firebaseConfig = {
+  apiKey: "AIzaSyD7QnaG1LDaskcBsxPmwcqXtntk8en9Gx0",
+  authDomain: "gen-lang-client-0468974588.firebaseapp.com",
+  projectId: "gen-lang-client-0468974588",
+  appId: "1:961546808361:web:7ed1a8010c128716a40038",
+};
 let accountClient;
+const siteKey = "6LdO-FEuAAAAADMYi_y8Yb3ZzD-lGxL8QAj9MQi2";
+let checkedApp;
 async function openAccount() {
   const [app, sdk] = await Promise.all([
     import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
@@ -9,6 +16,15 @@ async function openAccount() {
   const instance =
     app.getApps().find((a) => a.name === "study") ||
     app.initializeApp(firebaseConfig, "study");
+  // Only the production Pages origin is registered with the score-based provider.
+  if (location.hostname === "goddog8787.github.io" && !checkedApp) {
+    const check =
+      await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js");
+    checkedApp = check.initializeAppCheck(instance, {
+      provider: new check.ReCaptchaEnterpriseProvider(siteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  }
   const auth = sdk.getAuth(instance);
   await sdk.setPersistence(auth, sdk.browserSessionPersistence);
   await auth.authStateReady();
@@ -19,7 +35,7 @@ async function accountPanel() {
   panel.innerHTML =
     "<h2>" +
     icon("cloud") +
-    ' Google 帳號</h2><p id="accountState" role="status"></p><button type="button" id="login" class="outline wide" disabled>使用 Google 登入</button><small>登入後可啟用同步。登出後，本機資料仍會保留，請勿在共用裝置同步。</small><div id="cloudControls"></div>';
+    ' Google 帳號</h2><p id="accountState" role="status"></p><button type="button" id="login" class="outline wide" disabled>使用 Google 登入</button><small>使用 Google reCAPTCHA 防止濫用。登入後可啟用同步。登出後，本機資料仍會保留，請勿在共用裝置同步。</small><div id="cloudControls"></div>';
   const label = panel.querySelector("#accountState"),
     button = panel.querySelector("button");
   if (
