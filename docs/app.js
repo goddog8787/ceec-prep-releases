@@ -62,6 +62,7 @@ const arrow = icon("chevron-right");
 const select = (id, arr, value = "") =>
   `<select id="${id}">${arr.map((x) => `<option ${x === value ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
 function popup(name, content) {
+  const replacing = modal.open;
   modal.innerHTML = heading(name, btn(icon("x"), "close")) + content;
   modal.querySelector("h1").id = "dialog-title";
   modal.querySelector("button").setAttribute("aria-label", "關閉");
@@ -75,6 +76,10 @@ function popup(name, content) {
       : "center",
   );
   modal.showModal();
+  if (replacing) {
+    modal.scrollTop = 0;
+    modal.querySelector("button").focus({ preventScroll: true });
+  }
 }
 // Native fragment navigation would replace the shared question ID.
 $(".skip").onclick = (event) => {
@@ -126,6 +131,12 @@ function focusContent(target = main.querySelector("h1")) {
   target.tabIndex = -1;
   target.focus({ preventScroll: true });
 }
+function focusFeedback() {
+  const feedback = $(".quiz .feedback");
+  if (!feedback) return focusContent();
+  focusContent(feedback);
+  feedback.scrollIntoView({ block: "start" });
+}
 function stopTimer() {
   clearInterval(interval);
   interval = null;
@@ -173,7 +184,10 @@ function go(n, moveFocus = true) {
     tick();
   }
   studyPage();
-  if (moveFocus) focusContent();
+  if (moveFocus) {
+    if (n === 5) focusFeedback();
+    else focusContent();
+  }
 }
 // Static geometry is reused on every visit. Only the two depth layers move.
 function landscape() {
@@ -231,6 +245,7 @@ function practiceCenter() {
  <div class="grid"><section class="hero">${landscape()}<span class="tag">${resume ? icon("history") + " 上次進度" : icon("flame") + " 每日挑戰"}</span>
  <h2>${resume ? "繼續上次練習" : "今天，來練 10 題"}</h2>
  <p>${resume ? esc(run.name) + " ・ 第 " + (run.pos + 1) + " / " + run.ids.length + " 題" : "六科隨機選題，逐題核對答案。"}</p>
+ ${resume && run.end ? '<p>暫離仍計時 · 剩餘 <b id="resumeTime" role="timer" aria-label="剩餘時間"></b></p>' : ""}
  ${btn((resume ? "繼續作答" : "開始挑戰") + icon("arrow-right"), resume ? "go:5" : "daily", "primary")}</section>
  <section class="card goal"><div class="line"><h2>今日目標</h2>${btn(icon("pencil") + " 調整", "config")}</div>
  <div class="ring" style="--p:${Math.min(100, (today / state.goal) * 100)}%"><div><b>${today}</b><small> / ${state.goal}</small></div><small>已答題數</small></div>
@@ -517,8 +532,18 @@ function recentAnswers() {
 function custom(timed) {
   popup(
     timed ? "計時挑戰" : "自訂練習",
-    `<label>科目${select("pick", ["全部科目", ...names])}</label><label>選題方式${select("pool", ["隨機選題", "只練未答題", "只練錯題", "只練收藏"])}</label><label>題數${select("num", [5, 10, 20, 30], 10)}</label>${timed ? "<label>限時（分鐘）" + select("mins", [5, 10, 15, 30], 10) + "</label>" : ""}<p class="muted">隨機抽取可自動批改的選擇題。多選題須全部選對。${timed ? "時間到即結束，暫離仍會計時，未答題不計入紀錄。" : ""}</p><br>${btn("開始練習", "randomSet", "primary wide")}`,
+    `<div class="practiceFields"><label>科目${select("pick", ["全部科目", ...names])}</label><label>選題方式${select("pool", ["隨機選題", "只練未答題", "只練錯題", "只練收藏"])}</label><label>題數${select("num", [5, 10, 20, 30], 10)}</label>${timed ? "<label>限時（分鐘）" + select("mins", [5, 10, 15, 30], 10) + "</label>" : ""}</div><p class="muted">隨機抽取可自動批改的選擇題。多選題須全部選對。${timed ? "時間到即結束，暫離仍會計時，未答題不計入紀錄。" : ""}</p><p id="poolInfo" role="status"></p>${btn("開始練習", "randomSet", "primary wide")}`,
   );
+  function preview() {
+    const available = new Set(customPool().map((q) => q.contentId)).size;
+    $("#poolInfo").textContent = available
+      ? `符合 ${available} 題 · 將抽 ${Math.min(available, +$("#num").value)} 題`
+      : "沒有符合的題目，請調整科目或選題方式。";
+    modal.querySelector('[data-action="randomSet"]').disabled = !available;
+  }
+  for (const field of modal.querySelectorAll("#pick,#pool,#num"))
+    field.onchange = preview;
+  preview();
 }
 function shuffle(ls) {
   for (let i = ls.length - 1; i > 0; i--) {
@@ -527,22 +552,28 @@ function shuffle(ls) {
   }
   return ls;
 }
-function randomSet() {
-  const s = $("#pick").selectedIndex ? $("#pick").value : "";
+function pickedSubject() {
+  return $("#pick").selectedIndex ? $("#pick").value : "";
+}
+function customPool() {
+  const s = pickedSubject();
   const mode = $("#pool").selectedIndex;
-  const qs = uniqueRandom(
-    all.filter(
-      (q) =>
-        q.auto &&
-        (!s || q.paper.sub === s) &&
-        [
-          true,
-          !seen.has(q.id),
-          state.wrong.includes(q.id),
-          state.stars.includes(q.id),
-        ][mode],
-    ),
+  const ids =
+    mode === 2
+      ? new Set(state.wrong)
+      : mode === 3
+        ? new Set(state.stars)
+        : null;
+  return all.filter(
+    (q) =>
+      q.auto &&
+      (!s || q.paper.sub === s) &&
+      (ids ? ids.has(q.id) : mode !== 1 || !seen.has(q.id)),
   );
+}
+function randomSet() {
+  const s = pickedSubject();
+  const qs = uniqueRandom(customPool());
   const count = +$("#num").value;
   if (!qs.length)
     return alert("目前沒有符合條件的選擇題，請調整科目或選題方式。");
@@ -601,13 +632,13 @@ function mock(i) {
 function start(qs, name, mins = 0, exam = false) {
   if (expireIfDue()) return;
   if (!qs.length) return alert("沒有符合的題目");
-  if (
-    run &&
-    run.pos < run.ids.length &&
-    !confirm("開始新練習會取代未完成的進度。已批改的紀錄會保留，確定開始？")
-  )
-    return;
-  if (expireIfDue()) return;
+  if (run && run.pos < run.ids.length) {
+    const message = run.exam
+      ? `${run.name} 已答 ${answeredCount()} / ${run.ids.length} 題。開始新練習會捨棄這份尚未交卷的作答，確定取代？`
+      : "開始新練習會取代未完成的進度。已批改的紀錄會保留，確定開始？";
+    const replace = confirm(message);
+    if (expireIfDue() || !replace) return;
+  }
   modal.close();
   run = {
     ...(exam
@@ -675,8 +706,7 @@ function revealAnswer() {
   run.reveal = true;
   save();
   quiz();
-  focusContent($(".feedback"));
-  $(".feedback")?.scrollIntoView({ block: "start" });
+  focusFeedback();
 }
 const current = () => byId[run.ids[run.pos]];
 let upcomingImages = [];
@@ -833,12 +863,26 @@ function responseText(response) {
     .filter(Boolean)
     .join("\n");
 }
+function firstBlank() {
+  return run.responses.findIndex((r) => !responseText(r));
+}
+function clearResponse() {
+  if (expireIfDue() || !run?.exam) return;
+  const clear = confirm(`清除第 ${run.pos + 1} 題的作答並改為未答？`);
+  if (expireIfDue() || !clear) return;
+  run.responses[run.pos] = { choice: [], draft: "" };
+  jump(run.pos);
+}
 function sheet() {
   if (expireIfDue() || !run?.exam) return;
   const count = answeredCount();
   popup(
     "答題卡",
     `${run.end ? '<p>剩餘 <span role="timer" id="sheetTime"></span></p>' : ""}<p>已答 ${count} 題 · 未答 ${run.ids.length - count} 題</p>
+ <div class="sheetTools">
+ ${count < run.ids.length ? btn("前往未答 · 第 " + (firstBlank() + 1) + " 題", "blank", "outline") : ""}
+ ${responseText(run.responses[run.pos]) ? btn("清除此題作答", "clearResponse", "outline") : ""}
+ </div>
  <div class="answer-grid">${run.responses.map((r, i) => `<button type="button" data-action="jump:${i}" class="outline ${responseText(r) ? "on" : ""}" ${i === run.pos ? 'aria-current="step"' : ""} aria-label="第 ${i + 1} 題，${responseText(r) ? "已答" : "未答"}">${i + 1}${responseText(r) ? "✓" : ""}</button>`).join("")}</div>
  ${btn("交卷", "handIn", "primary wide")}`,
   );
@@ -910,8 +954,7 @@ function grade(ok) {
   shareGrades([record]);
   save();
   quiz();
-  focusContent($(".feedback"));
-  $(".feedback")?.scrollIntoView({ block: "start" });
+  focusFeedback();
 }
 function next() {
   if (expireIfDue() || !run || run.exam || !run.answers[run.pos]) return;
@@ -1209,6 +1252,10 @@ const actions = {
   previous: () => jump(run.pos - 1),
   forward: () => jump(run.pos + 1),
   jump,
+  blank: () => {
+    if (run?.exam) jump(firstBlank());
+  },
+  clearResponse,
   sheet,
   handIn,
   lastResult: results,
