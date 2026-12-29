@@ -1289,7 +1289,7 @@ body .stats {
 }
 .studyTrend span {
   flex: 1;
-  min-height: 2px;
+  min-height: 0;
   background: var(--navy);
   border-radius: 4px 4px 0 0;
 }
@@ -1339,19 +1339,19 @@ button[hidden] {
   aspect-ratio: 1;
   border-radius: 3px;
 }
-.heatmap .heat1 {
+:is(.heatmap, .heatLegend) .heat1 {
   background: #96bbd6;
 }
-.heatmap .heat2 {
+:is(.heatmap, .heatLegend) .heat2 {
   background: #4678aa;
 }
-.heatmap .heat3 {
+:is(.heatmap, .heatLegend) .heat3 {
   background: #153457;
 }
-body.dark .heatmap .heat3 {
+body.dark :is(.heatmap, .heatLegend) .heat3 {
   background: #b5d3ff;
 }
-body.dark .heatmap .heat1 {
+body.dark :is(.heatmap, .heatLegend) .heat1 {
   background: #325379;
 }
 .studyLayout .pair select {
@@ -1484,4 +1484,84 @@ body.dark .heatmap .heat1 {
   body .quiz .line button {
     padding-inline: 6px;
   }
+}
+
+/* 統計圖與同步狀態 */
+.week .columns {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.week .column {
+  background: var(--navy);
+}
+.week .columns > div:last-child .column {
+  background: var(--accent);
+}
+.week .columns small {
+  display: block;
+  font-size: clamp(11px, 3.3vw, 14px);
+}
+.trendScale {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: repeat(3, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  margin: var(--space) 0;
+}
+.trendScale small {
+  text-align: right;
+}
+.trendScale small:first-child {
+  align-self: start;
+}
+.trendScale small:nth-child(3) {
+  align-self: end;
+}
+.trendScale .studyTrend {
+  grid-column: 2;
+  grid-row: 1/4;
+  margin: 0;
+  height: 112px;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(var(--line), var(--line)) center/100% 1px
+    no-repeat;
+}
+.heatLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: var(--space);
+}
+@media (max-width: 420px) {
+  .heatLegend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.heatLegend small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.heatLegend span {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--line);
+}
+#studyStatus:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-size: var(--font-small);
+}
+#studyStatus.syncWarning:not(:empty) {
+  background: var(--gold);
+  color: var(--umber);
+  border-radius: var(--control-radius);
+  padding: 10px;
 }

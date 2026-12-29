@@ -92,13 +92,18 @@ function reviewSummary(s) {
     " 題 · 已掌握 " +
     (s.mistakes.length - rows.length) +
     " 題</p><small>複習間隔 1、3、7、14、30 天。此裝置單獨排程，複習次數與掌握狀態同步。</small><div>" +
+    (due.length > available
+      ? `<p>有 ${due.length - available} 題不在網頁題庫，可展開解析自行複習。</p>`
+      : "") +
     (available
       ? sharedButton(
           "重刷今日到期（" + Math.min(15, available) + " 題）",
           "drill",
         )
       : "") +
-    sharedButton("只看今日到期", "dueOnly") +
+    (due.length
+      ? sharedButton("只看今日到期", "dueOnly")
+      : "<p>目前沒有到期題目。</p>") +
     "</div></section>"
   );
 }
@@ -110,22 +115,33 @@ function studyMetrics(s) {
       .filter((r) => r.dateKey === day)
       .reduce((n, r) => n + r.totalQuestions, 0),
     pct = Math.min(100, Math.round((100 * today) / p.dailyGoal));
-  const recent = rows.slice(0, 20).reverse();
-  const trend = recent
-    .map((r) => {
-      const rate = Math.round((100 * r.correctCount) / r.totalQuestions);
-      return (
-        '<span style="height:' +
-        rate +
-        '%" title="' +
-        esc(r.dateKey + " " + r.subject + " " + rate + "%") +
-        '"></span>'
-      );
-    })
+  const recent = rows
+    .filter((r) => r.totalQuestions > 0)
+    .slice(0, 20)
+    .reverse();
+  const rates = recent.map((r) =>
+    Math.round((100 * r.correctCount) / r.totalQuestions),
+  );
+  const labels = recent.map((r, i) =>
+    esc(
+      `${r.dateKey} · ${r.subject} · ${r.correctCount}/${r.totalQuestions} 題 · ${rates[i]}%`,
+    ),
+  );
+  const trend = rates
+    .map(
+      (rate, i) => `<span style="height:${rate}%" title="${labels[i]}"></span>`,
+    )
     .join("");
   return `<section class="card today"><div class="ring" style="--p:${pct}%"><b>${esc(today)}/${esc(p.dailyGoal)} 題</b><small>${pct}%</small></div><div><h2 class="accentTitle">今日進度</h2><p>平均正確率 ${p.totalSolved ? Math.round((100 * p.totalCorrect) / p.totalSolved) + "%" : "—"}</p><small>待複習 ${s.mistakes?.filter((r) => !r.resolved).length || 0} 題</small></div></section>
  ${studyHeatmap(rows)}
- ${trend ? '<section class="card"><h2>近期測驗正確率</h2><small>最近 ' + recent.length + ' 筆 · 由舊到新</small><div class="studyTrend" role="img" aria-label="' + recent.map((r) => Math.round((100 * r.correctCount) / r.totalQuestions) + "%").join("、") + '">' + trend + "</div></section>" : ""}
+ ${rows.length ? "" : '<section class="card empty"><p>尚未收到 App 練習紀錄。登入後完成練習，就能查看趨勢。</p>' + btn("前往題庫", "go:0", "primary") + "</section>"}
+ ${
+   trend
+     ? `<section class="card"><h2>近期測驗正確率</h2><p>最近 ${recent.length} 筆 · 由舊到新 · 最新 ${rates.at(-1)}%</p>
+ <div class="trendScale"><small>100%</small><small>50%</small><small>0%</small><div class="studyTrend" role="img" aria-label="${labels.join("、")}">${trend}</div></div>
+ <details><summary>查看各次成績</summary>${labels.map((label) => "<p>" + label + "</p>").join("")}</details></section>`
+     : ""
+ }
  <section class="card"><div class="line"><h2 class="accentTitle">各科級分預估與目標</h2>${ui("設定目標", "targets", "outline")}</div><small>依同步練習與 115 學測級距估算，僅供參考。</small>${grades(rows)}</section>`;
 }
 function groupTools(s, r, member) {
@@ -283,7 +299,11 @@ function studyHeatmap(rows) {
     esc(questions) +
     ' 題</p><div class="heatmap">' +
     tiles +
-    "</div><small>由左到右，顏色越深代表作答越多。近 7 天已記錄練習時間 " +
+    '</div><div class="heatLegend">' +
+    ["0", "1–4", "5–19", "20+"]
+      .map((n, i) => `<small><span class="heat${i}"></span>${n} 題</small>`)
+      .join("") +
+    "</div><small>每欄一週，最右下是今天。近 7 天已記錄練習時間 " +
     Math.floor(seconds / 60) +
     " 分鐘。</small></section>"
   );

@@ -317,6 +317,12 @@ function studyStatus(s) {
   if (shared !== s) return;
   let box = $("#studyStatus");
   const retry = s.error || s.failed;
+  const queued = s.queue.length
+    ? ` · ${s.queue.reduce((sum, item) => sum + (item?.rows?.length || 0), 0)} 題待同步`
+    : "";
+  const offline = !navigator.onLine;
+  const publish = $('[data-study="publish"]');
+  if (publish) publish.disabled = offline || !s.profile || !!s.publishing;
   if (!box && retry) {
     main.insertAdjacentHTML(
       "afterbegin",
@@ -324,14 +330,20 @@ function studyStatus(s) {
     );
     box = $("#studyStatus");
   }
+  if (box) box.classList.toggle("syncWarning", offline || !!retry);
   if (box)
-    box.innerHTML = retry
-      ? "同步中斷，請檢查網路。" + sharedButton("重試", "retry")
-      : s.busy
-        ? "正在同步作答…"
-        : s.profile
-          ? "已連接 App 帳號"
-          : "連線中…";
+    box.innerHTML = offline
+      ? "目前離線，資料可能不是最新版本" + queued
+      : retry
+        ? "同步中斷" +
+          queued +
+          "。請確認連線與帳號權限。" +
+          sharedButton("重試", "retry")
+        : s.busy
+          ? "正在同步作答…" + queued
+          : s.profile
+            ? "已連接 App 帳號"
+            : "連線中…";
 }
 function pending(s) {
   try {
@@ -341,7 +353,8 @@ function pending(s) {
   }
 }
 async function flushGrades(s) {
-  if (s.busy || !s.store || shared !== s) return;
+  if (s.busy || shared !== s) return;
+  if (!s.store || !navigator.onLine) return studyStatus(s);
   s.busy = true;
   studyStatus(s);
   try {
@@ -353,6 +366,8 @@ async function flushGrades(s) {
         day,
         s.mistakes?.filter((r) => r.resolved).length,
       );
+      // A reconnected session owns its own copy of the queue.
+      if (shared !== s) return;
       s.queue.shift();
       pending(s);
     }
@@ -404,7 +419,7 @@ function live(s, key, ref, single = false) {
     () => {
       if (shared === s) {
         s.error = true;
-        studyStatus(s);
+        renderStudy(s, key === "messages" ? key : undefined);
       }
     },
   );
@@ -442,7 +457,7 @@ function publicFeed(s) {
 }
 async function connectShared(auth, instance, force = false) {
   const uid = auth.currentUser?.uid;
-  if (!force && shared?.uid === uid) return;
+  if (!force && uid && shared?.uid === uid) return;
   const old = shared;
   old?.stops.forEach((stop) => stop());
   old?.stopFeed?.();
@@ -470,6 +485,8 @@ async function connectShared(auth, instance, force = false) {
     uid,
     auth,
     instance,
+    drafts: old?.uid === uid ? old.drafts : [],
+    local: old?.uid === uid && old.local,
     stops: [],
     queue: [],
     queueKey: "study-pending-" + uid,
@@ -478,6 +495,7 @@ async function connectShared(auth, instance, force = false) {
     s.queue = JSON.parse(sessionStorage.getItem(s.queueKey) || "[]");
     if (!Array.isArray(s.queue)) s.queue = [];
   } catch {}
+  if (old?.uid === uid) s.queue = old.queue.slice();
   if ([2, 3, 4, 8, 13].includes(page)) go(page);
   renderStudy(s);
   try {
@@ -495,19 +513,32 @@ async function connectShared(auth, instance, force = false) {
     flushGrades(s);
   } catch {
     s.error = true;
-    studyStatus(s);
+    renderStudy(s);
   }
 }
 function restoreStudy() {
-  try {
-    if (sessionStorage.getItem("study-active"))
-      (accountClient ??= openAccount()).catch(() => {
-        accountClient = null;
-      });
-  } catch {}
-  window.addEventListener("online", () => {
-    if (shared) flushGrades(shared);
-  });
+  function resume() {
+    try {
+      if (navigator.onLine && sessionStorage.getItem("study-active"))
+        (accountClient ??= openAccount()).catch(() => {
+          accountClient = null;
+        });
+    } catch {}
+  }
+  resume();
+  function networkChanged() {
+    const s = shared;
+    if (!s) {
+      if (page === 9) accountPanel();
+      else resume();
+      return;
+    }
+    if (navigator.onLine) flushGrades(s);
+    if (page === 8 && s.thread) renderStudy(s, "messages");
+    else renderStudy(s);
+  }
+  window.addEventListener("offline", networkChanged);
+  window.addEventListener("online", networkChanged);
 }
 function studySwitcher() {
   return (
@@ -565,6 +596,7 @@ function studyPage() {
  <textarea id="studyContent" aria-label="內容" placeholder="${group ? "讀書計畫" : "分享問題或心得"}" maxlength="${group ? 300 : 3000}"></textarea>
  ${sharedButton(group ? "建立群組" : "公開發文", "publish")}<div id="studyStatus" role="status"></div></section>
  <div><input type="search" id="studySearch" aria-label="搜尋" placeholder="搜尋科目、內容或邀請碼">${forumOptions(group)}<div id="studyList"></div></div></div>`;
+    bindDraft(s.drafts, ["studyTitle", "studySubject", "studyContent"]);
     $("#forumSubject").onchange = $("#forumFilter").onchange = () =>
       renderStudy(s);
     $("#studySearch").oninput = () => renderStudy(s);
@@ -579,7 +611,7 @@ function studyStats(s) {
       (r, i) =>
         `<div class="line"><b>${i + 1}　${esc(r.displayName)}</b><span>${esc(r.xpPoints)} XP</span></div><small>${esc(r.totalSolved)} 題 · 正確率 ${esc(r.accuracyPercent)}% · 連續 ${esc(r.streakDays)} 天</small>`,
     );
-  if (!p) return "讀取中…";
+  if (!p) return studyLoading();
   if (statTab === 1) {
     const labels = {
       first_drill: "首次練習",
@@ -597,6 +629,7 @@ function studyStats(s) {
         icon("trophy") + " " + esc(Object.hasOwn(labels, k) ? labels[k] : k),
     );
   }
+  if (!s.sessions || !s.mistakes) return studyLoading();
   return (
     studyMetrics(s) +
     `<section class="card"><h2>${esc(p.displayName)} · ${esc(p.xpPoints)} XP</h2><p>累計 ${esc(p.totalSolved)} 題 · 答對 ${esc(p.totalCorrect)} 題 · 連續 ${esc(p.streakDays)} 天</p>每日目標 ${esc(p.dailyGoal)} 題</section><h2>練習紀錄</h2>` +
@@ -607,16 +640,25 @@ function studyStats(s) {
     )
   );
 }
-function studyCards(rows, draw) {
-  if (!rows) return "讀取中…";
-  if (!rows.length) return '<p class="card">目前沒有紀錄</p>';
+function studyLoading() {
+  const text = !navigator.onLine
+    ? "目前離線，連線後才能取得同步資料。"
+    : shared?.error
+      ? "未能載入資料，請重試同步。"
+      : "正在載入同步資料…";
+  return `<p class="card" role="status">${text}</p>`;
+}
+function studyCards(rows, draw, empty = "目前沒有紀錄") {
+  if (!rows) return studyLoading();
+  if (!rows.length) return `<p class="card" role="status">${esc(empty)}</p>`;
   return rows
     .map((r, i) => '<article class="card">' + draw(r, i) + "</article>")
     .join("");
 }
 function studyReview(s) {
   if (page === 13) {
-    const notes = [...(s.mistakes || []), ...(s.bookmarks || [])].filter(
+    if (!s.mistakes || !s.bookmarks) return studyLoading();
+    const notes = [...s.mistakes, ...s.bookmarks].filter(
       (r) => r.note || r.personalNote,
     );
     return (
@@ -668,15 +710,23 @@ function studyReview(s) {
   }
   return (
     (wrong ? reviewSummary(s) : "") +
-    studyCards(rows, (r) => {
-      const q = byId[r.examId + "-" + r.questionNumber],
-        id = r.ref.path;
-      return `<small>${esc(r.examTitle)} · 第 ${esc(r.questionNumber)} 題</small><h3>${esc(wrong ? (r.resolved ? "已掌握" : "待複習") : r.folderTag)}</h3>
+    studyCards(
+      rows,
+      (r) => {
+        const q = byId[r.examId + "-" + r.questionNumber],
+          id = r.ref.path;
+        return `<small>${esc(r.examTitle)} · 第 ${esc(r.questionNumber)} 題</small><h3>${esc(wrong ? (r.resolved ? "已掌握" : "待複習") : r.folderTag)}</h3>
  ${q ? questionContent(q, "review") : "<p>" + esc(r.questionText) + "</p>"}
  <details><summary>查看答案與解析</summary>${wrong ? "作答 " + esc(r.userAnswer) + " · " : ""}參考答案 ${esc(r.correctAnswer)}<p>${esc(r.officialExplanation)}</p>${q ? optionParagraphs(q) : ""}</details>
  ${wrong ? analysisPanel(r) + memoryButtons(r) : ""}
  <p>${esc(r.personalNote || r.note || "")}</p><div class="studyActions">${q ? sharedButton("重練", "practice", id) + sharedButton("錄音", "voice", id) : ""}${sharedButton("編輯筆記", "note", id)}${wrong ? sharedButton(r.resolved ? "重新複習" : "已掌握", "resolve", id) : sharedButton("取消收藏", "remove", id)}${wrong ? (q ? sharedButton(studyMark(q) ? "已收藏" : "加入收藏", "reviewMark", id) : "") + sharedButton("刪除錯題", "removeWrong", id) : sharedButton("分類", "folder", id)}</div>`;
-    })
+      },
+      term || status
+        ? "沒有符合條件的紀錄，請調整搜尋或複習狀態。"
+        : wrong
+          ? "還沒有同步錯題。答錯後會自動加入。"
+          : "尚未收藏題目。作答時點選書籤即可收藏。",
+    )
   );
 }
 function studyCommunity(s) {
@@ -710,13 +760,31 @@ function studyCommunity(s) {
         actions += sharedButton("退出群組", "leave", id);
       return `<small>${esc(r.subject)} · ${esc(group ? r.creatorName : r.authorName)} · ${group ? Object.keys(r.members).length + " / " + esc(r.maxMembers) + " 人" : esc(r.repliesCount) + " 則回覆"}</small><h2>${esc(group ? r.name : r.title)}</h2><p>${esc(group ? r.description : r.content)}</p><p>${esc(r.announcement || "")}</p><div class="studyActions">${actions}${sharedButton(starredPost(s, r) ? (group ? "取消置頂" : "取消收藏") : group ? "置頂" : "收藏", "savePost", id)}${groupTools(s, r, member)}${group ? "" : advisorButton("AI 討論解析", "post", id)}</div>`;
     },
+    term || $("#forumSubject").value || $("#forumFilter").value
+      ? "找不到符合條件的內容，請調整搜尋或篩選。"
+      : group
+        ? "目前沒有公開讀書群。"
+        : "目前沒有公開討論。",
   );
+}
+function replyStatus(s) {
+  if (shared !== s) return;
+  const reply = $('dialog [data-study="reply"]');
+  if (reply) {
+    reply.disabled = !navigator.onLine || !!s.replying;
+    $("#replyStatus").textContent = !navigator.onLine
+      ? "目前離線，請連線後再送出回覆。"
+      : s.replying
+        ? "回覆送出中…"
+        : "";
+  }
 }
 function renderStudy(s, key) {
   if (shared !== s) return;
   studyStatus(s);
   if (key === "messages") {
     const target = $("#studyMessages");
+    replyStatus(s);
     if (target)
       target.innerHTML = studyCards(
         s.messages,
@@ -763,7 +831,9 @@ function renderStudy(s, key) {
   if (page === 8) {
     $("#byline").textContent = p
       ? "以「" + p.displayName + "」公開發布"
-      : "正在讀取暱稱…";
+      : s.error || !navigator.onLine
+        ? "帳號尚未就緒，暫時無法發布。"
+        : "正在讀取暱稱…";
     if (
       s.thread &&
       s[s.feed] &&
@@ -811,9 +881,10 @@ function openThread(s, r, group) {
   const { f } = s;
   popup(
     esc(group ? r.name : r.title),
-    `${group ? advisorButton("AI 群組摘要", "group", r.ref.id) + sharedButton("抽題至草稿", "groupQuiz", r.ref.id) : ""}<div id="studyMessages">讀取中…</div><label>以 ${esc(s.profile.displayName)} 回覆<textarea id="studyReply" maxlength="${group ? 1000 : 1500}"></textarea></label>${sharedButton("送出", "reply", r.ref.id)}`,
+    `${group ? advisorButton("AI 群組摘要", "group", r.ref.id) + sharedButton("抽題至草稿", "groupQuiz", r.ref.id) : ""}<div id="studyMessages">讀取中…</div><label>以 ${esc(s.profile.displayName)} 回覆<textarea id="studyReply" maxlength="${group ? 1000 : 1500}"></textarea></label>${sharedButton("送出", "reply", r.ref.id)}<small id="replyStatus" role="status"></small>`,
   );
   s.thread = r.ref.id;
+  renderStudy(s, "messages");
   s.stopThread = live(
     s,
     "messages",
@@ -839,7 +910,10 @@ if (typeof document !== "undefined")
       s = shared;
     if (!s || !b || b.disabled || s.auth.currentUser?.uid !== s.uid) return;
     const { study: action, key } = b.dataset;
-    if (action === "retry") return connectShared(s.auth, s.instance, true);
+    if (action === "retry") {
+      if (!s.error && s.failed) return flushGrades(s);
+      return connectShared(s.auth, s.instance, true);
+    }
     if (action === "switch") {
       s.local = !s.local;
       return go(page);
@@ -985,14 +1059,25 @@ if (typeof document !== "undefined")
             (!group && c.value.trim().length < 2)
           )
             return alert("標題與討論內容須至少兩字。");
-          await t.publish(
-            group,
-            p.displayName,
-            $("#studySubject").value,
-            a.value.trim(),
-            c.value.trim(),
-          );
-          a.value = c.value = "";
+          const draft = s.drafts[communityTab],
+            tab = communityTab;
+          s.publishing = true;
+          try {
+            await t.publish(
+              group,
+              p.displayName,
+              $("#studySubject").value,
+              a.value.trim(),
+              c.value.trim(),
+            );
+            if (s.drafts[tab] === draft) {
+              delete s.drafts[tab];
+              if (shared === s && page === 8 && communityTab === tab)
+                $("#studyTitle").value = $("#studyContent").value = "";
+            }
+          } finally {
+            s.publishing = false;
+          }
           if (!group) t.preferences({}, "community_helper").catch(() => {});
           break;
         }
@@ -1000,9 +1085,20 @@ if (typeof document !== "undefined")
           return openThread(s, entry, group);
         case "reply": {
           const c = $("#studyReply");
-          if (c.value.trim()) {
-            await t.reply(entry.ref, group, p.displayName, c.value.trim());
-            c.value = "";
+          const text = c.value;
+          if (!text.trim()) {
+            $("#replyStatus").textContent = "請先輸入回覆內容。";
+            c.focus();
+            return;
+          }
+          s.replying = true;
+          replyStatus(s);
+          try {
+            await t.reply(entry.ref, group, p.displayName, text.trim());
+            if (c.value === text) c.value = "";
+          } finally {
+            s.replying = false;
+            replyStatus(s);
           }
           break;
         }
@@ -1024,6 +1120,7 @@ if (typeof document !== "undefined")
     } catch {
       if (shared === s) alert("未能儲存，請確認連線與最新資料後再試。");
     } finally {
-      b.disabled = false;
+      b.disabled = action === "reply" && !navigator.onLine;
+      if (action === "publish") studyStatus(s);
     }
   });

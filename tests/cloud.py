@@ -41,6 +41,7 @@ def check(browser, url):
     """,
     "firebase-auth.js":"""
       export const getAuth=()=>({authStateReady:async()=>{},currentUser:{uid:'sample',displayName:'User'}}),
+        onAuthStateChanged=(a,fn)=>{window.changeUser=user=>{a.currentUser=user;fn()}},
         browserSessionPersistence={}, setPersistence=async()=>{}, signOut=async a=>{a.currentUser=null}
     """,
     "firebase-firestore.js":"""
@@ -168,16 +169,51 @@ def check(browser, url):
     p.click('dialog [data-action=close]')
     js("go(4)")
     assert p.locator('.heatmap span').count()==84
+    js("shared.sessions=null;renderStudy(shared)")
+    assert "正在載入" in p.inner_text("#studyList") and not p.locator(".ring").count()
+    js("""shared.sessions=[0,1,2].map(n=>({totalQuestions:n,correctCount:1,
+          dateKey:studyDay(),subject:'英文',examTitle:'模擬考'}));renderStudy(shared)""")
+    assert p.locator(".studyTrend span").count()==2
+    assert "NaN" not in p.inner_text("#studyList")
+    p.click(".trendScale + details summary")
+    assert "1/2 題 · 50%" in p.inner_text(".trendScale + details")
+    assert js("document.documentElement.scrollWidth<=innerWidth")
     p.click('[data-ui="stats:2"]')
     until("document.querySelector('#studyList').innerText.includes('小明')")
     js("go(8)")
     p.click('[data-ui="community:1"]')
     p.fill('#studyContent','正在編輯')
+    p.click('[data-ui="community:0"]')
+    assert not p.input_value("#studyContent")
+    p.click('[data-ui="community:1"]')
     js("feed.communityPosts()")
+    p.context.set_offline(True)
+    until("!navigator.onLine && document.querySelector('[data-study=publish]').disabled")
+    assert "離線" in p.inner_text("#studyStatus")
+    p.context.set_offline(False)
+    until("navigator.onLine && !document.querySelector('[data-study=publish]').disabled")
+    p.fill("#studySearch","沒這個主題")
+    assert "找不到" in p.inner_text("#studyList")
+    p.fill("#studySearch","")
+    js("shared.error=true;renderStudy(shared)")
+    p.click('[data-study="retry"]')
+    until("shared?.profile && shared?.communityPosts?.length")
     assert p.input_value('#studyContent')=='正在編輯'
     p.click('[data-study="thread"]')
     assert p.inner_text('#dialog-title')=='<img src=x>' and not p.locator('dialog img').count()
     assert '<b>回答</b>' in p.inner_text('#studyMessages')
+    p.fill('#studyReply','第一段回覆')
+    p.context.set_offline(True)
+    until("document.querySelector('[data-study=reply]').disabled")
+    assert "離線" in p.inner_text("#replyStatus")
+    p.context.set_offline(False)
+    until("!document.querySelector('[data-study=reply]').disabled")
+    js("() => { shared.store.reply=()=>new Promise(done=>{window.sent=done}) }")
+    p.click('[data-study=reply]')
+    p.fill('#studyReply','另一段草稿')
+    js("sent()")
+    until("!shared.replying")
+    assert p.input_value('#studyReply')=='另一段草稿'
     p.click('dialog [data-action=close]')
     js("go(0)")
     until("!feed.replies&&!feed.communityPosts&&!feed.leaderboard")
@@ -187,6 +223,8 @@ def check(browser, url):
         shareGrades([{ok:true,id:all[0].id,answer:'C'}]);
     }""")
     until("shared.failed && shared.queue.length===1")
+    js("go(9)")
+    until("document.querySelector('#studyStatus').innerText.includes('1 題待同步')")
     original=js('shared.queue[0].id')
     p.reload()
     until("shared?.failed && shared.queue.length===1")
@@ -227,6 +265,13 @@ def check(browser, url):
     p.click("#login")
     until("!shared && Object.keys(feed).length===0")
     assert not p.locator(start).count()
+    js("changeUser({uid:'other',displayName:'第二個帳號'})")
+    until("document.querySelector('#accountState').textContent.includes('第二個帳號')")
+    js("go(8)")
+    assert not p.input_value("#studyContent")
+    js("go(9);changeUser(null)")
+    until("document.querySelector('#accountState').textContent.includes('尚未登入')")
+    assert not p.locator('#studySettings button').count()
     assert not errors,errors
     print(browser.browser_type.name, "sync, conflict guard, AI and logout OK")
 

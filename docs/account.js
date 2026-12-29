@@ -28,7 +28,11 @@ async function openAccount() {
   const auth = sdk.getAuth(instance);
   await sdk.setPersistence(auth, sdk.browserSessionPersistence);
   await auth.authStateReady();
-  sdk.onAuthStateChanged?.(auth, () => connectShared(auth, instance));
+  sdk.onAuthStateChanged?.(auth, () => {
+    const changed = shared?.uid !== auth.currentUser?.uid;
+    connectShared(auth, instance);
+    if (changed && $("#account")) accountPanel();
+  });
   connectShared(auth, instance);
   return { auth, sdk, instance };
 }
@@ -53,13 +57,19 @@ async function accountPanel() {
     label.textContent = "請從網站開啟 Google 登入。";
     return;
   }
+  if (!navigator.onLine && !shared) {
+    label.textContent = "目前離線，可繼續使用本機紀錄。連線後會重新確認帳號。";
+    return;
+  }
   label.textContent = "正在確認登入狀態…";
   try {
     accountClient ??= openAccount();
     const { auth, sdk, instance } = await accountClient;
+    if (!label.isConnected) return;
     const draw = () => {
       const user = auth.currentUser;
       connectShared(auth, instance);
+      if (!label.isConnected) return;
       if (shared) renderStudy(shared);
       cloudControls(auth, instance, panel);
       label.textContent = user
@@ -99,6 +109,7 @@ async function accountPanel() {
       if (!panel.isConnected && $("#account")) accountPanel();
     };
   } catch {
+    if (!label.isConnected) return;
     accountClient = null;
     label.textContent = "無法連線到 Google 帳號服務。";
     button.textContent = "重試";
