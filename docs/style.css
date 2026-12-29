@@ -2,6 +2,7 @@
   box-sizing: border-box;
 }
 html {
+  scrollbar-gutter: stable;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-side: max(
@@ -43,7 +44,10 @@ button {
   gap: 9px;
   padding: 10px;
   border-radius: 11px;
-  transition: 0.15s;
+  transition:
+    color 150ms,
+    background-color 150ms,
+    border-color 150ms;
 }
 button:hover {
   background: #e4f1ed;
@@ -1345,17 +1349,17 @@ nav:has(.on)::before {
 }
 @keyframes arrive {
   from {
-    transform: translateY(12px);
+    transform: translateY(5px);
   }
 }
 @keyframes settle {
   from {
-    transform: translateY(9px) scale(0.982);
+    transform: translateY(4px);
   }
 }
 @keyframes enter-tab {
   from {
-    transform: translateX(var(--entry, 12px));
+    opacity: 0.55;
   }
 }
 @keyframes fade-in {
@@ -1449,12 +1453,6 @@ nav:has(.on)::before {
     animation: settle 0.34s var(--ease);
   }
   body[data-motion="flow"] {
-    [data-direction="forward"] {
-      --entry: 12px;
-    }
-    [data-direction="back"] {
-      --entry: -12px;
-    }
     .sky,
     .terrain {
       transition: translate 0.76s var(--ease);
@@ -1506,7 +1504,7 @@ nav:has(.on)::before {
     main > .title,
     .quiz[data-step="question"] .question-title,
     .quiz[data-step="question"] .stem {
-      animation: enter-tab 0.3s var(--ease);
+      animation: enter-tab 0.18s var(--ease);
     }
     .quiz[data-step="question"] > .bar div,
     .bar:not(.quiz .bar) div {
@@ -1535,7 +1533,7 @@ nav:has(.on)::before {
     }
     nav::before {
       transition:
-        transform 0.4s var(--ease),
+        transform 0.24s var(--ease),
         opacity 0.15s;
     }
     .ring {
@@ -1545,9 +1543,7 @@ nav:has(.on)::before {
       stroke-dasharray: 1;
       animation: tick-line 0.32s 0.12s ease-out backwards;
     }
-    .filters,
-    .week,
-    .list > details:nth-child(-n + 4) {
+    .week {
       animation: arrive 0.26s var(--ease);
     }
     dialog[open]:not(.viewer) {

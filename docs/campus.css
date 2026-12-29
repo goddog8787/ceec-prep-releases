@@ -1,5 +1,12 @@
 /* App surfaces share the same palette on all five screens. */
 body {
+  --space: 12px;
+  --gutter: 20px;
+  --card-radius: 16px;
+  --control-radius: 12px;
+  --card-shadow: 0 1px 3px #2324190e;
+  --section-size: 18px;
+  --font-small: 14px;
   --base: #faf9f5;
   --panel: white;
   --ink: #151c28;
@@ -18,6 +25,7 @@ body {
   font-size: 15px;
 }
 body.dark {
+  --card-shadow: none;
   --base: #141414;
   --panel: #202020;
   --ink: #f5f4ee;
@@ -59,14 +67,16 @@ body :is(small, .muted, nav button) {
   color: var(--sub);
 }
 body .card {
-  padding: 17px;
-  border-radius: 17px;
-  box-shadow: 0 1px 2px #23241917;
+  padding: var(--gutter);
   min-width: 0;
   overflow-wrap: anywhere;
 }
-body .card h2 {
-  font-size: 17px;
+body :is(.card, .paper, .subject, dialog) {
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+body :is(.card h2, h2.section) {
+  font-size: var(--section-size);
   line-height: 1.48;
 }
 body .card p {
@@ -81,6 +91,7 @@ body.dark .link {
 body button {
   gap: 6px;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 body button:hover {
   background-color: var(--mist);
@@ -112,7 +123,7 @@ body.dark .mist {
 }
 body :is(.primary, .sand, .outline) {
   min-height: 44px;
-  border-radius: 11px;
+  border-radius: var(--control-radius);
   padding: 10px 12px;
 }
 body .pill {
@@ -149,9 +160,8 @@ body .on:not(.option, nav button) {
 }
 #tools button {
   padding: 6px 11px;
-  min-height: 36px;
   border-radius: 25px;
-  font-size: 14px;
+  font-size: var(--font-small);
   white-space: nowrap;
 }
 #tools svg {
@@ -179,16 +189,12 @@ body nav button.on svg {
 }
 body header nav::before,
 body.dark header nav::before {
-  background: none;
   top: 50%;
   bottom: auto;
   margin-top: -19px;
   height: 38px;
   box-shadow: none;
   pointer-events: none;
-}
-body header nav::before,
-body.dark header nav::before {
   background: linear-gradient(var(--gold), var(--gold)) center/88% 100%
     no-repeat;
   clip-path: inset(0 6% round 30px);
@@ -265,22 +271,24 @@ main.wrap {
   font-weight: 600;
 }
 .metrics span {
-  font-size: 14px;
+  font-size: var(--font-small);
 }
 .pair,
 .challengeGrid {
   display: grid;
-  grid-template-columns: 1.65fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .pair button,
 .challengeGrid button {
   min-width: 0;
 }
+.overview .pair {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
 .overview .pair button {
-  min-height: 38px;
   padding: 6px;
-  font-size: 14px;
+  font-size: var(--font-small);
 }
 .overview .pair svg:last-child:not(:first-child) {
   margin-left: auto;
@@ -320,8 +328,7 @@ body .chips button {
   flex: none;
   border: 1px solid var(--line);
   padding: 5px 11px;
-  font-size: 14px;
-  min-height: 36px;
+  font-size: var(--font-small);
   font-weight: 500;
   border-radius: 10px;
   color: var(--sub);
@@ -330,7 +337,7 @@ body .chips button[aria-pressed="true"] {
   background: var(--blue);
   border-color: #859bb8;
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 .chips button:focus-visible,
 .segments button:focus-visible {
@@ -341,11 +348,10 @@ body .chips button[aria-pressed="true"] {
 }
 .challengeGrid {
   grid-template-columns: 1fr 1fr;
-  gap: 3px 8px;
+  gap: 8px;
   margin-top: 4px;
 }
 .challengeGrid .sand {
-  min-height: 38px;
   padding: 6px;
   font-weight: 500;
 }
@@ -364,7 +370,6 @@ body .chips button[aria-pressed="true"] {
 }
 .dashLinks .link {
   padding: 3px;
-  min-height: 32px;
 }
 .papers > .line {
   margin-bottom: 9px;
@@ -380,21 +385,36 @@ body .chips button[aria-pressed="true"] {
   margin-left: auto;
   color: var(--accent);
 }
-.sheetCard h2 {
-  margin: 6px 0;
+.sheetCard {
+  container-type: inline-size;
+}
+@container (max-width: 390px) {
+  body .sheetCard button {
+    font-size: clamp(13px, 5cqi, 14px);
+  }
+  body .sheetCard button svg {
+    display: none;
+  }
 }
 .sheetCard .pair {
-  grid-template-columns: 1.8fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.sheetCard button {
-  min-height: 50px;
+body .sheetCard button {
+  margin: 0;
+  padding-inline: 5px;
+}
+.sheetCard .advisorButton {
+  color: var(--navy);
+}
+body .sheetCard h2 {
+  margin-block: 10px var(--space);
 }
 .segments {
   display: flex;
   isolation: isolate;
   border-radius: 30px;
   overflow: hidden;
-  border: 1px solid #b8b9b4;
+  border: 1px solid var(--line);
   background: var(--panel);
   margin: 4px 0 16px;
 }
@@ -403,7 +423,7 @@ body .chips button[aria-pressed="true"] {
   padding: 6px 2px;
   border-radius: 0;
   font-weight: 500;
-  min-height: 42px;
+  min-height: 44px;
 }
 .segments button + button {
   border-left: 1px solid var(--line);
@@ -420,9 +440,7 @@ body .segments button[aria-pressed="true"] {
   max-width: 710px;
   margin: auto;
 }
-.settingsList .card {
-  padding: 19px;
-}
+
 .settingsList .segments {
   margin: 15px 0 0;
 }
@@ -550,7 +568,7 @@ body .stats {
 .estimate {
   padding: 12px;
   background: var(--soft);
-  border-radius: 12px;
+  border-radius: var(--control-radius);
   margin-top: 10px;
 }
 .estimate .line {
@@ -567,7 +585,7 @@ body .stats {
   overflow: auto;
   background: var(--soft);
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--control-radius);
   margin: 12px 0;
   font-size: 18px;
 }
@@ -599,7 +617,7 @@ body .stats {
   min-height: 155px;
   background: var(--soft);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--control-radius);
   display: grid;
   place-content: center;
   justify-items: center;
@@ -621,12 +639,19 @@ body .stats {
   line-height: 1.6;
 }
 @media (min-width: 801px) {
-  body header nav {
-    max-width: 530px;
-    flex: 1;
-  }
   body header .wrap {
-    gap: 5px;
+    display: grid;
+    grid-template-columns:
+      minmax(136px, 1fr) minmax(310px, 530px) minmax(164px, 1fr)
+      44px;
+    gap: 8px;
+  }
+  #home {
+    max-width: 100%;
+    justify-self: start;
+  }
+  #tools {
+    justify-self: end;
   }
   body nav button {
     padding: 0 3px;
@@ -672,6 +697,11 @@ body .stats {
     top: 5px;
     height: 35px;
   }
+  body {
+    --gutter: 14px;
+    --section-size: 17px;
+    --card-radius: 14px;
+  }
   body header .wrap {
     height: 63px;
   }
@@ -680,13 +710,11 @@ body .stats {
     gap: 5px;
   }
   #config {
-    min-width: 34px;
     padding: 4px;
   }
   #tools button {
     font-size: 13px;
     padding: 4px 9px;
-    min-height: 38px;
   }
   body main.wrap {
     padding-top: 13px;
@@ -702,7 +730,7 @@ body .stats {
   }
   body .dash > .card,
   body .sheetCard {
-    padding: 11px 13px;
+    padding: var(--gutter);
   }
   .dashLinks {
     margin: 3px 0;
@@ -710,9 +738,7 @@ body .stats {
   .papers > .line {
     margin-bottom: 5px;
   }
-  .settingsList .card {
-    padding: 16px;
-  }
+
   body .stats {
     grid-template-columns: 1fr 1fr;
   }
@@ -727,10 +753,10 @@ body .stats {
     padding: 14px;
   }
   body .today p {
-    font-size: 14px;
+    font-size: var(--font-small);
   }
   .segments button {
-    font-size: 14px;
+    font-size: var(--font-small);
   }
   body[data-screen="10"] nav,
   body[data-screen="11"] nav {
@@ -755,11 +781,12 @@ body .stats {
   .metrics > * + * {
     padding-left: 3%;
   }
-  .metrics small {
-    font-size: 12px;
-  }
+
   .metrics b {
     font-size: 21px;
+  }
+  .overview .pair {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   }
   .overview .pair button {
     font-size: 13px;
@@ -767,13 +794,21 @@ body .stats {
   .pair button {
     padding: 7px;
   }
+  .challengeGrid button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .challengeGrid .primary {
+    padding-inline: 4px;
+  }
+  .overview .pair svg:last-child:not(:first-child) {
+    display: none;
+  }
   .segments button {
     font-size: 13px;
     gap: 2px;
   }
-  .settingsList .card {
-    padding: 13px;
-  }
+
   .counters span {
     font-size: 12px;
   }
@@ -784,15 +819,11 @@ body .stats {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Animate navigation, not every replacement of filtered or live results. */
   body[data-motion="flow"]
-    :is(
-      .sheetCard:nth-child(-n + 3),
-      .settingsList > .card,
-      .today,
-      .schedule,
-      .challenge
-    ) {
-    animation: arrive 0.3s var(--ease);
+    main
+    > :is(.desk, .settingsList, .segments, .studyLayout) {
+    animation: fade-in 180ms ease-out;
   }
   body[data-motion="flow"] .segments button,
   body[data-motion="flow"] .chips button {
@@ -801,7 +832,8 @@ body .stats {
       color 0.18s;
   }
 }
-@media (pointer: coarse) {
+@media screen {
+  body button,
   body #config,
   #tools button,
   body .chips button,
@@ -810,9 +842,206 @@ body .stats {
   .overview .pair button,
   .challengeGrid .sand,
   #home,
-  nav button {
+  body summary,
+  body select {
     min-height: 44px;
     min-width: 44px;
+  }
+  body summary {
+    padding-block: 10px;
+    text-wrap: pretty;
+  }
+  body .settingsList label:has(#minimal) {
+    min-height: 44px;
+  }
+  body :is(h1, h2, h3, .today p, .empty p, .question-title small) {
+    text-wrap: balance;
+  }
+  body
+    :is(
+      input:not([type="checkbox"], [type="range"]),
+      select,
+      textarea,
+      .lookup
+    ) {
+    border-radius: var(--control-radius);
+  }
+  body .pair > button {
+    margin: 0;
+  }
+  body .segments button {
+    border-radius: 0;
+  }
+  body :is(.pair, .challengeGrid) > button {
+    line-height: 1.4;
+  }
+  body .sheetCard .row {
+    align-items: center;
+  }
+  .metrics,
+  #time,
+  .counters,
+  .stats b {
+    font-variant-numeric: tabular-nums;
+  }
+  .schedule h2 {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .schedule h2 small {
+    white-space: nowrap;
+  }
+  .recap .line small {
+    white-space: nowrap;
+  }
+  .studyActions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: var(--space);
+    align-items: center;
+  }
+  .studyActions > button {
+    flex: 1 1 104px;
+    margin: 0;
+  }
+  .studyActions > p {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  #studyList .card > p:empty {
+    display: none;
+  }
+  body main h1[tabindex="-1"]:focus-visible {
+    outline: 0;
+    text-decoration: underline;
+    text-decoration-color: var(--navy);
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 2px;
+  }
+  .metrics small {
+    white-space: nowrap;
+  }
+  .recap {
+    display: flex;
+    flex-direction: column;
+  }
+  .recap > button:last-child {
+    margin-top: auto;
+  }
+  #reviewList .recap {
+    align-self: stretch;
+  }
+  .recap .advisorButton {
+    width: 100%;
+  }
+  #sum {
+    margin-block: var(--space);
+    color: var(--sub);
+    font-size: var(--font-small);
+  }
+  #formulaList .line > .fav {
+    margin-left: auto;
+  }
+  #formulaList .line {
+    justify-content: flex-start;
+  }
+  #formulaList .line .pill {
+    flex-shrink: 0;
+  }
+  #formulaList .line .pill:first-child {
+    flex-shrink: 1;
+  }
+  body[data-screen="13"] .card > .paper {
+    border: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 var(--space);
+    box-shadow: none;
+  }
+  body[data-screen="13"] .card > .stem {
+    margin-block: var(--space);
+  }
+  body[data-screen="13"] .card > .outline {
+    width: 100%;
+  }
+  .outcome button {
+    margin-block: 4px;
+  }
+  .settingsList .pair + .wide,
+  #cropPhoto,
+  #photoLevel,
+  .settingsList .chips {
+    margin-top: 8px;
+  }
+  .settingsList small + .wide {
+    margin-top: var(--space);
+  }
+  #accountState:empty,
+  #photoHits:empty,
+  .tutor [role="status"]:empty {
+    display: none;
+  }
+  .quiz .question-title {
+    align-items: baseline;
+  }
+  .quiz .question-title small:last-child {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  body[data-screen="6"] main.wrap,
+  body[data-screen="7"] main.wrap,
+  body[data-screen="8"] main.wrap:not(:has(.studyLayout)) {
+    max-width: 860px;
+  }
+  body[data-screen="8"] .settingsList {
+    max-width: none;
+  }
+  body[data-screen="6"] .outcome {
+    padding-block: clamp(20px, 3vw, 36px);
+  }
+  .studyLayout .pair {
+    margin-block: var(--space);
+  }
+  #studyList > .card {
+    margin-block: 0;
+  }
+  #studyList .memory .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 480px) {
+  body .filters {
+    gap: 8px;
+  }
+  body .today .ring {
+    width: 90px;
+  }
+  body .today p,
+  body .today small {
+    font-size: 13px;
+  }
+  .schedule h2 small {
+    flex-basis: 100%;
+    padding-left: 27px;
+  }
+  body .challenge .line small {
+    font-size: 13px;
+  }
+  body .settingsList .pair > button {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  body .outcome button {
+    width: 100%;
+  }
+  .overview .metrics {
+    gap: 4px;
+  }
+  body .metrics small {
+    font-size: 12px;
   }
 }
 .tutor {
@@ -840,7 +1069,7 @@ body .stats {
 }
 #photoHits {
   display: grid;
-  gap: 12px;
+  gap: var(--space);
   margin-top: 16px;
   min-width: 0;
 }
@@ -854,6 +1083,18 @@ body .stats {
   .desk {
     grid-template-columns: minmax(390px, 0.8fr) minmax(0, 1.2fr);
     gap: 32px;
+  }
+  #results,
+  #hits,
+  body[data-screen="13"] main > .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #results > :not(.paper),
+  #hits > #more,
+  #results > :only-child,
+  #hits > :only-child,
+  body[data-screen="13"] main > .list > :only-child {
+    grid-column: 1/-1;
   }
   body .catalog .chips {
     flex-wrap: wrap;
@@ -870,7 +1111,7 @@ body .stats {
     max-width: none;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: var(--gutter);
     align-items: start;
   }
   .settingsList > .card,
@@ -887,7 +1128,8 @@ body .stats {
   body[data-screen="9"] .settingsList > :nth-child(4) {
     grid-column: 1;
   }
-  #reviewList > :not(.recap) {
+  #reviewList > :not(.recap),
+  #reviewList > .recap:last-child:not(.recap ~ .recap) {
     grid-column: 1/-1;
   }
   body[data-screen="4"] main:has(.today) {
@@ -917,17 +1159,12 @@ body .stats {
     width: min(100%, 640px);
     margin-bottom: 24px;
   }
-  .settingsList .card {
-    padding: 24px;
-  }
+
   #formulaList .card {
     height: 100%;
   }
   #photo {
     min-height: 330px;
-  }
-  body .sheetCard {
-    padding: 20px 24px;
   }
 }
 @media screen and (min-width: 1150px) and (min-height: 850px) {
@@ -945,7 +1182,7 @@ body .stats {
 .studyLayout,
 .studyLayout > section {
   display: grid;
-  gap: 12px;
+  gap: var(--space);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1060,7 +1297,7 @@ body .stats {
   margin-block: 10px;
   padding: 10px;
   background: var(--soft);
-  border-radius: 12px;
+  border-radius: var(--control-radius);
 }
 .memory .pair {
   margin-top: 6px;
@@ -1090,11 +1327,34 @@ body .stats {
 button[hidden] {
   display: none !important;
 }
-.heatmap{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:4px;margin-block:12px}
-.heatmap span{background:var(--line);aspect-ratio:1;border-radius:3px}
-.heatmap .heat1{background:#96bbd6}
-.heatmap .heat2{background:#4678aa}
-.heatmap .heat3{background:#153457}
-body.dark .heatmap .heat3{background:#b5d3ff}
-body.dark .heatmap .heat1{background:#325379}
-.studyLayout .pair select{max-width:100%;min-width:0}
+.heatmap {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin-block: 12px;
+}
+.heatmap span {
+  background: var(--line);
+  aspect-ratio: 1;
+  border-radius: 3px;
+}
+.heatmap .heat1 {
+  background: #96bbd6;
+}
+.heatmap .heat2 {
+  background: #4678aa;
+}
+.heatmap .heat3 {
+  background: #153457;
+}
+body.dark .heatmap .heat3 {
+  background: #b5d3ff;
+}
+body.dark .heatmap .heat1 {
+  background: #325379;
+}
+.studyLayout .pair select {
+  max-width: 100%;
+  min-width: 0;
+}

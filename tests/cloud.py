@@ -109,11 +109,17 @@ def check(browser, url):
     p.wait_for_selector("#pull")
     assert js("!syncSession")
     until("shared?.mistakes?.length===1")
-    p.set_viewport_size(dict(width=320,height=650))
-    for i, term in [(2,'題庫外的題目'),(13,'手機錄音'),(4,'累計')]:
-        js("i=>go(i)",i)
-        assert term in p.inner_text('#studyList')
-        assert js("document.documentElement.scrollWidth<=innerWidth")
+    for width in (1440, 320):
+        p.set_viewport_size(dict(width=width, height=800))
+        for dark in (True, False):
+            js("dark=>{state.followSystem=false;state.dark=dark;appearance()}", dark)
+            for i, term in [(2, '題庫外的題目'), (13, '手機錄音'), (4, '累計')]:
+                js("i=>go(i)", i)
+                assert term in p.inner_text('#studyList')
+                assert js("document.documentElement.scrollWidth<=innerWidth")
+                assert js("""[...document.querySelectorAll('#studyList button')].every(
+                  b=>!b.offsetWidth || (b.offsetHeight>=44 && b.offsetWidth>=44)
+                )"""), (width, dark, i)
     js("go(2)")
     js("""() => {shared.store.analysis=async(row,result)=>{
        if(!window.retried){window.retried=true;throw Error('disconnect')}
