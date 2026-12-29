@@ -173,10 +173,23 @@ function dashboard() {
  <div id="papers" class="list"></div>
  <button id="installGuide" data-install hidden>將學測++ 加到主畫面</button>
  </div></div>`;
-  $("#findPaper").oninput = (e) => {
-    filters.term = e.target.value;
+  const find = $("#findPaper");
+  function updateSearch(e) {
+    if (e.isComposing || filters.term === find.value) return;
+    filters.term = find.value;
     paperList();
-  };
+  }
+  find.oninput = updateSearch;
+  find.addEventListener("compositionend", updateSearch);
+  for (const active of main.querySelectorAll(
+    '.catalog .chips [aria-pressed="true"]:not(:first-child)',
+  )) {
+    const row = active.parentElement;
+    const box = active.getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
+    if (box.right > bounds.right)
+      row.scrollLeft = box.left - bounds.left + (box.width - bounds.width) / 2;
+  }
   $("#installGuide").onclick = () => {
     popup("加入主畫面", webApp.instructions());
     webApp.bind();
@@ -754,7 +767,8 @@ document.addEventListener("click", async (event) => {
         status: 0,
         term: "",
       });
-      return go(0);
+      go(0, false);
+      return $("#findPaper").focus();
     case "speed":
     case "mix":
       return start(
