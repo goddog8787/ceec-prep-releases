@@ -675,7 +675,7 @@ function studyReview(s) {
  ${q ? questionContent(q, "review") : "<p>" + esc(r.questionText) + "</p>"}
  <details><summary>查看答案與解析</summary>${wrong ? "作答 " + esc(r.userAnswer) + " · " : ""}參考答案 ${esc(r.correctAnswer)}<p>${esc(r.officialExplanation)}</p>${q ? optionParagraphs(q) : ""}</details>
  ${wrong ? analysisPanel(r) + memoryButtons(r) : ""}
- <p>${esc(r.personalNote || r.note || "")}</p>${q ? sharedButton("重練", "practice", id) + sharedButton("錄音", "voice", id) : ""}${sharedButton("編輯筆記", "note", id)}${wrong ? sharedButton(r.resolved ? "重新複習" : "已掌握", "resolve", id) : sharedButton("取消收藏", "remove", id)}${wrong ? (q ? sharedButton(studyMark(q) ? "已收藏" : "加入收藏", "reviewMark", id) : "") + sharedButton("刪除錯題", "removeWrong", id) : sharedButton("分類", "folder", id)}`;
+ <p>${esc(r.personalNote || r.note || "")}</p><div class="studyActions">${q ? sharedButton("重練", "practice", id) + sharedButton("錄音", "voice", id) : ""}${sharedButton("編輯筆記", "note", id)}${wrong ? sharedButton(r.resolved ? "重新複習" : "已掌握", "resolve", id) : sharedButton("取消收藏", "remove", id)}${wrong ? (q ? sharedButton(studyMark(q) ? "已收藏" : "加入收藏", "reviewMark", id) : "") + sharedButton("刪除錯題", "removeWrong", id) : sharedButton("分類", "folder", id)}</div>`;
     })
   );
 }
@@ -708,7 +708,7 @@ function studyCommunity(s) {
             : "暫停加入";
       if (member && r.creatorId !== s.uid)
         actions += sharedButton("退出群組", "leave", id);
-      return `<small>${esc(r.subject)} · ${esc(group ? r.creatorName : r.authorName)} · ${group ? Object.keys(r.members).length + " / " + esc(r.maxMembers) + " 人" : esc(r.repliesCount) + " 則回覆"}</small><h2>${esc(group ? r.name : r.title)}</h2><p>${esc(group ? r.description : r.content)}</p><p>${esc(r.announcement || "")}</p>${actions}${sharedButton(starredPost(s, r) ? (group ? "取消置頂" : "取消收藏") : group ? "置頂" : "收藏", "savePost", id)}${groupTools(s, r, member)}${group ? "" : advisorButton("AI 討論解析", "post", id)}`;
+      return `<small>${esc(r.subject)} · ${esc(group ? r.creatorName : r.authorName)} · ${group ? Object.keys(r.members).length + " / " + esc(r.maxMembers) + " 人" : esc(r.repliesCount) + " 則回覆"}</small><h2>${esc(group ? r.name : r.title)}</h2><p>${esc(group ? r.description : r.content)}</p><p>${esc(r.announcement || "")}</p><div class="studyActions">${actions}${sharedButton(starredPost(s, r) ? (group ? "取消置頂" : "取消收藏") : group ? "置頂" : "收藏", "savePost", id)}${groupTools(s, r, member)}${group ? "" : advisorButton("AI 討論解析", "post", id)}</div>`;
     },
   );
 }

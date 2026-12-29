@@ -201,7 +201,7 @@ function paperList(limit = 10) {
       .map((p) => {
         const i = papers.indexOf(p),
           done = p.qs.filter((q) => seen.has(q.id)).length;
-        return `<article class="card sheetCard"><div class="row"><span class="pill mist">${esc(p.session === "正式試題" ? "學測歷屆" : p.session)}</span><span class="pill sand">${esc(p.year)}年・${esc(p.sub)}</span><small>${done ? "已答 " + done + "/" : ""}${p.qs.length} 題</small></div><h2>${esc(p.name)}</h2><div class="pair">${btn(icon("play") + "開始練習", "paper:" + i, "primary")}${btn(icon("timer") + "模擬考", "mock:" + i, "sand")}</div>${advisorButton("AI 考點整理", "paper", i, "outline wide")}</article>`;
+        return `<article class="card sheetCard"><div class="row"><span class="pill mist">${esc(p.session === "正式試題" ? "學測歷屆" : p.session)}</span><span class="pill sand">${esc(p.year)}年・${esc(p.sub)}</span><small>${done ? "已答 " + done + "/" : ""}${p.qs.length} 題</small></div><h2>${esc(p.name)}</h2><div class="pair">${btn(icon("play") + "開始練習", "paper:" + i, "primary")}${btn(icon("timer") + "模擬考", "mock:" + i, "sand")}${advisorButton("AI 考點整理", "paper", i, "outline")}</div></article>`;
       })
       .join("") ||
     `<p>${missing ? "目前題庫未收錄「" + esc(missing) + "」試卷。" : "找不到符合的試卷。"}</p>${ui("清除篩選", "reset", "outline")}`;
