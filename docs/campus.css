@@ -471,12 +471,13 @@ body .segments button[aria-pressed="true"] {
   border-radius: 30px;
   padding: 4px;
   width: 55px;
-  height: 34px;
-  min-height: 0;
+  height: 44px;
+  border-block: 6px solid transparent;
+  background-clip: padding-box;
   margin: 0;
 }
 #minimal:checked {
-  background: var(--navy);
+  background-color: var(--navy);
 }
 #minimal:before {
   display: block;
@@ -487,7 +488,15 @@ body .segments button[aria-pressed="true"] {
   background: var(--panel);
 }
 #minimal:checked:before {
-  margin-left: auto;
+  transform: translateX(21px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-motion="flow"] #minimal:before {
+    transition: transform 150ms ease-out;
+  }
+  body[data-motion="flow"] #minimal {
+    transition: background-color 150ms ease-out;
+  }
 }
 .schedule,
 .today,
@@ -1624,5 +1633,61 @@ body[data-screen="0"] #updateNotice:not([hidden]) {
   }
   .sheetTools button {
     min-height: 44px;
+  }
+}
+
+@media screen {
+  #goalRange {
+    min-height: 44px;
+    margin: 0;
+  }
+  .week table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    font-size: 0.9rem;
+  }
+  .week :is(th, td) {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .week th:first-child {
+    text-align: left;
+  }
+  .week tbody tr:last-child {
+    color: var(--navy);
+    font-weight: 700;
+  }
+  .week details {
+    margin-top: 12px;
+  }
+  .week summary {
+    color: var(--navy);
+    font-weight: 600;
+  }
+  .scheduleNote,
+  .reviewStage,
+  #guestAccess p {
+    color: var(--sub);
+    margin: 8px 0;
+    font-size: 0.9rem;
+    text-wrap: pretty;
+  }
+  #guestAccess,
+  #studyList p[role="status"] button {
+    margin-top: 12px;
+  }
+  #formulaList > :only-child {
+    grid-column: 1/-1;
+  }
+  body[data-screen="4"] [data-ui="targets"] {
+    flex-shrink: 0;
+  }
+  @media (max-width: 380px) {
+    body[data-screen="4"] .line:has([data-ui="targets"]) {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
   }
 }

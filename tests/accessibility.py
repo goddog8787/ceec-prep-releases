@@ -135,6 +135,12 @@ def check(browser, url):
                      "choose(0);grade()", "next()", "showShare(outputQuestions())", "modal.close();go(3);showNotes()",
                      "editNote(all.indexOf(byId['ceec_115_math_a-1']))",
                      "modal.close();document.querySelector('#config').click()"]:
+            if step.endswith("go(8)"):
+                page.context.set_offline(True)
+                page.wait_for_selector("#connection")
+            if step == "go(10)":
+                page.context.set_offline(False)
+                page.wait_for_selector("#connection", state="hidden")
             js(step)
             assert js("document.body.scrollWidth<=innerWidth"),step
             if js("modal.open"):

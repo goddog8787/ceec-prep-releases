@@ -20,7 +20,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png" />
     <title>學測++｜練習中心</title>
     <link rel="stylesheet" href="style.css?v=16" />
-    <link rel="stylesheet" href="campus.css?v=9" />
+    <link rel="stylesheet" href="campus.css?v=10" />
     <script defer src="recovery.js?v=1"></script>
     <script defer src="pwa.js?v=2"></script>
     <script
@@ -36,15 +36,15 @@
     <script defer src="formulas.js?v=1"></script>
     <script defer src="account.js?v=5"></script>
     <script defer src="cloud.js?v=3"></script>
-    <script defer src="shared.js?v=4"></script>
+    <script defer src="shared.js?v=5"></script>
     <script defer src="media.js?v=1"></script>
     <script defer src="study-tools.js?v=2"></script>
     <script defer src="advisor.js?v=1"></script>
-    <script defer src="campus.js?v=10"></script>
+    <script defer src="campus.js?v=11"></script>
     <script
       defer
       id="boot"
-      data-app-src="app.js?v=25"
+      data-app-src="app.js?v=26"
       src="boot.js?v=10"
     ></script>
   </head>
@@ -71,8 +71,8 @@
       <button type="button" class="primary" id="applyUpdate">安全更新</button>
       <button type="button" class="outline" id="deferUpdate">稍後</button>
     </aside>
-    <aside id="connection" class="wrap" role="status" hidden>
-      目前離線。可繼續使用已載入的題目，缺少的附圖請在恢復連線後點圖重試。
+    <aside id="connection" class="wrap" aria-label="連線狀態" hidden>
+      <span role="status">目前離線。可繼續使用已載入的題目，缺少的附圖請在恢復連線後點圖重試。</span>
     </aside>
     <main class="wrap" id="content" tabindex="-1">
       <div class="card empty" role="status" id="loading">
