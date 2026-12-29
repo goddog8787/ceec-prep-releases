@@ -76,9 +76,39 @@ window.webApp = (() => {
     const later = document.querySelector("#deferUpdate");
     const label = document.querySelector("#updateText");
     const initial = label.textContent;
-    let watched, dismissed, requested, timer;
+    const otherTabs =
+      "其他分頁或主畫面 App 尚未確認可更新。請先儲存作答並返回首頁，舊版請關閉其他分頁後再試。";
+    let watched, dismissed, requested, timer, probe, channel;
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (
+        event.data === "check-safe-home" &&
+        event.source === registration.waiting
+      ) {
+        event.ports[0]?.postMessage(!updateBlocker());
+      }
+    });
+    function stopProbe() {
+      probe?.close();
+      probe = null;
+    }
+    function inspect(worker) {
+      stopProbe();
+      const ports = new MessageChannel();
+      probe = ports.port1;
+      probe.onmessage = (event) => {
+        if (probe !== ports.port1) return;
+        stopProbe();
+        if (worker !== registration.waiting || requested || notice.hidden)
+          return;
+        label.textContent =
+          updateBlocker() || (event.data === "ready" ? initial : otherTabs);
+      };
+      worker.postMessage("check-update", [ports.port2]);
+    }
     function reset(message) {
       clearTimeout(timer);
+      channel?.port1.close();
+      channel = null;
       requested = null;
       apply.disabled = later.disabled = false;
       label.textContent = message;
@@ -90,11 +120,19 @@ window.webApp = (() => {
         worker.addEventListener("statechange", check);
         reset(initial);
       }
+      const hidden = notice.hidden;
       notice.hidden = !(
         registration.active &&
         worker?.state === "installed" &&
         dismissed !== worker
       );
+      if (notice.hidden) stopProbe();
+      else if (
+        !requested &&
+        (hidden || label.textContent === otherTabs) &&
+        page === 0
+      )
+        inspect(worker);
     }
     later.onclick = () => {
       dismissed = registration.waiting;
@@ -104,26 +142,27 @@ window.webApp = (() => {
     apply.onclick = () => {
       const worker = registration.waiting;
       if (!worker || worker.state !== "installed") return check();
+      stopProbe();
       const reason = updateBlocker();
       if (reason) return reset(reason);
       requested = worker;
       apply.disabled = later.disabled = true;
       label.textContent = "正在確認其他分頁…";
-      const channel = new MessageChannel();
-      channel.port1.onmessage = () => {
-        channel.port1.close();
+      channel = new MessageChannel();
+      channel.port1.onmessage = (event) => {
         if (requested !== worker) return;
         reset(
-          "請先完成或儲存其他學測++ 分頁與主畫面 App 的作答，關閉其他分頁後再試。",
+          event.data === "blocked"
+            ? updateBlocker() || "頁面狀態已變更，請重新確認更新。"
+            : otherTabs,
         );
-        apply.focus();
+        if (!notice.hidden && page === 0) apply.focus();
       };
       timer = setTimeout(() => {
-        channel.port1.close();
         reset("更新未完成，請稍後再試。");
         check();
       }, 10000);
-      worker.postMessage("activate-update", [channel.port2]);
+      worker.postMessage("apply-update", [channel.port2]);
     };
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       const reload =
