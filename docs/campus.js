@@ -192,8 +192,12 @@ function paperList(limit = 10) {
     kind: "",
     search: filters.term,
   });
-  const found = new Set(questions.map((q) => q.paper));
-  const list = (matches.length === found.size ? matches : [...found]).filter(
+  const found = filters.term.trim()
+    ? new Set(questions.map((q) => q.paper))
+    : null;
+  const list = (
+    !found || matches.length === found.size ? matches : [...found]
+  ).filter(
     (p) =>
       !filters.status ||
       p.qs.some((q) => seen.has(q.id)) === (filters.status === 1),
@@ -249,32 +253,35 @@ function scheduleReview({ id, ok }) {
     state.schedule[id] = { step, due: dayNumber() + [0, 1, 3, 7, 14][step] };
   }
 }
-function due(id) {
-  return (state.schedule[id]?.due ?? dayNumber()) - dayNumber();
+function due(id, today = dayNumber()) {
+  return (state.schedule[id]?.due ?? today) - today;
 }
 function reviewPool() {
   return [...new Set([...state.wrong, ...Object.keys(state.schedule)])];
 }
 function scheduled(ids) {
+  const today = dayNumber();
+  const wrong = new Set(state.wrong);
   const errors = new Map(),
     last = new Map();
-  state.log.forEach((l, i) => {
-    last.set(l.id, i);
-    if (!l.ok) errors.set(l.id, (errors.get(l.id) || 0) + 1);
-  });
+  if (reviewFilter.sort !== "due")
+    state.log.forEach((l, i) => {
+      last.set(l.id, i);
+      if (!l.ok) errors.set(l.id, (errors.get(l.id) || 0) + 1);
+    });
   return ids
     .filter(
       (id) =>
         reviewFilter.when === "all" ||
         (reviewFilter.when === "due"
-          ? due(id) <= 0
+          ? due(id, today) <= 0
           : reviewFilter.when === "wrong"
-            ? state.wrong.includes(id)
-            : !state.wrong.includes(id)),
+            ? wrong.has(id)
+            : !wrong.has(id)),
     )
     .sort((a, b) =>
       reviewFilter.sort === "due"
-        ? due(a) - due(b)
+        ? due(a, today) - due(b, today)
         : reviewFilter.sort === "errors"
           ? (errors.get(b) || 0) - (errors.get(a) || 0)
           : (last.get(b) || 0) - (last.get(a) || 0),
@@ -284,9 +291,11 @@ function reviewTiming(days) {
   return days < 0 ? `逾期 ${-days} 天` : days ? `${days} 天後複習` : "今日到期";
 }
 function reviewHeader() {
-  const ids = reviewPool(),
-    n = ids.filter((id) => due(id) <= 0).length,
-    nextDue = ids.reduce((min, id) => Math.min(min, due(id)), Infinity);
+  const ids = page === 2 ? reviewPool() : [];
+  const today = dayNumber();
+  const days = ids.map((id) => due(id, today));
+  const n = days.filter((d) => d <= 0).length;
+  const nextDue = days.reduce((min, d) => Math.min(min, d), Infinity);
   const row = (k, options) =>
     '<div class="chips">' +
     Object.entries(options)
@@ -312,15 +321,14 @@ function reviewHeader() {
       ? ""
       : `
  <section class="card schedule"><h2>${icon("clock-3")} 記憶曲線排程 <small>1 → 3 → 7 → 14 天</small></h2>
- <div class="counters"><span>今日到期 <b>${n}</b></span><span>3 天內 <b>${ids.filter((id) => due(id) > 0 && due(id) <= 3).length}</b></span><span>已答對 <b>${ids.filter((id) => !state.wrong.includes(id)).length}</b></span></div>
+ <div class="counters"><span>今日到期 <b>${n}</b></span><span>3 天內 <b>${days.filter((d) => d > 0 && d <= 3).length}</b></span><span>已答對 <b>${ids.length - state.wrong.length}</b></span></div>
  ${n ? ui(icon("zap") + "重刷今日到期（" + Math.min(n, 15) + " 題）", "due", "primary wide") : ids.length ? `<small>今日已完成，下次複習在 ${nextDue} 天後。</small>` : "<small>答錯的題目會自動加入排程。</small>"}</section>
  ${ids.length ? row("when", { all: "全部", due: "今日到期", wrong: "待複習", done: "已答對" }) + row("sort", { due: "記憶曲線", errors: "錯誤次數", latest: "最新" }) : ""}`)
   );
 }
-function reviewCard(id) {
-  const q = byId[id],
-    record = state.log.findLast((l) => l.id === id);
-  return `<article class="card recap"><div class="line"><span class="pill mist">${esc(q.paper.sub)}　第 ${q.n} 題</span>${page === 2 ? "<small>" + reviewTiming(due(id)) + "</small>" : ""}${ui(icon("bookmark"), "star:" + all.indexOf(q), "", state.stars.includes(id)).replace('type="button"', 'type="button" aria-label="切換收藏"')}</div>
+function reviewCard(id, record) {
+  const q = byId[id];
+  return `<article class="card recap" aria-label="${esc(q.paper.name)}第 ${q.n} 題"><div class="line"><span class="pill mist">${esc(q.paper.sub)}　第 ${q.n} 題</span>${page === 2 ? "<small>" + reviewTiming(due(id)) + "</small>" : ""}${ui(icon("bookmark"), "star:" + all.indexOf(q), "", state.stars.includes(id)).replace('type="button"', `type="button" aria-label="切換收藏，${esc(q.paper.sub)}第 ${q.n} 題"`)}</div>
  <small>${esc(q.paper.name)}</small>${questionContent(q, "review")}
  <details><summary>核對答案</summary><p>作答　${esc(record?.answer || "未填寫")}</p><p>參考答案　${esc(referenceAnswer(q))}</p></details>
  ${page === 2 ? advisorButton("AI 錯題分析", "local", id) : ""}
@@ -830,17 +838,17 @@ document.addEventListener("click", async (event) => {
     case "review":
       return go([2, 3, 13][i]);
     case "due":
+      const today = dayNumber();
       return start(
         reviewPool()
-          .filter((id) => due(id) <= 0)
-          .sort((a, b) => due(a) - due(b))
+          .filter((id) => due(id, today) <= 0)
+          .sort((a, b) => due(a, today) - due(b, today))
           .slice(0, 15)
           .map((id) => byId[id]),
         "到期複習",
       );
     case "star":
       toggle(state.stars, all[i].id);
-      if (page === 3) return go(3);
       b.setAttribute("aria-pressed", String(state.stars.includes(all[i].id)));
       return;
     case "stats":

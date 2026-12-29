@@ -129,7 +129,8 @@ def check(browser, url):
     scans = 0
     for dark in [False, True]:
         js("dark=>{state.dark=dark;appearance()}",dark)
-        for step in ["go(0)", "go(8)", "go(9)", "go(10)", "go(11)", "go(12)", "go(1)", "go(2)", "go(3)", "go(4)", "custom(true)",
+        for step in ["go(0)", "document.querySelector('#updateNotice').hidden=false",
+                     "document.querySelector('#updateNotice').hidden=true;go(8)", "go(9)", "go(10)", "go(11)", "go(12)", "go(1)", "go(2)", "go(3)", "go(4)", "custom(true)",
                      "modal.close();start([byId['ceec_115_math_a-1']],'test')",
                      "choose(0);grade()", "next()", "showShare(outputQuestions())", "modal.close();go(3);showNotes()",
                      "editNote(all.indexOf(byId['ceec_115_math_a-1']))",

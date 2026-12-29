@@ -72,19 +72,77 @@ window.webApp = (() => {
 
   function watch(registration) {
     const notice = document.querySelector("#updateNotice");
-    const check = () => {
+    const apply = document.querySelector("#applyUpdate");
+    const later = document.querySelector("#deferUpdate");
+    const label = document.querySelector("#updateText");
+    const initial = label.textContent;
+    let watched, dismissed, requested, timer;
+    function reset(message) {
+      clearTimeout(timer);
+      requested = null;
+      apply.disabled = later.disabled = false;
+      label.textContent = message;
+    }
+    function check() {
+      const worker = registration.waiting;
+      if (worker && watched !== worker) {
+        watched = worker;
+        worker.addEventListener("statechange", check);
+        reset(initial);
+      }
       notice.hidden = !(
-        registration.active && registration.waiting?.state === "installed"
+        registration.active &&
+        worker?.state === "installed" &&
+        dismissed !== worker
       );
+    }
+    later.onclick = () => {
+      dismissed = registration.waiting;
+      check();
+      focusContent();
     };
-    const track = () => {
+    apply.onclick = () => {
+      const worker = registration.waiting;
+      if (!worker || worker.state !== "installed") return check();
+      const reason = updateBlocker();
+      if (reason) return reset(reason);
+      requested = worker;
+      apply.disabled = later.disabled = true;
+      label.textContent = "正在確認其他分頁…";
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        channel.port1.close();
+        if (requested !== worker) return;
+        reset(
+          "請先完成或儲存其他學測++ 分頁與主畫面 App 的作答，關閉其他分頁後再試。",
+        );
+        apply.focus();
+      };
+      timer = setTimeout(() => {
+        channel.port1.close();
+        reset("更新未完成，請稍後再試。");
+        check();
+      }, 10000);
+      worker.postMessage("activate-update", [channel.port2]);
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      const reload =
+        requested && navigator.serviceWorker.controller === requested;
+      reset(initial);
+      check();
+      // Recheck after activation in case the student resumed or edited a draft.
+      if (reload && !updateBlocker()) location.reload();
+    });
+    function track() {
       registration.installing?.addEventListener("statechange", check);
       check();
-    };
+    }
     registration.addEventListener("updatefound", track);
+    window.addEventListener("pageshow", check);
     track();
     let checked = Date.now();
     document.addEventListener("visibilitychange", () => {
+      check();
       if (
         !document.hidden &&
         navigator.onLine &&
