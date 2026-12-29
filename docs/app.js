@@ -406,7 +406,17 @@ function collection(ids) {
       ? btn("開始重練 · " + reviewIds.length + " 題", "review", "primary") +
         (page === 2 ? outputControls("列印練習單") : "") +
         reviewIds.map((id) => reviewCard(id)).join("")
-      : "沒有符合的題目";
+      : `<section class="card empty"><p role="status">沒有符合的題目</p>${btn("清除篩選", "clearReview", "outline")}</section>`;
+    const reset = $('[data-action="clearReview"]');
+    if (reset)
+      reset.onclick = () => {
+        s.selectedIndex = 0;
+        $("#reviewSearch").value = "";
+        const allWhen = $('[data-review="when:all"]');
+        if (allWhen) allWhen.click();
+        else update();
+        $("#reviewSearch").focus();
+      };
   }
   $(".filters").oninput = update;
   document.querySelectorAll("[data-review]").forEach(
@@ -1032,7 +1042,7 @@ function weekly() {
   let streak = 0,
     offset = counts.has(date()) ? 0 : -1;
   while (counts.has(dayAt(offset--))) streak++;
-  return `<section class="card week"><div class="line"><h2>近七天練習</h2><small>連續 ${streak} 天 · 共 ${values.reduce((a, b) => a + b, 0)} 題</small></div><div class="columns">${days.map((d, i) => `<div><small>${values[i]}</small><div class="column" style="height:${Math.max(3, (values[i] / max) * 85)}px"></div><small>${i === 6 ? "今天" : d.slice(5).replace("-", "/")}</small></div>`).join("")}</div></section>`;
+  return `<section class="card week"><div class="line"><h2>近七天練習</h2><small>連續 ${streak} 天 · 共 ${values.reduce((a, b) => a + b, 0)} 題</small></div><div class="columns">${days.map((d, i) => `<div><small>${values[i]}</small><div class="column" style="height:${values[i] ? Math.max(3, (values[i] / max) * 85) : 0}px"></div><small>${i === 6 ? "今天" : d.slice(5).split("-").map(Number).join("/")}</small></div>`).join("")}</div></section>`;
 }
 function answerCard(l, i) {
   const q = byId[l.id];

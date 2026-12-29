@@ -280,9 +280,13 @@ function scheduled(ids) {
           : (last.get(b) || 0) - (last.get(a) || 0),
     );
 }
+function reviewTiming(days) {
+  return days < 0 ? `逾期 ${-days} 天` : days ? `${days} 天後複習` : "今日到期";
+}
 function reviewHeader() {
   const ids = reviewPool(),
-    n = ids.filter((id) => due(id) <= 0).length;
+    n = ids.filter((id) => due(id) <= 0).length,
+    nextDue = ids.reduce((min, id) => Math.min(min, due(id)), Infinity);
   const row = (k, options) =>
     '<div class="chips">' +
     Object.entries(options)
@@ -309,14 +313,14 @@ function reviewHeader() {
       : `
  <section class="card schedule"><h2>${icon("clock-3")} 記憶曲線排程 <small>1 → 3 → 7 → 14 天</small></h2>
  <div class="counters"><span>今日到期 <b>${n}</b></span><span>3 天內 <b>${ids.filter((id) => due(id) > 0 && due(id) <= 3).length}</b></span><span>已答對 <b>${ids.filter((id) => !state.wrong.includes(id)).length}</b></span></div>
- ${n ? ui(icon("zap") + "重刷今日到期（" + Math.min(n, 15) + " 題）", "due", "primary wide") : "<small>目前沒有到期題目。答錯的題目會自動加入。</small>"}</section>
+ ${n ? ui(icon("zap") + "重刷今日到期（" + Math.min(n, 15) + " 題）", "due", "primary wide") : ids.length ? `<small>今日已完成，下次複習在 ${nextDue} 天後。</small>` : "<small>答錯的題目會自動加入排程。</small>"}</section>
  ${ids.length ? row("when", { all: "全部", due: "今日到期", wrong: "待複習", done: "已答對" }) + row("sort", { due: "記憶曲線", errors: "錯誤次數", latest: "最新" }) : ""}`)
   );
 }
 function reviewCard(id) {
   const q = byId[id],
     record = state.log.findLast((l) => l.id === id);
-  return `<article class="card recap"><div class="line"><span class="pill mist">${esc(q.paper.sub)}　第 ${q.n} 題</span>${page === 2 ? "<small>" + (due(id) <= 0 ? "今日到期" : due(id) + " 天後複習") + "</small>" : ""}${ui(icon("bookmark"), "star:" + all.indexOf(q), "", state.stars.includes(id)).replace('type="button"', 'type="button" aria-label="切換收藏"')}</div>
+  return `<article class="card recap"><div class="line"><span class="pill mist">${esc(q.paper.sub)}　第 ${q.n} 題</span>${page === 2 ? "<small>" + reviewTiming(due(id)) + "</small>" : ""}${ui(icon("bookmark"), "star:" + all.indexOf(q), "", state.stars.includes(id)).replace('type="button"', 'type="button" aria-label="切換收藏"')}</div>
  <small>${esc(q.paper.name)}</small>${questionContent(q, "review")}
  <details><summary>核對答案</summary><p>作答　${esc(record?.answer || "未填寫")}</p><p>參考答案　${esc(referenceAnswer(q))}</p></details>
  ${page === 2 ? advisorButton("AI 錯題分析", "local", id) : ""}
@@ -362,7 +366,7 @@ function grades(sessions = null) {
           bands[i].findIndex((n) => level >= n)
         ] || "底標以下";
       return `<div class="estimate"><div class="line"><strong>${name}</strong><small>目標 ${state.targets[i]} 級</small><b>${total ? "約 " + level + " 級分" : "尚未練習"}</b></div>
- <small>作答 ${esc(total)} 題・答對 ${esc(correct)} 題${total ? "・正確率 " + Math.round((correct * 100) / total) + "% · " + band + " · " + (level >= state.targets[i] ? "已達標" : "差 " + (state.targets[i] - level) + " 級") : ""}${total < 10 ? "・樣本少" : ""}</small>
+ <small>作答 ${esc(total)} 題・答對 ${esc(correct)} 題${total ? "・正確率 " + Math.round((correct * 100) / total) + "% · " + band + " · " + (level >= state.targets[i] ? "已達標" : "差 " + (state.targets[i] - level) + " 級") : ""}${total && total < 10 ? "・樣本少" : ""}</small>
  <div class="bar"><div style="width:${(100 * level) / 15}%"></div></div></div>`;
     })
     .join("");
@@ -425,9 +429,11 @@ function progressPage() {
     head +
     `<section class="card today"><div class="ring" style="--p:${pct}%"><b>${today}/${state.goal} 題</b><small>${pct}%</small></div><div><h2 class="accentTitle">今日進度</h2><p>今日已答 ${today} 題，目標 ${state.goal} 題</p><small>${today >= state.goal ? "今天的目標已達成" : "再答 " + (state.goal - today) + " 題即可達標"}</small></div></section>` +
     metrics +
-    weekly() +
+    (n
+      ? weekly()
+      : `<section class="card empty"><h2>還沒有作答紀錄</h2><p>完成第一題後，就能查看近七天的練習量和各科表現。</p>${btn("前往題庫", "go:0", "primary")}</section>`) +
     `<section class="card"><div class="line"><h2 class="accentTitle">各科級分預估與目標</h2>${ui("設定目標", "targets", "outline")}</div><p class="muted">以作答正確率及 115 學測級距估算，僅供練習參考。</p>${grades()}</section>` +
-    recentAnswers();
+    (n ? recentAnswers() : "");
 }
 function settingsPage() {
   const mode = state.followSystem ? 0 : state.dark ? 2 : 1;
@@ -517,8 +523,25 @@ function formulaPage() {
   };
   listFormulas();
 }
+// Keep the original indices for favorites while matching printed and typed notation.
+function formulaText(text) {
+  return text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[−–]/g, "-")
+    .replace(/[\^_{}\s]/g, "");
+}
+const formulaIndex =
+  typeof formulas === "undefined"
+    ? []
+    : formulas.map((row) => formulaText(row.flat(2).join(" ")));
 function listFormulas() {
   const cards = [];
+  const terms = formulaTerm.trim().split(/\s+/).map(formulaText);
+  if (!formulaIndex.length) {
+    $("#sum").textContent = "公式資料未載入，請確認網路後重新整理。";
+    return;
+  }
   formulas.forEach(([subject, topic, title, freq, lines, note], i) => {
     const liked = state.favorites.includes(i);
     if (
@@ -527,13 +550,7 @@ function listFormulas() {
         : formulaSub && subjectsRef[formulaSub] !== subject
     )
       return;
-    if (
-      !formulas[i]
-        .join(" ")
-        .toLowerCase()
-        .includes(formulaTerm.toLowerCase().trim())
-    )
-      return;
+    if (!terms.every((term) => formulaIndex[i].includes(term))) return;
     cards.push(
       '<article class="card"><div class="line"><span class="pill mist">' +
         esc(subject + "・" + topic) +
@@ -564,8 +581,19 @@ function listFormulas() {
         "</p></article>",
     );
   });
-  $("#sum").textContent = cards.length + " 條公式・寬公式可左右滑動";
-  $("#formulaList").innerHTML = cards.join("") || "沒有符合的公式";
+  $("#sum").textContent =
+    subjectsRef[formulaSub] +
+    " · " +
+    cards.length +
+    " 條公式" +
+    (cards.length ? " · 寬公式可左右滑動" : "");
+  const empty =
+    formulaSub === 6 && !state.favorites.length
+      ? "尚未收藏公式，點選公式卡的星號即可收藏。"
+      : "沒有符合的公式，試試其他關鍵字或科目。";
+  $("#formulaList").innerHTML =
+    cards.join("") ||
+    `<section class="card empty"><p>${empty}</p>${ui("查看全部公式", "resetFormula", "outline")}</section>`;
 }
 let picture, selectedPhoto;
 function clearPicture() {
@@ -613,6 +641,18 @@ function cameraPage() {
       $("#photo").replaceChildren(img);
     };
 }
+// Drafts live only in this document. Guest and signed-in forms never share text.
+const guestDrafts = [];
+function bindDraft(drafts, ids) {
+  const tab = communityTab;
+  const fields = ids.map((id) => $("#" + id));
+  fields.forEach((field, i) => {
+    if (drafts[tab]) field.value = drafts[tab][i];
+    field.addEventListener("input", () => {
+      drafts[tab] = fields.map((el) => el.value);
+    });
+  });
+}
 function community() {
   main.innerHTML =
     hiddenTitle() +
@@ -620,7 +660,7 @@ function community() {
     '<div class="settingsList"><section class="card"><h2>' +
     icon("messages-square") +
     (communityTab ? "討論草稿" : "讀書群邀請") +
-    '</h2><p class="muted">登入即可查看 App 讀書群與討論區。未登入時可複製草稿。</p>' +
+    '</h2><p class="muted">登入後可查看 App 讀書群與討論區。草稿只在本頁暫存，重新整理後會清除。</p>' +
     btn("登入 Google", "go:9", "sand") +
     "<label>" +
     (communityTab ? "討論主題" : "群組名稱") +
@@ -631,6 +671,7 @@ function community() {
     '<textarea id="post" rows="5"></textarea></label>' +
     ui(icon("copy") + "複製文字", "copy", "primary wide") +
     '<p role="status" id="copyInfo"></p></section></div>';
+  bindDraft(guestDrafts, ["topic", "discussionSub", "post"]);
 }
 let focusTimer;
 function focusClock() {
@@ -805,19 +846,36 @@ document.addEventListener("click", async (event) => {
     case "stats":
       statTab = i;
       return go(4);
+    case "resetFormula":
+      formulaSub = 0;
+      formulaTerm = "";
+      formulaPage();
+      $("#formulaFind").focus();
+      return;
     case "formula":
       formulaSub = i;
       listFormulas();
       break;
     case "fav":
       toggle(state.favorites, i);
-      if (formulaSub === 6) return listFormulas();
+      if (formulaSub === 6) {
+        const index = Array.from(main.querySelectorAll(".fav")).indexOf(b);
+        listFormulas();
+        const stars = main.querySelectorAll(".fav");
+        (stars[index] || stars[index - 1] || $("#formulaFind")).focus();
+        return;
+      }
       b.setAttribute("aria-pressed", String(state.favorites.includes(i)));
       return;
     case "community":
       communityTab = i;
       return go(8);
     case "copy": {
+      if (!$("#topic").value.trim() && !$("#post").value.trim()) {
+        $("#copyInfo").textContent = "請先輸入標題或內容。";
+        $("#topic").focus();
+        return;
+      }
       const msg = [
         "【" + $("#discussionSub").value + "】" + $("#topic").value,
         $("#post").value,
