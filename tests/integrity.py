@@ -53,6 +53,7 @@ def check(browser, url):
         page.set_input_files("#restore", dict(name="backup.json",mimeType="application/json",
                                              buffer=raw.encode()))
 
+    page.focus("#restore")
     for bad in ["{",{},dict(data,stars=["missing"]),dict(data,format="unknown"),
                 dict(data,run=dict(data["run"],draft="不可見答案")),
                 dict(data,run=dict(data["run"],ids=data["run"]["ids"]*2)),
@@ -62,10 +63,13 @@ def check(browser, url):
         upload(bad)
         expect(page.locator("#importStatus")).not_to_have_text("")
         assert js(stored)==before
+        expect(page.locator("#restore")).to_be_focused()
 
     page.once("dialog",lambda dialog:dialog.dismiss())
     upload(data)
     expect(page.locator("#restore")).to_be_enabled()
+    expect(page.locator("#importStatus")).to_contain_text("未匯入")
+    expect(page.locator("#restore")).to_be_focused()
     assert js(stored)==before
     js("""()=>{window.realSet=Storage.prototype.setItem;
          Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError')}}""")
@@ -80,6 +84,21 @@ def check(browser, url):
     assert js("state.stars.length===1 && run.choice[0]==='2'")
     assert js("localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('xuece-v1-backup-')))")==before
     click("#config")
+    with page.expect_download() as backup:
+        page.get_by_role("button", name="下載最近自動備份").press("Enter")
+    previous = backup.value.path().read_text()
+    assert json.loads(previous)["notes"] == json.loads(before)["notes"]
+    assert js("Object.values(state.notes)[0]") == note
+    page.once("dialog",lambda dialog:dialog.accept())
+    with page.expect_navigation():
+        upload(previous)
+    assert js("Object.values(state.notes)[0]") == "匯入前"
+    assert js("run.choice[0]==='2' && state.stars.length===1")
+    click("#config")
+    with page.expect_download() as latest:
+        page.get_by_role("button", name="下載最近自動備份").press("Enter")
+    assert json.loads(latest.value.path().read_text())["notes"] == data["notes"]
+    print("Keyboard import, cancel, latest backup download and restore OK")
     del data["format"]  # Old exports have no format marker.
     page.once("dialog",lambda dialog:dialog.accept())
     with page.expect_navigation():

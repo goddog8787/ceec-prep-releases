@@ -51,8 +51,13 @@ window.webApp = (() => {
     if (!invitation || !available()) return;
     const event = invitation;
     invitation = null;
-    refresh();
     const result = document.querySelector("#installResult");
+    result.textContent = "等待安裝確認…";
+    if (document.activeElement === document.querySelector("#nativeInstall")) {
+      result.tabIndex = -1;
+      result.focus();
+    }
+    refresh();
     try {
       await event.prompt();
       const { outcome } = await event.userChoice;

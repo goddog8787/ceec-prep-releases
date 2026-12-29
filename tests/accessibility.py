@@ -55,7 +55,11 @@ def check(browser, url):
     assert page.get_by_role("dialog", name="學習設定").count() == 1
     press("Escape")
     focused("#config")
-    print("Skip link, page change, pagination and dialog return OK")
+    js("go(9)")
+    page.press('[data-action="config"]', "Enter")
+    page.press("#preferences button.primary", "Enter")
+    focused('[data-action="config"]')
+    print("Skip link, page change, pagination, dialog return and save focus OK")
 
     js("""start([byId['ceec_115_math_a-1'],byId['ceec_115_math_a-2']],'keyboard')""")
     focused(".question-title")

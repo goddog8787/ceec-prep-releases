@@ -7,6 +7,16 @@ from offline import Server, prefix
 from practice import run_browser_test
 
 
+class LaunchServer(Server):
+    disconnected = False
+
+    def do_GET(self):
+        if self.disconnected:
+            self.close_connection = True
+            return
+        super().do_GET()
+
+
 def check(browser, base):
     url = base.rstrip("/") + prefix
     engine = browser.browser_type.name
@@ -23,8 +33,9 @@ def check(browser, base):
         finally:
             context.close()
     for device in ["iPhone", "Android", "iPad", "standalone"]:
-        page = browser.new_page(viewport={"width":320,"height":568}, is_mobile=True,
+        ctx = browser.new_context(viewport={"width":320,"height":568}, is_mobile=True,
                                 has_touch=True, user_agent="Mozilla/5.0 ("+device+")")
+        page = ctx.new_page()
         page.set_default_timeout(7000)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -84,7 +95,8 @@ def check(browser, base):
                       event.userChoice=Promise.resolve({outcome})
                       return !dispatchEvent(event)
                     }""", outcome)
-                    page.click("#nativeInstall")
+                    page.press("#nativeInstall", "Enter")
+                    assert js("document.activeElement.id==='installResult'")
                     assert js("window.calls") == 1 and page.is_hidden("#nativeInstall")
                     assert label in page.inner_text("#installResult")
                 js("dispatchEvent(new Event('appinstalled'))")
@@ -92,10 +104,31 @@ def check(browser, base):
                 assert "已安裝" in page.inner_text("#installResult")
             else:
                 assert "Safari" in guide and "加入主畫面" in guide
+        if device == "iPhone":
+            # A fresh window must boot from the manifest start URL with no network.
+            js("start([all.find(q=>q.auto)],'離線復原');choose(0)")
+            saved = js("localStorage.getItem('xuece-v1')")
+            page.close()
+            # WebKit's Playwright offline mode aborts navigation before a worker
+            # can respond. Drop all HTTP requests at the origin in both engines.
+            LaunchServer.disconnected = True
+            if engine == "chromium":
+                ctx.set_offline(True)
+            cold = ctx.new_page()
+            cold.set_default_timeout(10000)
+            cold.goto(urljoin(url, manifest["start_url"]) + "?offline-launch")
+            assert cold.evaluate("!!navigator.serviceWorker.controller")
+            cold.locator(".overview").wait_for()
+            cold.click('[data-action="go:5"]')
+            assert cold.evaluate("run.choice.length===1")
+            assert cold.evaluate("localStorage.getItem('xuece-v1')") == saved
+            cold.close()
+            LaunchServer.disconnected = False
+            print(engine, "offline launch from manifest start URL and resume OK")
         assert not errors, errors
-        page.close()
+        ctx.close()
     print(engine, "manifest, icon sizes, iPhone/iPad, Android prompt, standalone and 320px OK")
 
 
 if __name__ == "__main__":
-    run_browser_test(check, Server, "webkit" if "--webkit" in sys.argv else "chromium")
+    run_browser_test(check, LaunchServer, "webkit" if "--webkit" in sys.argv else "chromium")

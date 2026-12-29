@@ -118,12 +118,57 @@ function offlineStatus() {
     return "尚未啟用離線題庫，請保持連線。";
   return "離線題庫已啟用。附圖按需快取，未儲存的圖片仍需連線。";
 }
+// Read only the latest automatic snapshot. Restoring it still goes through
+// the same validation, confirmation and conflict checks as any other import.
+function offerBackup() {
+  let key;
+  try {
+    key = Object.keys(localStorage)
+      .filter((k) => /^xuece-v1-backup-\d{13}$/.test(k))
+      .sort()
+      .pop();
+  } catch {
+    return;
+  }
+  if (!key) return;
+  const stamp = key.split("-").pop();
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "outline";
+  button.textContent =
+    "下載最近自動備份 · " + new Date(Number(stamp)).toLocaleString("zh-TW");
+  button.onclick = () => {
+    const status = $("#importStatus");
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) throw Error();
+      const data = JSON.parse(raw);
+      const { state: previous, backupNeeded } = normalizeProgress(data, byId);
+      if (
+        backupNeeded ||
+        !Array.isArray(data.log) ||
+        !Array.isArray(data.stars) ||
+        !Array.isArray(data.wrong)
+      )
+        throw Error();
+      window.recovery.download(
+        JSON.stringify(portableProgress(previous)),
+        "xuece-backup-" + stamp + ".json",
+      );
+      status.textContent = "如要復原，請在「匯入進度」選取剛下載的備份。";
+    } catch {
+      status.textContent = "無法讀取完整備份，原進度未變更。";
+    }
+  };
+  modal.querySelector('[data-action="export"]').after(button);
+}
 $("#config").onclick = () => {
   popup(
     "學習設定",
     `<form id="preferences" data-preview="${state.motion}"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">清除網站資料會移除本機進度、筆記與收藏。登入後的 App 同步狀態請到設定確認。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
       (window.webApp?.instructions() || ""),
   );
+  offerBackup();
   window.webApp?.bind();
 };
 function focusContent(target = main.querySelector("h1")) {
@@ -1335,12 +1380,20 @@ modal.addEventListener("submit", (event) => {
   appearance();
   save();
   modal.close();
-  if (page === 0 || page === 12 || page === 9) go(page, false);
+  if (page === 0 || page === 12 || page === 9) {
+    const restoreFocus = document.activeElement.matches(
+      '[data-action="config"]',
+    );
+    go(page, false);
+    if (restoreFocus) main.querySelector('[data-action="config"]')?.focus();
+  }
   if (page === 5) updateHint();
 });
 modal.addEventListener("change", async ({ target }) => {
   if (target.id !== "restore" || !target.files.length) return;
   const status = $("#importStatus");
+  const hadFocus = document.activeElement === target;
+  status.textContent = "正在檢查進度檔…";
   target.disabled = true;
   try {
     const file = target.files[0];
@@ -1348,11 +1401,19 @@ modal.addEventListener("change", async ({ target }) => {
     const data = await file.text();
     if (!modal.open || !target.isConnected) return;
     if (importProgress(data)) location.reload();
+    else status.textContent = "未匯入，原進度未變更。";
   } catch (error) {
     status.textContent = error.message;
   } finally {
     target.value = "";
     target.disabled = false;
+    if (
+      hadFocus &&
+      modal.open &&
+      target.isConnected &&
+      document.activeElement === document.body
+    )
+      target.focus();
   }
 });
 
