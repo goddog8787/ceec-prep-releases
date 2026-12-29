@@ -97,6 +97,9 @@ function renderChrome(n) {
     "學測++ " + sections[n] + (back ? "，返回上一頁" : "，回到首頁"),
   );
   $("#tools").innerHTML =
+    (n === 5 && run?.end
+      ? '<b id="time" role="timer" aria-label="剩餘時間"></b>'
+      : "") +
     ([0, 2, 3, 13].includes(n)
       ? btn(icon("camera") + "拍題", "go:11", "sand")
       : "") +
@@ -155,6 +158,7 @@ function dashboard() {
  <div class="bar"><div style="width:${pct}%"></div></div>
  <div class="pair">${ui(icon("timer") + '<span id="focusTime">' + focusText() + "</span>" + arrow, "focus", "outline")}${btn(icon("zap") + "弱項（" + state.wrong.length + "）", "go:2", "sand")}</div>
  </section>
+ ${run?.end ? '<div class="resumeNotice">倒數持續中，到時自動交卷 <b role="timer" aria-label="剩餘時間" id="resumeTime"></b></div>' : ""}
  ${run ? btn("繼續作答 · " + esc(run.name) + " " + (run.pos + 1) + "/" + run.ids.length, "go:5", "primary wide") : ""}
  ${state.lastResult && !run?.exam ? btn("考後回顧 · " + esc(state.lastResult.name), "lastResult", "outline wide") : ""}
  <div class="catalog"><label class="lookup">${icon("search")}<input id="findPaper" type="search" aria-label="搜尋試卷" placeholder="搜尋試卷（116原創、115、北模）" value="${esc(filters.term)}"></label>
