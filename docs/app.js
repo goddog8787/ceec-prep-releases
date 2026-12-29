@@ -464,13 +464,16 @@ function collection(ids) {
       reset.onclick = () => {
         s.selectedIndex = 0;
         $("#reviewSearch").value = "";
+        resetSearch();
         const allWhen = $('[data-review="when:all"]');
         if (allWhen) allWhen.click();
         else update();
         $("#reviewSearch").focus();
       };
   }
-  $(".filters").oninput = () => update();
+  $("#reviewSubject").onchange = () => update();
+  const resetSearch = bindSearch($("#reviewSearch"), () => update());
+  revealActiveChips();
   if (page === 3)
     $("#reviewList").addEventListener("click", (event) => {
       const star = event.target.closest('[data-ui^="star:"]');
@@ -1128,9 +1131,13 @@ function saveNote(i) {
   go(13);
 }
 
-function weekly() {
-  const counts = new Map();
-  for (const l of state.log) counts.set(l.day, 1 + (counts.get(l.day) || 0));
+function weekly(streak) {
+  const counts = new Map(),
+    correct = new Map();
+  for (const l of state.log) {
+    counts.set(l.day, 1 + (counts.get(l.day) || 0));
+    if (l.ok) correct.set(l.day, 1 + (correct.get(l.day) || 0));
+  }
   const dayAt = (offset) => {
     const d = new Date();
     d.setDate(d.getDate() + offset);
@@ -1139,10 +1146,21 @@ function weekly() {
   const days = Array.from({ length: 7 }, (_, i) => dayAt(i - 6));
   const values = days.map((d) => counts.get(d) || 0);
   const max = Math.max(1, ...values);
-  let streak = 0,
-    offset = counts.has(date()) ? 0 : -1;
-  while (counts.has(dayAt(offset--))) streak++;
-  return `<section class="card week"><div class="line"><h2>近七天練習</h2><small>連續 ${streak} 天 · 共 ${values.reduce((a, b) => a + b, 0)} 題</small></div><div class="columns">${days.map((d, i) => `<div><small>${values[i]}</small><div class="column" style="height:${values[i] ? Math.max(3, (values[i] / max) * 85) : 0}px"></div><small>${i === 6 ? "今天" : d.slice(5).split("-").map(Number).join("/")}</small></div>`).join("")}</div></section>`;
+  const sum = values.reduce((a, b) => a + b, 0);
+  const details = days
+    .map((day, i) => {
+      const n = values[i],
+        ok = correct.get(day) || 0;
+      return `<tr><th scope="row">${day.slice(5).replace("-", "/")}</th><td>${n}</td><td>${ok}</td><td>${n ? Math.round((ok * 100) / n) + "%" : "—"}</td></tr>`;
+    })
+    .join("");
+  return `<section class="card week"><div class="line"><h2>近七天練習</h2><small>連續 ${streak} 天 · 共 ${sum} 題</small></div>
+  ${
+    sum
+      ? `<div class="columns" role="img" aria-label="${days.map((d, i) => d + " 作答 " + values[i] + " 題").join("、")}">${days.map((d, i) => `<div><small>${values[i]}</small><div class="column" style="height:${values[i] ? Math.max(3, (values[i] / max) * 85) : 0}px"></div><small>${i === 6 ? "今天" : d.slice(5).split("-").map(Number).join("/")}</small></div>`).join("")}</div>
+  <details><summary>查看每日答題與正確率</summary><table aria-label="近七天答題明細"><thead><tr><th>日期</th><th>作答</th><th>答對</th><th>正確率</th></tr></thead><tbody>${details}</tbody></table></details>`
+      : '<p class="muted">近七天沒有作答，累計統計仍包含先前的紀錄。</p>'
+  }</section>`;
 }
 function answerCard(l, i) {
   const q = byId[l.id];

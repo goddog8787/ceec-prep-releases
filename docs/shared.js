@@ -579,7 +579,8 @@ function studyPage() {
               : "")
           : "") +
         '<div id="studyList"></div>';
-      if ($("#studyFilter")) $("#studyFilter").oninput = () => renderStudy(s);
+      if ($("#studyFilter"))
+        bindSearch($("#studyFilter"), () => renderStudy(s));
       if ($("#studyOrder")) $("#studyOrder").onchange = () => renderStudy(s);
       if ($("#studyResolved"))
         $("#studyResolved").onchange = () => renderStudy(s);
@@ -599,7 +600,7 @@ function studyPage() {
     bindDraft(s.drafts, ["studyTitle", "studySubject", "studyContent"]);
     $("#forumSubject").onchange = $("#forumFilter").onchange = () =>
       renderStudy(s);
-    $("#studySearch").oninput = () => renderStudy(s);
+    bindSearch($("#studySearch"), () => renderStudy(s));
   }
   renderStudy(s);
 }
@@ -845,12 +846,39 @@ function renderStudy(s, key) {
     )
       modal.close();
   }
-  $("#studyList").innerHTML =
+  const list = $("#studyList");
+  list.innerHTML =
     page === 8
       ? studyCommunity(s)
       : page === 4
         ? studyStats(s)
         : studyReview(s);
+  const input = $("#studyFilter") || $("#studySearch");
+  const filters = Array.from(
+    main.querySelectorAll("#studyResolved,#forumSubject,#forumFilter"),
+  );
+  const empty = list.querySelector(":scope > p[role=status]");
+  const loaded = page === 8 ? s[s.feed] : page === 2 ? s.mistakes : s.bookmarks;
+  if (
+    empty &&
+    input &&
+    loaded &&
+    (input.value.trim() || filters.some((el) => el.selectedIndex))
+  ) {
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "outline wide";
+    reset.textContent = "清除篩選";
+    reset.onclick = () => {
+      for (const select of filters) select.selectedIndex = 0;
+      if (input.value) {
+        input.value = "";
+        input.dispatchEvent(new Event("input"));
+      } else renderStudy(s);
+      input.focus();
+    };
+    empty.append(reset);
+  }
 }
 function studyMark(q) {
   return shared?.bookmarks?.find((r) => r.ref.id === shared.store.key(q, true));

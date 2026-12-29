@@ -133,6 +133,30 @@ function summary() {
 }
 const years = [];
 const filters = { source: "", year: "", sub: "", status: 0, term: "" };
+function revealActiveChips() {
+  for (const active of main.querySelectorAll(
+    '.chips [aria-pressed="true"]:not(:first-child)',
+  )) {
+    const row = active.parentElement;
+    const box = active.getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
+    if (box.right > bounds.right)
+      row.scrollLeft = box.left - bounds.left + (box.width - bounds.width) / 2;
+  }
+}
+function bindSearch(input, update) {
+  let previous = input.value;
+  function commit(event) {
+    if (event.isComposing || input.value === previous) return;
+    previous = input.value;
+    update(input.value);
+  }
+  input.addEventListener("input", commit);
+  input.addEventListener("compositionend", commit);
+  return () => {
+    previous = input.value;
+  };
+}
 function dashboard() {
   const { today, streak, pct } = summary();
   const remaining =
@@ -173,23 +197,11 @@ function dashboard() {
  <div id="papers" class="list"></div>
  <button id="installGuide" data-install hidden>將學測++ 加到主畫面</button>
  </div></div>`;
-  const find = $("#findPaper");
-  function updateSearch(e) {
-    if (e.isComposing || filters.term === find.value) return;
-    filters.term = find.value;
+  bindSearch($("#findPaper"), (value) => {
+    filters.term = value;
     paperList();
-  }
-  find.oninput = updateSearch;
-  find.addEventListener("compositionend", updateSearch);
-  for (const active of main.querySelectorAll(
-    '.catalog .chips [aria-pressed="true"]:not(:first-child)',
-  )) {
-    const row = active.parentElement;
-    const box = active.getBoundingClientRect();
-    const bounds = row.getBoundingClientRect();
-    if (box.right > bounds.right)
-      row.scrollLeft = box.left - bounds.left + (box.width - bounds.width) / 2;
-  }
+  });
+  revealActiveChips();
   $("#installGuide").onclick = () => {
     popup("加入主畫面", webApp.instructions());
     webApp.bind();
@@ -304,10 +316,11 @@ function reviewTiming(days) {
   return days < 0 ? `逾期 ${-days} 天` : days ? `${days} 天後複習` : "今日到期";
 }
 function reviewHeader() {
-  const ids = page === 2 ? reviewPool() : [];
+  const ids = reviewPool();
   const today = dayNumber();
-  const days = ids.map((id) => due(id, today));
+  const days = page === 2 ? ids.map((id) => due(id, today)) : [];
   const n = days.filter((d) => d <= 0).length;
+  const overdue = days.filter((d) => d < 0).length;
   const nextDue = days.reduce((min, d) => Math.min(min, d), Infinity);
   const row = (k, options) =>
     '<div class="chips">' +
@@ -323,7 +336,7 @@ function reviewHeader() {
     chips(
       "review",
       [
-        "錯題 " + state.wrong.length,
+        "錯題 " + ids.length,
         "收藏 " + state.stars.length,
         "筆記 " + Object.keys(state.notes).length,
       ],
@@ -334,6 +347,7 @@ function reviewHeader() {
       ? ""
       : `
  <section class="card schedule"><h2>${icon("clock-3")} 記憶曲線排程 <small>1 → 3 → 7 → 14 天</small></h2>
+ ${ids.length ? `<p class="scheduleNote">待複習 ${state.wrong.length} 題，答對後仍會定期複習。${overdue ? `今日到期含逾期 ${overdue} 題。` : ""}</p>` : ""}
  <div class="counters"><span>今日到期 <b>${n}</b></span><span>3 天內 <b>${days.filter((d) => d > 0 && d <= 3).length}</b></span><span>已答對 <b>${ids.length - state.wrong.length}</b></span></div>
  ${n ? ui(icon("zap") + "重刷今日到期（" + Math.min(n, 15) + " 題）", "due", "primary wide") : ids.length ? `<small>今日已完成，下次複習在 ${nextDue} 天後。</small>` : "<small>答錯的題目會自動加入排程。</small>"}</section>
  ${ids.length ? row("when", { all: "全部", due: "今日到期", wrong: "待複習", done: "已答對" }) + row("sort", { due: "記憶曲線", errors: "錯誤次數", latest: "最新" }) : ""}`)
@@ -342,6 +356,7 @@ function reviewHeader() {
 function reviewCard(id, record) {
   const q = byId[id];
   return `<article class="card recap" aria-label="${esc(q.paper.name)}第 ${q.n} 題"><div class="line"><span class="pill mist">${esc(q.paper.sub)}　第 ${q.n} 題</span>${page === 2 ? "<small>" + reviewTiming(due(id)) + "</small>" : ""}${ui(icon("bookmark"), "star:" + all.indexOf(q), "", state.stars.includes(id)).replace('type="button"', `type="button" aria-label="切換收藏，${esc(q.paper.sub)}第 ${q.n} 題"`)}</div>
+ ${page === 2 ? `<p class="reviewStage">${state.wrong.includes(id) ? "待複習" : "已答對 · 定期複習"}</p>` : ""}
  <small>${esc(q.paper.name)}</small>${questionContent(q, "review")}
  <details><summary>核對答案</summary><p>作答　${esc(record?.answer || "未填寫")}</p><p>參考答案　${esc(referenceAnswer(q))}</p></details>
  ${page === 2 ? advisorButton("AI 錯題分析", "local", id) : ""}
@@ -451,7 +466,7 @@ function progressPage() {
     `<section class="card today"><div class="ring" style="--p:${pct}%"><b>${today}/${state.goal} 題</b><small>${pct}%</small></div><div><h2 class="accentTitle">今日進度</h2><p>今日已答 ${today} 題，目標 ${state.goal} 題</p><small>${today >= state.goal ? "今天的目標已達成" : "再答 " + (state.goal - today) + " 題即可達標"}</small></div></section>` +
     metrics +
     (n
-      ? weekly()
+      ? weekly(streak)
       : `<section class="card empty"><h2>還沒有作答紀錄</h2><p>完成第一題後，就能查看近七天的練習量和各科表現。</p>${btn("前往題庫", "go:0", "primary")}</section>`) +
     `<section class="card"><div class="line"><h2 class="accentTitle">各科級分預估與目標</h2>${ui("設定目標", "targets", "outline")}</div><p class="muted">以作答正確率及 115 學測級距估算，僅供練習參考。</p>${grades()}</section>` +
     (n ? recentAnswers() : "");
@@ -538,10 +553,11 @@ function formulaPage() {
     '<input type="search" id="formulaFind" aria-label="搜尋公式" placeholder="跨科搜尋公式（例：貝氏、pH、星等）" value="' +
     esc(formulaTerm) +
     '"></label><p id="sum" role="status"></p><div class="list" id="formulaList"></div>';
-  $("#formulaFind").oninput = (e) => {
-    formulaTerm = e.target.value;
+  revealActiveChips();
+  bindSearch($("#formulaFind"), (value) => {
+    formulaTerm = value;
     listFormulas();
-  };
+  });
   listFormulas();
 }
 // Keep the original indices for favorites while matching printed and typed notation.
@@ -552,17 +568,39 @@ function formulaText(text) {
     .replace(/[−–]/g, "-")
     .replace(/[\^_{}\s]/g, "");
 }
-const formulaIndex =
-  typeof formulas === "undefined"
-    ? []
-    : formulas.map((row) => formulaText(row.flat(2).join(" ")));
+let formulaIndex,
+  loadingFormulas = false;
+function retryFormulas() {
+  if (loadingFormulas || formulaIndex) return;
+  const script = document.createElement("script");
+  script.src = document.querySelector('script[src^="formulas.js"]').src;
+  loadingFormulas = true;
+  listFormulas();
+  script.onload = script.onerror = () => {
+    script.remove();
+    loadingFormulas = false;
+    if (!$("#formulaList")) return;
+    listFormulas();
+    if (!modal.open && document.activeElement === document.body)
+      $("#formulaFind").focus();
+  };
+  document.head.append(script);
+}
 function listFormulas() {
   const cards = [];
   const terms = formulaTerm.trim().split(/\s+/).map(formulaText);
-  if (!formulaIndex.length) {
-    $("#sum").textContent = "公式資料未載入，請確認網路後重新整理。";
+  if (typeof formulas === "undefined") {
+    $("#sum").textContent = loadingFormulas
+      ? "正在載入公式…"
+      : navigator.onLine
+        ? "公式資料未載入。"
+        : "目前離線，請連線後重試。";
+    $("#formulaList").innerHTML = loadingFormulas
+      ? ""
+      : ui("重新載入公式", "retryFormulas", "outline");
     return;
   }
+  formulaIndex ??= formulas.map((row) => formulaText(row.flat(2).join(" ")));
   formulas.forEach(([subject, topic, title, freq, lines, note], i) => {
     const liked = state.favorites.includes(i);
     if (
@@ -580,7 +618,7 @@ function listFormulas() {
         "</span>" +
         ui(icon("star"), "fav:" + i, "fav", liked).replace(
           'type="button"',
-          'type="button" aria-label="收藏公式"',
+          'type="button" aria-label="收藏公式・' + esc(title) + '"',
         ) +
         "</div><h2>" +
         esc(title) +
@@ -682,7 +720,7 @@ function community() {
     icon("messages-square") +
     (communityTab ? "討論草稿" : "讀書群邀請") +
     '</h2><p class="muted">登入後可查看 App 讀書群與討論區。草稿只在本頁暫存，重新整理後會清除。</p>' +
-    btn("登入 Google", "go:9", "sand") +
+    '<div id="guestAccess"></div>' +
     "<label>" +
     (communityTab ? "討論主題" : "群組名稱") +
     '<input id="topic" maxlength="80"></label><label>考科' +
@@ -693,7 +731,20 @@ function community() {
     ui(icon("copy") + "複製文字", "copy", "primary wide") +
     '<p role="status" id="copyInfo"></p></section></div>';
   bindDraft(guestDrafts, ["topic", "discussionSub", "post"]);
+  guestAccess();
 }
+function guestAccess() {
+  const box = $("#guestAccess");
+  if (!box) return;
+  box.innerHTML = navigator.onLine
+    ? btn("前往設定登入 Google", "go:9", "sand wide")
+    : '<p role="status">目前離線，仍可編輯與複製草稿。連線後即可登入。</p>';
+}
+for (const event of ["offline", "online"])
+  window.addEventListener(event, () => {
+    guestAccess();
+    if ($("#formulaList") && typeof formulas === "undefined") listFormulas();
+  });
 let focusTimer;
 function focusClock() {
   clearTimeout(focusTimer);
@@ -868,6 +919,8 @@ document.addEventListener("click", async (event) => {
     case "stats":
       statTab = i;
       return go(4);
+    case "retryFormulas":
+      return retryFormulas();
     case "resetFormula":
       formulaSub = 0;
       formulaTerm = "";

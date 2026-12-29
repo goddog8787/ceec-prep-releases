@@ -122,6 +122,9 @@ def check(browser, url):
                   b=>!b.offsetWidth || (b.offsetHeight>=44 && b.offsetWidth>=44)
                 )"""), (width, dark, i)
     js("go(2)")
+    p.fill("#studyFilter", "找不到這題")
+    p.click("#studyList p[role=status] button")
+    assert js("document.activeElement.id==='studyFilter' && !$('#studyFilter').value")
     js("""() => {shared.store.analysis=async(row,result)=>{
        if(!window.retried){window.retried=true;throw Error('disconnect')}
        Object.assign(row,result);renderStudy(shared,'mistakes')
@@ -194,7 +197,10 @@ def check(browser, url):
     until("navigator.onLine && !document.querySelector('[data-study=publish]').disabled")
     p.fill("#studySearch","沒這個主題")
     assert "找不到" in p.inner_text("#studyList")
-    p.fill("#studySearch","")
+    p.select_option("#forumFilter", value="own")
+    p.click("#studyList p[role=status] button")
+    assert js("document.activeElement.id==='studySearch' && !$('#forumFilter').value")
+    assert not p.input_value("#studySearch") and p.input_value("#studyContent")=="正在編輯"
     js("shared.error=true;renderStudy(shared)")
     p.click('[data-study="retry"]')
     until("shared?.profile && shared?.communityPosts?.length")
