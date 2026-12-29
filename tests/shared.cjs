@@ -31,6 +31,36 @@ global.crypto ??= require("node:crypto").webcrypto;
     await grade("first", false);
     const mistake = f.doc(s.user, "mistakes", "ceec_115_chinese_q1");
     await f.updateDoc(mistake, { personalNote: "手機筆記" });
+    const original = { ...(await f.getDoc(mistake)).data(), ref: mistake };
+    const analysis = { aiAnalysis: "【正解解析】選 B", conceptTag: "詞義" };
+    await s.analysis(original, analysis);
+    await assert.rejects(
+      s.analysis(original, { ...analysis, aiAnalysis: "覆蓋" }),
+      /conflict/,
+    );
+    const reopened = env.authenticatedContext(uid).firestore();
+    const restored = (
+      await f.getDocFromServer(f.doc(reopened, mistake.path))
+    ).data();
+    assert.equal(restored.aiAnalysis, analysis.aiAnalysis);
+    assert.equal(restored.conceptTag, "詞義");
+    await assertFails(f.updateDoc(f.doc(other, mistake.path), analysis));
+    await s.savePhoto(
+      {
+        ...analysis,
+        detectedSubject: "國綜",
+        recognizedQuestion: "題目",
+        suggestedAnswer: "B",
+      },
+      "筆記",
+      "photo_1234",
+    );
+    assert.equal(
+      (
+        await f.getDoc(f.doc(reopened, s.user.path + "/mistakes/photo_1234_q1"))
+      ).data().personalNote,
+      "筆記",
+    );
     await grade("again", true);
     const row = (await f.getDoc(mistake)).data();
     assert.equal(row.personalNote, "手機筆記");

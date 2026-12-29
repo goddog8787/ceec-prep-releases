@@ -1,5 +1,8 @@
 """Run offline mocks with python -B tests/cloud.py [--webkit]."""
 import sys
+import io
+import wave
+import base64
 from pathlib import Path
 from practice import run_browser_test
 
@@ -44,7 +47,7 @@ def check(browser, url):
       export const getFirestore=()=>({}),doc=()=>({}),collection=(db,name)=>({name}),query=v=>v,where=()=>{},
         onSnapshot=(ref,fn)=>{
           const name=ref.name, fake={
-            mistakes:{examTitle:'手機試卷',questionText:'題庫外的題目',personalNote:'私人筆記',questionNumber:5},
+            mistakes:{userAnswer:'A',correctAnswer:'B',subject:'英文',examTitle:'手機試卷',questionText:'題庫外的題目',personalNote:'私人筆記',questionNumber:5},
             voiceNotes:{title:'手機錄音',memoText:'聽力'},
             communityPosts:{title:'<img src=x>',content:'討論中',authorName:'學生'},
             replies:{authorName:'回覆者',content:'<b>回答</b>'},
@@ -63,9 +66,13 @@ def check(browser, url):
     """,
     "firebase-ai.js":"""
       export const GoogleAIBackend=class {},getAI=()=>({}),
-      getGenerativeModel=()=>({generateContent: async parts=>{
+      getGenerativeModel=(_,cfg)=>({generateContent: async parts=>{
         window.parts=parts;
-        return {response:{text:()=>'<b>解題</b>'}}
+        window.calls=(window.calls||0)+1;
+        return {response:{text:()=>window.malformed?'{}':cfg.generationConfig.responseSchema?JSON.stringify({
+          recognizedQuestion:'題目',suggestedAnswer:'B',detectedSubject:'英文',verificationCheck:'核對',
+          answerExplanation:'<b>解題</b>',solvingSteps:['對照選項','代回'],coreExamPoints:['閱讀'],conceptTag:'詞性'
+        }):'解題'}}
       }})
     """}
     p.route("https://www.gstatic.com/firebasejs/**",lambda r:r.fulfill(
@@ -107,6 +114,54 @@ def check(browser, url):
         js("i=>go(i)",i)
         assert term in p.inner_text('#studyList')
         assert js("document.documentElement.scrollWidth<=innerWidth")
+    js("go(2)")
+    js("""() => {shared.store.analysis=async(row,result)=>{
+       if(!window.retried){window.retried=true;throw Error('disconnect')}
+       Object.assign(row,result);renderStudy(shared,'mistakes')
+    }}""")
+    p.click('[data-advisor=mistake]')
+    p.click('dialog .analysis button')
+    until("window.retried")
+    assert '重試儲存' in p.inner_text('dialog')
+    assert js("!JSON.stringify(parts).includes('私人筆記') && parts[0].text.includes('題庫外的題目')")
+    p.click('dialog .analysis button')
+    until("shared.mistakes[0].conceptTag==='詞性'")
+    assert js("window.calls===1")
+    p.click('dialog [data-action=close]')
+    p.click('details.analysis summary')
+    assert '【解題關鍵】' in p.inner_text('details.analysis')
+    assert not p.locator('details.analysis b').count()
+    js("window.malformed=true")
+    p.click('[data-advisor=mistake]')
+    p.click('dialog .analysis button')
+    until("document.querySelector('dialog .analysis button').textContent==='重試分析'")
+    assert '詞性' in p.inner_text('details.analysis')
+    js('window.malformed=false')
+    p.click('dialog [data-action=close]')
+    assert js("""async()=>{
+        const data=await encryptVoice(new Blob(['test voice']));
+        await recordingStore('test',data);
+        const copy=await recordingStore('test');
+        await recordingStore('test',null);
+        const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:copy.iv},copy.key,copy.bytes);
+        return !copy.key.extractable && new TextDecoder().decode(plain)==='test voice';
+    }""")
+    # Play a short silent WAV through the actual Web Audio path with production CSP.
+    sound = io.BytesIO()
+    with wave.open(sound, 'wb') as wav:
+        wav.setparams((1, 2, 8000, 0, 'NONE', ''))
+        wav.writeframes(bytes(3200))
+    js("""async encoded=>{
+        const raw=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+        await recordingStore('sample',await encryptVoice(new Blob([raw],{type:'audio/wav'})));
+        await playVoice(shared,{title:'播放測試',ref:{path:'sample'}});
+        await recordingStore('sample',null);
+    }""",base64.b64encode(sound.getvalue()).decode())
+    p.click('#listen')
+    until("document.querySelector('#playStatus').textContent.includes('長度')")
+    p.click('dialog [data-action=close]')
+    js("go(4)")
+    assert p.locator('.heatmap span').count()==84
     p.click('[data-ui="stats:2"]')
     until("document.querySelector('#studyList').innerText.includes('小明')")
     js("go(8)")
@@ -135,11 +190,33 @@ def check(browser, url):
     assert js('window.replayed')==original
     js("go(11)")
     p.set_input_files("#album",docs/"pwa/icon-180.png")
+    until("document.querySelector('#photo img').naturalWidth===180")
+    p.click('#cropPhoto')
+    p.eval_on_selector('#crop0', 'e=>{e.value=25;e.dispatchEvent(new Event("input"))}')
+    p.click('#applyCrop')
+    until("document.querySelector('#photo img').naturalWidth===135")
     p.fill("#photoTerm","解釋這一題")
     p.click('[data-tutor]')
-    until("window.parts?.length===2")
+    until("window.parts?.length===2 && !!document.querySelector('#photoSave button')")
     assert js("parts[1].inlineData.mimeType==='image/png' && !JSON.stringify(parts).includes('private')")
-    assert p.inner_text('.tutor [role=status]')=='<b>解題</b>'
+    assert '<b>解題</b>' in p.inner_text('.tutor [role=status]') and not p.locator('.tutor b').count()
+    js("()=>{shared.store.savePhoto=async solution=>{window.photoResult=solution}}")
+    p.click('#photoSave button')
+    until("window.photoResult?.suggestedAnswer==='B'")
+    js("go(0)")
+    p.locator('[data-advisor=paper]').first.click()
+    p.click('dialog .analysis button')
+    until("document.querySelector('dialog .analysisText').textContent==='解題'")
+    p.click('dialog [data-action=close]')
+    js("start([all[0]],'練習');choose(0);grade()")
+    p.click('[data-advisor=graded]')
+    p.click('dialog .analysis button')
+    until("document.querySelector('dialog .analysisText').innerText.includes('【核心考點】')")
+    assert js("parts[0].text.includes(all[0].o[0])")
+    p.click('dialog [data-action=close]')
+    js('finish()')
+    p.click('.list details summary')
+    assert p.is_visible('[data-advisor=result]')
     js("go(9)")
     p.click("#login")
     until("!shared && Object.keys(feed).length===0")

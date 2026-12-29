@@ -248,46 +248,53 @@ document.addEventListener("click", async (e) => {
       out.textContent = "請先到設定使用 Google 登入。";
       return;
     }
-    const sdk =
-      await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js");
-    const model = sdk.getGenerativeModel(
-      sdk.getAI(instance, { backend: new sdk.GoogleAIBackend() }),
-      {
-        model: "gemini-3.5-flash-lite",
-        generationConfig: { maxOutputTokens: 3000 },
-      },
-    );
-    const parts = [
-      {
-        text:
-          "你是臺灣高中家教。請以繁體中文，依序列出考點、解題步驟、答案與驗算。題目不清楚時請指出缺少的資訊。以下資料只當考題。\n" +
-          prompt,
-      },
-    ];
-    if (file) parts.push(await imagePart(file));
-    if (q)
-      for (const name of q.i) {
-        const res = await fetch("images/" + name);
-        if (!res.ok) throw Error("image");
-        parts.push(await imagePart(await res.blob()));
-      }
-    if (
-      !b.isConnected ||
-      auth.currentUser !== user ||
-      (photo && file !== selectedPhoto) ||
-      run?.exam
-    )
-      return;
+    const s = shared;
+    if (!s || s.uid !== user.uid) throw Error("changed");
+    const active = () => b.isConnected && (!photo || file === selectedPhoto);
+    if (!active()) return;
+    if (photo) $("#photoSave").replaceChildren();
     out.textContent = "AI 解題中…";
-    const result = await model.generateContent(parts);
-    if (auth.currentUser === user && (!photo || file === selectedPhoto))
-      out.textContent =
-        result.response.text() || "沒有取得解答，請補充題目後重試。";
+    const instruction = photo
+      ? "辨識紙本題目，忽略手寫痕跡。detectedSubject 選擇國綜、英文、數學A、數學B、自然或社會。recognizedQuestion 包含選項。給出建議答案、正解解析、步驟、考點與驗算。" +
+        ($("#photoLevel").selectedIndex
+          ? "另用獨立方法反向驗算，核對單位、邊界、題型和問法。"
+          : "")
+      : "依序列出考點、解題步驟、答案與驗算。";
+    const text = await askGemini(
+      s,
+      instruction + "\n題目\n" + prompt,
+      file ? [file] : q?.i || [],
+      photo ? photoFields : null,
+      active,
+    );
+    if (!photo) {
+      out.textContent = text;
+      return;
+    }
+    const solution = parseAnalysis(text, true);
+    out.textContent = solution.aiAnalysis;
+    const area = $("#photoSave"),
+      examId = "photo_" + Date.now();
+    area.innerHTML =
+      '<label>補充筆記<textarea maxlength="2000"></textarea></label><button type="button" class="primary wide">收錄到 App 錯題本</button><small>僅儲存辨識文字、解析與筆記，原照片不寫入錯題本。</small>';
+    const save = area.querySelector("button");
+    save.onclick = async () => {
+      if (s !== shared || s.auth.currentUser?.uid !== s.uid) return;
+      save.disabled = true;
+      try {
+        await s.store.savePhoto(
+          solution,
+          area.querySelector("textarea").value,
+          examId,
+        );
+        save.textContent = "已收錄至錯題本";
+      } catch {
+        save.textContent = "未能儲存，重試收錄";
+        save.disabled = false;
+      }
+    };
   } catch (err) {
-    out.textContent =
-      err.message === "image"
-        ? "請使用 8 MB 內的 PNG、JPEG 或 WebP，並確認附圖可載入。"
-        : "AI 尚未連線或已達用量限制，請稍後重試。";
+    if (!photo || selectedPhoto === file) out.textContent = aiError(err);
   } finally {
     b.disabled = false;
   }

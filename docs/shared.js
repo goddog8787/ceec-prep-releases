@@ -163,6 +163,52 @@ function studyStore(f, db, uid) {
       tx.update(row.ref, { [field]: value, updatedAt: stamp() });
     });
   }
+  function analysis(row, { aiAnalysis, conceptTag }) {
+    return f.runTransaction(db, async (tx) => {
+      const current = (await tx.get(row.ref)).data();
+      if (
+        !current ||
+        [
+          "userAnswer",
+          "correctAnswer",
+          "questionText",
+          "aiAnalysis",
+          "conceptTag",
+          "examId",
+          "questionNumber",
+        ].some((k) => current[k] !== row[k]) ||
+        (current.createdAt?.isEqual &&
+          !current.createdAt.isEqual(row.createdAt))
+      )
+        throw Error("conflict");
+      tx.update(row.ref, { aiAnalysis, conceptTag, updatedAt: stamp() });
+    });
+  }
+  function savePhoto(solution, note, examId) {
+    const ref = child("mistakes", examId + "_q1");
+    return f.runTransaction(db, async (tx) => {
+      if ((await tx.get(ref)).exists()) return;
+      tx.set(ref, {
+        examId,
+        examTitle: "拍照收錄・考卷題目",
+        examYear: 116,
+        examCategory: "MOCK",
+        subject: solution.detectedSubject.slice(0, 30),
+        questionNumber: 1,
+        questionText: solution.recognizedQuestion.slice(0, 4000),
+        userAnswer: "拍照發問",
+        correctAnswer: solution.suggestedAnswer.slice(0, 100),
+        officialExplanation: "",
+        conceptTag: solution.conceptTag,
+        resolved: false,
+        reviewCount: 0,
+        aiAnalysis: solution.aiAnalysis,
+        personalNote: note.slice(0, 2000),
+        createdAt: stamp(),
+        updatedAt: stamp(),
+      });
+    });
+  }
   function publish(group, authorName, subject, title, content) {
     const data = {
       subject,
@@ -241,6 +287,8 @@ function studyStore(f, db, uid) {
     key,
     grades,
     preferences,
+    analysis,
+    savePhoto,
     bookmark,
     edit,
     publish,
@@ -496,11 +544,12 @@ function studyPage() {
         (page === 2 || page === 3
           ? '<input type="search" id="studyFilter" aria-label="搜尋同步紀錄" placeholder="搜尋科目、考卷、題目或筆記">' +
             (page === 2
-              ? '<select id="studyResolved" aria-label="複習狀態"><option>全部錯題</option><option>待複習</option><option>已掌握</option></select>'
+              ? '<select id="studyResolved" aria-label="複習狀態"><option>全部錯題</option><option>待複習</option><option>已掌握</option><option>今日到期</option></select><select aria-label="排序" id="studyOrder"><option>記憶曲線</option><option>複習次數</option><option>最新</option></select>'
               : "")
           : "") +
         '<div id="studyList"></div>';
       if ($("#studyFilter")) $("#studyFilter").oninput = () => renderStudy(s);
+      if ($("#studyOrder")) $("#studyOrder").onchange = () => renderStudy(s);
       if ($("#studyResolved"))
         $("#studyResolved").onchange = () => renderStudy(s);
     } else main.insertAdjacentHTML("afterbegin", studySwitcher());
@@ -515,7 +564,9 @@ function studyPage() {
  <input id="studyTitle" aria-label="標題" placeholder="${group ? "群組名稱" : "討論標題"}" maxlength="${group ? 30 : 120}">
  <textarea id="studyContent" aria-label="內容" placeholder="${group ? "讀書計畫" : "分享問題或心得"}" maxlength="${group ? 300 : 3000}"></textarea>
  ${sharedButton(group ? "建立群組" : "公開發文", "publish")}<div id="studyStatus" role="status"></div></section>
- <div><input type="search" id="studySearch" aria-label="搜尋" placeholder="搜尋科目、內容或邀請碼"><div id="studyList"></div></div></div>`;
+ <div><input type="search" id="studySearch" aria-label="搜尋" placeholder="搜尋科目、內容或邀請碼">${forumOptions(group)}<div id="studyList"></div></div></div>`;
+    $("#forumSubject").onchange = $("#forumFilter").onchange = () =>
+      renderStudy(s);
     $("#studySearch").oninput = () => renderStudy(s);
   }
   renderStudy(s);
@@ -547,6 +598,7 @@ function studyStats(s) {
     );
   }
   return (
+    studyMetrics(s) +
     `<section class="card"><h2>${esc(p.displayName)} · ${esc(p.xpPoints)} XP</h2><p>累計 ${esc(p.totalSolved)} 題 · 答對 ${esc(p.totalCorrect)} 題 · 連續 ${esc(p.streakDays)} 天</p>每日目標 ${esc(p.dailyGoal)} 題</section><h2>練習紀錄</h2>` +
     studyCards(
       s.sessions,
@@ -574,11 +626,12 @@ function studyReview(s) {
         (r) =>
           `<b>${esc(r.examTitle)} · 第 ${esc(r.questionNumber)} 題</b><p>${esc(r.note || r.personalNote)}</p>${sharedButton("編輯", "note", r.ref.path)}`,
       ) +
-      "<h2>語音筆記</h2><small>音檔保留在錄製的手機上</small>" +
+      "<h2>語音筆記</h2><small>音檔只保留在原錄製裝置</small>" +
+      sharedButton("新增語音筆記", "voice") +
       studyCards(
         s.voiceNotes,
         (r) =>
-          `<h3>${esc(r.title)}</h3>${esc(r.examTitle)} · ${esc(r.questionLabel)} · ${esc(r.durationSeconds)} 秒<p>${esc(r.memoText)}</p>`,
+          `<h3>${esc(r.title)}</h3>${esc(r.examTitle)} · ${esc(r.questionLabel)} · ${esc(r.durationSeconds)} 秒<p>${esc(r.memoText)}</p>${r.localFileName === "web_" + r.ref.id ? sharedButton("播放", "playVoice", r.ref.id) + sharedButton("刪除", "deleteVoice", r.ref.id) : ""}${sharedButton("編輯文字", "memo", r.ref.id)}`,
       )
     );
   }
@@ -587,7 +640,10 @@ function studyReview(s) {
     status = $("#studyResolved")?.selectedIndex;
   const rows = (wrong ? s.mistakes : s.bookmarks)?.filter(
     (r) =>
-      (!status || r.resolved === (status === 2)) &&
+      (!status ||
+        (status === 3
+          ? !r.resolved && dueIn(r) <= 0
+          : r.resolved === (status === 2))) &&
       [
         r.examTitle,
         r.questionText,
@@ -601,20 +657,33 @@ function studyReview(s) {
         .toLowerCase()
         .includes(term),
   );
-  return studyCards(rows, (r) => {
-    const q = byId[r.examId + "-" + r.questionNumber],
-      id = r.ref.path;
-    return `<small>${esc(r.examTitle)} · 第 ${esc(r.questionNumber)} 題</small><h3>${esc(wrong ? (r.resolved ? "已掌握" : "待複習") : r.folderTag)}</h3>
+  if (wrong && rows) {
+    const order = $("#studyOrder").selectedIndex;
+    if (order === 0)
+      rows.sort(
+        (a, b) =>
+          Number(a.resolved) - Number(b.resolved) || dueIn(a) - dueIn(b),
+      );
+    if (order === 1) rows.sort((a, b) => b.reviewCount - a.reviewCount);
+  }
+  return (
+    (wrong ? reviewSummary(s) : "") +
+    studyCards(rows, (r) => {
+      const q = byId[r.examId + "-" + r.questionNumber],
+        id = r.ref.path;
+      return `<small>${esc(r.examTitle)} · 第 ${esc(r.questionNumber)} 題</small><h3>${esc(wrong ? (r.resolved ? "已掌握" : "待複習") : r.folderTag)}</h3>
  ${q ? questionContent(q, "review") : "<p>" + esc(r.questionText) + "</p>"}
- <details><summary>查看答案與解析</summary>${wrong ? "作答 " + esc(r.userAnswer) + " · " : ""}參考答案 ${esc(r.correctAnswer)}<p>${esc(r.officialExplanation)}</p><p>${esc(r.aiAnalysis || "")}</p></details>
- <p>${esc(r.personalNote || r.note || "")}</p>${q ? sharedButton("重練", "practice", id) : ""}${sharedButton("編輯筆記", "note", id)}${wrong ? sharedButton(r.resolved ? "重新複習" : "已掌握", "resolve", id) : sharedButton("取消收藏", "remove", id)}`;
-  });
+ <details><summary>查看答案與解析</summary>${wrong ? "作答 " + esc(r.userAnswer) + " · " : ""}參考答案 ${esc(r.correctAnswer)}<p>${esc(r.officialExplanation)}</p>${q ? optionParagraphs(q) : ""}</details>
+ ${wrong ? analysisPanel(r) + memoryButtons(r) : ""}
+ <p>${esc(r.personalNote || r.note || "")}</p>${q ? sharedButton("重練", "practice", id) + sharedButton("錄音", "voice", id) : ""}${sharedButton("編輯筆記", "note", id)}${wrong ? sharedButton(r.resolved ? "重新複習" : "已掌握", "resolve", id) : sharedButton("取消收藏", "remove", id)}${wrong ? (q ? sharedButton(studyMark(q) ? "已收藏" : "加入收藏", "reviewMark", id) : "") + sharedButton("刪除錯題", "removeWrong", id) : sharedButton("分類", "folder", id)}`;
+    })
+  );
 }
 function studyCommunity(s) {
   const group = !communityTab,
     term = $("#studySearch").value.trim().toLowerCase();
   return studyCards(
-    s[s.feed]?.filter((r) =>
+    forumFilter(s, s[s.feed])?.filter((r) =>
       [
         r.name,
         r.subject,
@@ -639,7 +708,7 @@ function studyCommunity(s) {
             : "暫停加入";
       if (member && r.creatorId !== s.uid)
         actions += sharedButton("退出群組", "leave", id);
-      return `<small>${esc(r.subject)} · ${esc(group ? r.creatorName : r.authorName)} · ${group ? Object.keys(r.members).length + " / " + esc(r.maxMembers) + " 人" : esc(r.repliesCount) + " 則回覆"}</small><h2>${esc(group ? r.name : r.title)}</h2><p>${esc(group ? r.description : r.content)}</p><p>${esc(r.announcement || "")}</p>${actions}`;
+      return `<small>${esc(r.subject)} · ${esc(group ? r.creatorName : r.authorName)} · ${group ? Object.keys(r.members).length + " / " + esc(r.maxMembers) + " 人" : esc(r.repliesCount) + " 則回覆"}</small><h2>${esc(group ? r.name : r.title)}</h2><p>${esc(group ? r.description : r.content)}</p><p>${esc(r.announcement || "")}</p>${actions}${sharedButton(starredPost(s, r) ? (group ? "取消置頂" : "取消收藏") : group ? "置頂" : "收藏", "savePost", id)}${groupTools(s, r, member)}${group ? "" : advisorButton("AI 討論解析", "post", id)}`;
     },
   );
 }
@@ -651,7 +720,16 @@ function renderStudy(s, key) {
     if (target)
       target.innerHTML = studyCards(
         s.messages,
-        (r) => "<b>" + esc(r.authorName) + "</b><p>" + esc(r.content) + "</p>",
+        (r) =>
+          "<b>" +
+          esc(r.authorName) +
+          "</b><p>" +
+          esc(r.content) +
+          "</p>" +
+          messageTools(s, r) +
+          (!communityTab
+            ? advisorButton("AI 訊息解析", "message", r.ref.id)
+            : ""),
       );
     return;
   }
@@ -680,7 +758,7 @@ function renderStudy(s, key) {
   if (page === 5 && key === "bookmarks") updateStudyStar();
   if (!$("#studyList")) return;
   if (key && page === 8 && key !== s.feed && key !== "profile") return;
-  if (key && page === 2 && key !== "mistakes") return;
+  if (key && page === 2 && key !== "mistakes" && key !== "bookmarks") return;
   if (key && page === 3 && key !== "bookmarks") return;
   if (page === 8) {
     $("#byline").textContent = p
@@ -733,7 +811,7 @@ function openThread(s, r, group) {
   const { f } = s;
   popup(
     esc(group ? r.name : r.title),
-    `<div id="studyMessages">讀取中…</div><label>以 ${esc(s.profile.displayName)} 回覆<textarea id="studyReply" maxlength="${group ? 1000 : 1500}"></textarea></label>${sharedButton("送出", "reply", r.ref.id)}`,
+    `${group ? advisorButton("AI 群組摘要", "group", r.ref.id) + sharedButton("抽題至草稿", "groupQuiz", r.ref.id) : ""}<div id="studyMessages">讀取中…</div><label>以 ${esc(s.profile.displayName)} 回覆<textarea id="studyReply" maxlength="${group ? 1000 : 1500}"></textarea></label>${sharedButton("送出", "reply", r.ref.id)}`,
   );
   s.thread = r.ref.id;
   s.stopThread = live(
@@ -776,8 +854,61 @@ if (typeof document !== "undefined")
     b.disabled = true;
     try {
       switch (action) {
+        case "voice":
+          return voiceDialog(
+            s,
+            r ? byId[r.examId + "-" + r.questionNumber] : null,
+          );
+        case "playVoice":
+        case "deleteVoice":
+        case "memo": {
+          const voice = s.voiceNotes.find((v) => v.ref.id === key);
+          if (action === "playVoice") return await playVoice(s, voice);
+          if (action === "memo") {
+            const note = prompt("文字筆記（最多 2000 字）", voice.memoText);
+            if (note !== null && note.length <= 2000)
+              await t.edit(voice, "memoText", note);
+          } else if (confirm("確定刪除此語音筆記和這個瀏覽器中的錄音？")) {
+            await s.f.deleteDoc(voice.ref);
+            await recordingStore(voice.ref.path, null);
+          }
+          break;
+        }
+        case "drill":
+          return start(
+            s.mistakes
+              .filter((x) => !x.resolved && dueIn(x) <= 0)
+              .sort((a, b) => dueIn(a) - dueIn(b))
+              .map((x) => byId[x.examId + "-" + x.questionNumber])
+              .filter(Boolean)
+              .slice(0, 15),
+            "今日到期",
+          );
+        case "dueOnly":
+          $("#studyResolved").selectedIndex = 3;
+          return renderStudy(s);
+        case "remember":
+        case "forgot":
+          return await advanceReview(s, r, action === "remember");
+        case "reviewMark":
+          return await changeStudyMark(
+            byId[r.examId + "-" + r.questionNumber],
+            b,
+          );
+        case "removeWrong":
+          if (confirm("刪除這筆同步錯題、解析與筆記？無法復原。"))
+            await s.f.deleteDoc(r.ref);
+          break;
+        case "folder": {
+          const folder = prompt("收藏分類（最多 40 字）", r.folderTag)?.trim();
+          if (folder && folder.length <= 40)
+            await t.edit(r, "folderTag", folder);
+          break;
+        }
         case "resolve":
           await t.edit(r, "resolved", !r.resolved);
+          rememberStage(r, r.resolved ? 0 : 5, r.reviewCount, !r.resolved);
+          if (shared === s) renderStudy(s, "mistakes");
           if (
             !r.resolved &&
             s.mistakes.filter((x) => x.resolved || x.ref.path === key).length >=
@@ -887,6 +1018,8 @@ if (typeof document !== "undefined")
           )
             await t.membership(entry.ref, p.displayName, action === "join");
           break;
+        default:
+          await communityAction(s, action, entry, key);
       }
     } catch {
       if (shared === s) alert("未能儲存，請確認連線與最新資料後再試。");

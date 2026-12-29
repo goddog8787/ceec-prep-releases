@@ -201,7 +201,7 @@ function paperList(limit = 10) {
       .map((p) => {
         const i = papers.indexOf(p),
           done = p.qs.filter((q) => seen.has(q.id)).length;
-        return `<article class="card sheetCard"><div class="row"><span class="pill mist">${esc(p.session === "正式試題" ? "學測歷屆" : p.session)}</span><span class="pill sand">${esc(p.year)}年・${esc(p.sub)}</span><small>${done ? "已答 " + done + "/" : ""}${p.qs.length} 題</small></div><h2>${esc(p.name)}</h2><div class="pair">${btn(icon("play") + "開始練習", "paper:" + i, "primary")}${btn(icon("timer") + "模擬考", "mock:" + i, "sand")}</div></article>`;
+        return `<article class="card sheetCard"><div class="row"><span class="pill mist">${esc(p.session === "正式試題" ? "學測歷屆" : p.session)}</span><span class="pill sand">${esc(p.year)}年・${esc(p.sub)}</span><small>${done ? "已答 " + done + "/" : ""}${p.qs.length} 題</small></div><h2>${esc(p.name)}</h2><div class="pair">${btn(icon("play") + "開始練習", "paper:" + i, "primary")}${btn(icon("timer") + "模擬考", "mock:" + i, "sand")}</div>${advisorButton("AI 考點整理", "paper", i, "outline wide")}</article>`;
       })
       .join("") ||
     `<p>${missing ? "目前題庫未收錄「" + esc(missing) + "」試卷。" : "找不到符合的試卷。"}</p>${ui("清除篩選", "reset", "outline")}`;
@@ -315,6 +315,7 @@ function reviewCard(id) {
   return `<article class="card recap"><div class="line"><span class="pill mist">${esc(q.paper.sub)}　第 ${q.n} 題</span>${page === 2 ? "<small>" + (due(id) <= 0 ? "今日到期" : due(id) + " 天後複習") + "</small>" : ""}${ui(icon("bookmark"), "star:" + all.indexOf(q), "", state.stars.includes(id)).replace('type="button"', 'type="button" aria-label="切換收藏"')}</div>
  <small>${esc(q.paper.name)}</small>${questionContent(q, "review")}
  <details><summary>核對答案</summary><p>作答　${esc(record?.answer || "未填寫")}</p><p>參考答案　${esc(referenceAnswer(q))}</p></details>
+ ${page === 2 ? advisorButton("AI 錯題分析", "local", id) : ""}
  ${btn("練習這一題", "single:" + all.indexOf(q), "outline wide")}</article>`;
 }
 const scales = [
@@ -325,24 +326,44 @@ const scales = [
   [128, 7.90533],
   [144, 7.80133],
 ];
-function grades() {
+function grades(sessions = null) {
+  const bands = [
+    [13, 12, 10, 9, 7],
+    [13, 11, 8, 5, 3],
+    [12, 10, 8, 5, 4],
+    [11, 9, 5, 3, 2],
+    [13, 12, 9, 7, 5],
+    [13, 12, 10, 8, 7],
+  ];
   return names
     .map((name, i) => {
-      const ls = state.log.filter((l) => byId[l.id].paper.sub === name),
-        correct = ls.filter((l) => l.ok).length;
+      const items = sessions
+        ? sessions.filter(
+            (r) => r.subject === name || (i === 0 && r.subject === "國文"),
+          )
+        : state.log.filter((l) => byId[l.id].paper.sub === name);
+      const total = sessions
+        ? items.reduce((n, r) => n + r.totalQuestions, 0)
+        : items.length;
+      const correct = sessions
+        ? items.reduce((n, r) => n + r.correctCount, 0)
+        : items.filter((l) => l.ok).length;
       const [max, unit] = scales[i],
-        score = ls.length
-          ? Math.round((100 * max * correct) / ls.length) / 100
-          : 0;
+        score = total ? Math.round((100 * max * correct) / total) / 100 : 0;
       let level = 0;
       while (level < 15 && score > Math.round(level * unit * 100) / 100)
         level++;
-      return `<div class="estimate"><div class="line"><strong>${name}</strong><small>目標 ${state.targets[i]} 級</small><b>${ls.length ? "約 " + level + " 級分" : "尚未練習"}</b></div>
- <small>作答 ${ls.length} 題・答對 ${correct} 題${ls.length ? "・正確率 " + Math.round((correct * 100) / ls.length) + "%" : ""}${ls.length < 10 ? "・樣本少" : ""}</small>
+      const band =
+        ["頂標", "前標", "均標", "後標", "底標"][
+          bands[i].findIndex((n) => level >= n)
+        ] || "底標以下";
+      return `<div class="estimate"><div class="line"><strong>${name}</strong><small>目標 ${state.targets[i]} 級</small><b>${total ? "約 " + level + " 級分" : "尚未練習"}</b></div>
+ <small>作答 ${esc(total)} 題・答對 ${esc(correct)} 題${total ? "・正確率 " + Math.round((correct * 100) / total) + "% · " + band + " · " + (level >= state.targets[i] ? "已達標" : "差 " + (state.targets[i] - level) + " 級") : ""}${total < 10 ? "・樣本少" : ""}</small>
  <div class="bar"><div style="width:${(100 * level) / 15}%"></div></div></div>`;
     })
     .join("");
 }
+
 let statTab = 0;
 function progressPage() {
   const { today, streak, pct } = summary();
@@ -415,7 +436,7 @@ function settingsPage() {
  <section class="card"><h2>${icon("bell")} 每日目標與提醒</h2><label>本機刷題目標：<output id="goalNum">${state.goal}</output> 題<input type="range" id="goalRange" min="1" max="${Math.max(100, state.goal)}" value="${state.goal}"></label>
  <hr><div class="line"><div>各科目標級分（115 學測級距）<br><small>${state.targets.map((t, i) => ["國", "英", "數A", "數B", "自", "社"][i] + t).join("・")}</small></div>${ui("設定", "targets", "outline")}</div><hr>
  <div class="line"><div>考試倒數<br><small>${state.targetDate}</small></div>${ui("修改日期", "date", "outline")}</div><hr>
- <p>每日學習提醒</p>${chips("reminder", ["07:30", "19:30", "21:00", "22:30"], reminderIndex)}${ui("加入行事曆（每天）", "calendar", "sand wide")}</section>
+ <p>每日學習提醒</p>${chips("reminder", ["07:30", "19:30", "21:00", "22:30"], reminderIndex)}<div class="pair">${ui(reminderPreference() ? "關閉 " + esc(reminderPreference()) + " 提醒" : "開啟網頁提醒", "webReminder", "outline")}${ui("測試通知", "testReminder", "outline")}</div><small>網頁開啟時才可提醒，背景分頁可能延遲。關閉後請使用行事曆。</small>${ui("加入行事曆（每天）", "calendar", "sand wide")}</section>
  <section class="card"><h2>${icon("shield")} 隱私與系統權限</h2>
  <label class="line">專注極簡模式<input id="minimal" type="checkbox" role="switch" ${state.minimal ? "checked" : ""}></label><small>隱藏首頁連續天數。練習資料保存在這個瀏覽器。</small>
  <hr>${btn("進度備份、安裝與動態效果", "config", "outline wide")}</section></div>`;
@@ -432,7 +453,10 @@ function settingsPage() {
 }
 let formulaSub = 0,
   formulaTerm = "",
-  reminderIndex = 0,
+  reminderIndex = Math.max(
+    0,
+    ["07:30", "19:30", "21:00", "22:30"].indexOf(reminderPreference()),
+  ),
   communityTab = 0;
 const subjectsRef = ["全部", "數學", "物理", "化學", "地科", "生物", "已收藏"];
 function notation(value) {
@@ -553,11 +577,13 @@ function cameraPage() {
     '尚未選取考卷照片</div><div class="pair">' +
     ui(icon("camera") + "拍照", "camera", "sand") +
     ui(icon("image") + "相簿選取", "album", "outline") +
-    '</div><input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden type="file" id="album" accept="image/*"></section><section class="card"><h2>考科提示</h2>' +
+    '</div><input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden type="file" id="album" accept="image/*"><button type="button" hidden class="outline wide" id="cropPhoto">框選題目與增強清晰度</button></section><section class="card"><h2>考科提示</h2>' +
     select("photoSub", ["全部科目", ...names]) +
     '<label>題目關鍵字<input type="search" id="photoTerm" placeholder="輸入題幹或選項"></label>' +
     ui("比對題庫", "compare", "primary wide") +
+    '<label>解題模式<select id="photoLevel"><option>精準解題</option><option>深度驗算（難題）</option></select></label>' +
     tutorButton() +
+    '<div id="photoSave"></div>' +
     '<div id="photoHits"></div></section></div>';
   $("#photoSub").setAttribute("aria-label", "考科提示");
   for (const id of ["camera", "album"])
@@ -566,10 +592,14 @@ function cameraPage() {
       if (!file) return;
       clearPicture();
       selectedPhoto = file;
+      $("#photoSave").replaceChildren();
       const status = $(".tutor [role=status]");
       if (status) status.textContent = "";
       const img = new Image();
       img.alt = "考卷照片";
+      $("#cropPhoto").hidden = false;
+      $("#cropPhoto").onclick = editPicture;
+      e.target.value = "";
       img.onerror = () => {
         if (img.isConnected)
           $("#photo").textContent = "無法讀取照片，請重新選取。";
@@ -714,7 +744,20 @@ document.addEventListener("click", async (event) => {
       break;
     case "reminder":
       reminderIndex = i;
+      if (reminderPreference()) {
+        try {
+          localStorage.setItem(
+            "daily-reminder",
+            ["07:30", "19:30", "21:00", "22:30"][i],
+          );
+          scheduleReminder();
+          return settingsPage();
+        } catch {}
+      }
       break;
+    case "testReminder":
+    case "webReminder":
+      return webReminder(action === "testReminder");
     case "calendar":
       return calendar();
     case "targets":
