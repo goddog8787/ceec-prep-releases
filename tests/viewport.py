@@ -133,7 +133,8 @@ def keyboard(browser,url):
             })
             visualViewport.dispatchEvent(new Event('resize'))
         }""",[height,offset])
-        p.wait_for_timeout(140)
+        # Wait for the actual viewport layout and paint, even on a busy test host.
+        js("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))")
 
     def visible(selector):
         assert js("""s=>{

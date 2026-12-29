@@ -1565,3 +1565,34 @@ body.dark :is(.heatmap, .heatLegend) .heat1 {
   border-radius: var(--control-radius);
   padding: 10px;
 }
+
+/* Keep update controls out of exams, forms and reading views. */
+body:not([data-screen="0"]) #updateNotice {
+  display: none;
+}
+body[data-screen="0"] #updateNotice:not([hidden]) {
+  display: grid;
+  gap: var(--space);
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  border-color: var(--line);
+  color: var(--navy);
+}
+#updateText {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  body[data-screen="0"] #updateNotice:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #updateText {
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within,
+  .chips,
+  .equations {
+    scroll-behavior: auto;
+  }
+}

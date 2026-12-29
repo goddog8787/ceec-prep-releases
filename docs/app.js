@@ -116,7 +116,7 @@ function offlineStatus() {
 $("#config").onclick = () => {
   popup(
     "學習設定",
-    `<form id="preferences" data-preview="${state.motion}"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">進度、筆記與收藏只保存在目前瀏覽器。清除網站資料會移除紀錄。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
+    `<form id="preferences" data-preview="${state.motion}"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">清除網站資料會移除本機進度、筆記與收藏。登入後的 App 同步狀態請到設定確認。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
       (window.webApp?.instructions() || ""),
   );
   window.webApp?.bind();
@@ -156,15 +156,17 @@ function go(n, moveFocus = true) {
     save();
   }
   if (n === 0) dashboard();
-  if (n === 8) community();
+  if (n === 8 && !shared) community();
   if (n === 9) settingsPage();
   if (n === 10) formulaPage();
   if (n === 11) cameraPage();
   if (n === 12) practiceCenter();
-  if (n === 13) showNotes();
+  if (n === 13 && (!shared || shared.local)) showNotes();
   if (n === 1) library();
-  if (n === 2 || n === 3) collection(n === 2 ? reviewPool() : state.stars);
-  if (n === 4) progressPage();
+  if (!shared || shared.local) {
+    if (n === 2 || n === 3) collection(n === 2 ? reviewPool() : state.stars);
+    if (n === 4) progressPage();
+  }
   if (n === 5) quiz();
   else if (run?.end) {
     interval = setInterval(tick, 500);
@@ -388,9 +390,12 @@ function collection(ids) {
     (ids.length
       ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input aria-label="搜尋題目或筆記" id="reviewSearch" type="search" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
       : `<div class="card empty">${icon(navicons[page])}<p>${page === 2 ? "答錯的題目會自動加入，答對後依記憶曲線安排複習。" : "作答時點選書籤，就能把題目收藏在這裡。"}</p>${btn("前往試題庫", "go:1", "primary")}</div>`);
-  if (!ids.length) return;
+  if (!ids.length) {
+    reviewIds = [];
+    return;
+  }
   $("#reviewSubject").setAttribute("aria-label", "複習科目");
-  function update() {
+  function update(limit = 20) {
     $("#worksheet")?.remove();
     const s = $("#reviewSubject"),
       term = $("#reviewSearch").value.trim().toLowerCase();
@@ -405,8 +410,40 @@ function collection(ids) {
     $("#reviewList").innerHTML = reviewIds.length
       ? btn("開始重練 · " + reviewIds.length + " 題", "review", "primary") +
         (page === 2 ? outputControls("列印練習單") : "") +
-        reviewIds.map((id) => reviewCard(id)).join("")
+        '<small id="reviewCount" role="status"></small>'
       : `<section class="card empty"><p role="status">沒有符合的題目</p>${btn("清除篩選", "clearReview", "outline")}</section>`;
+    if (reviewIds.length) {
+      const list = $("#reviewList");
+      const records = new Map();
+      for (const record of state.log) records.set(record.id, record);
+      let shown = 0;
+      function appendBatch(size = 20) {
+        const batch = reviewIds.slice(shown, shown + size);
+        const first = list.children.length;
+        list.insertAdjacentHTML(
+          "beforeend",
+          batch.map((id) => reviewCard(id, records.get(id))).join(""),
+        );
+        if (shown) {
+          const article = list.children[first];
+          article.querySelector("button").focus();
+        }
+        shown += batch.length;
+        $("#reviewCount").textContent =
+          `已顯示 ${shown} / ${reviewIds.length} 題`;
+        if (shown < reviewIds.length) {
+          const more = document.createElement("button");
+          more.className = "outline wide";
+          more.textContent = "顯示更多題目";
+          more.onclick = () => {
+            more.remove();
+            appendBatch();
+          };
+          list.append(more);
+        }
+      }
+      appendBatch(limit);
+    }
     const reset = $('[data-action="clearReview"]');
     if (reset)
       reset.onclick = () => {
@@ -418,7 +455,25 @@ function collection(ids) {
         $("#reviewSearch").focus();
       };
   }
-  $(".filters").oninput = update;
+  $(".filters").oninput = () => update();
+  if (page === 3)
+    $("#reviewList").addEventListener("click", (event) => {
+      const star = event.target.closest('[data-ui^="star:"]');
+      if (!star || expireIfDue()) return;
+      event.stopPropagation();
+      const buttons = [...main.querySelectorAll('[data-ui^="star:"]')];
+      const position = buttons.indexOf(star);
+      toggle(state.stars, all[Number(star.dataset.ui.split(":")[1])].id);
+      if (!state.stars.length) return go(3);
+      $('[data-ui="review:1"]').textContent = "收藏 " + state.stars.length;
+      update(buttons.length);
+      const remaining = main.querySelectorAll('[data-ui^="star:"]');
+      (
+        remaining[position] ||
+        remaining[position - 1] ||
+        $("#reviewSearch")
+      ).focus();
+    });
   document.querySelectorAll("[data-review]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -578,7 +633,7 @@ function questionContent(q, mode = "quiz") {
       if (mode === "print")
         return `<img src="images/${esc(file)}" alt="${label}（無法載入，請連線後再印）">`;
       return `<button type="button" class="figure" aria-label="${label}，查看原圖" data-action="figure">
-      <img ${mode === "review" ? 'loading="lazy"' : 'fetchpriority="high"'} src="images/${esc(file)}" alt="${label}">
+      <img decoding="async" ${mode === "review" ? 'loading="lazy" fetchpriority="low"' : 'fetchpriority="high"'} src="images/${esc(file)}" alt="${label}">
     </button>`;
     })
     .join("");
@@ -607,6 +662,7 @@ function openFigure(button) {
   const original = img.cloneNode();
 
   original.removeAttribute("loading");
+  original.fetchPriority = "high";
   modal.classList.add("viewer");
   modal.addEventListener("close", () => modal.classList.remove("viewer"), {
     once: true,
@@ -632,6 +688,7 @@ function warmNextQuestion() {
     const image = new Image();
     image.fetchPriority = "low";
     image.src = "images/" + file;
+    image.decode?.().catch(() => {});
     return image;
   });
 }
@@ -1234,6 +1291,40 @@ modal.addEventListener("change", async ({ target }) => {
   }
 });
 
+// Update checks must never write progress or overwrite another tab's snapshot.
+function updateBlocker() {
+  if (page !== 0 || modal.open || $("#recoveryRetry"))
+    return "請先返回首頁再更新。";
+  if (run?.end) return "計時仍在進行，請交卷後再更新。";
+  if (!$("#storage").hidden) return "儲存異常，請先備份並確認進度。";
+  if (run) {
+    try {
+      const stored = JSON.parse(localStorage.getItem("xuece-v1"));
+      if (
+        !stored?.run ||
+        JSON.stringify({ reveal: false, ...stored.run }) !==
+          JSON.stringify({ reveal: false, ...run })
+      )
+        return "作答尚未安全儲存，請先完成練習或備份。";
+    } catch {
+      return "無法確認作答進度，請先備份。";
+    }
+  }
+  if (
+    shared?.queue.length ||
+    shared?.publishing ||
+    shared?.replying ||
+    (syncSession && (syncSession.busy || learningData() !== syncSession.saved))
+  )
+    return "資料尚未同步完成，請稍後再試。";
+  if (
+    [...guestDrafts, ...(shared?.drafts || [])].some(
+      (fields) => fields && (fields[0] || fields[2]),
+    )
+  )
+    return "社群仍有草稿，請先複製並清空，或完成發文後再更新。";
+  return "";
+}
 // Offline support is optional. Local files and restricted browsers still work.
 if (location.protocol !== "file:" && "serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -1314,13 +1405,29 @@ window.recovery.ready({
     }
   }
   function schedule() {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(update);
+    // Keep the first scheduled frame during a burst of keyboard resize events.
+    if (frame != null) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      update();
+    });
   }
   document.addEventListener("focusin", schedule);
   document.addEventListener("focusout", schedule);
   window.addEventListener("resize", schedule);
   viewport?.addEventListener("resize", schedule);
+  // Late-loading figures above a draft can move it below the visible keyboard area.
+  main.addEventListener(
+    "load",
+    (event) => {
+      if (
+        event.target.matches(".quiz .figure img") &&
+        root.classList.contains("keyboard-open")
+      )
+        schedule();
+    },
+    true,
+  );
 })();
 
 // Feedback is decorative. Never defer navigation, selection or grading.

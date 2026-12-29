@@ -66,6 +66,20 @@ def measure(browser, url):
         p.close()
     print("cold home / library-home roundtrip (1k records) / 5 repeated searches / next + decode")
     print([round(median(column), 2) for column in zip(*samples)])
+    p = browser.new_page(viewport=dict(width=320,height=640),
+                         service_workers="block",reduced_motion="reduce")
+    p.goto(url)
+    p.evaluate("""state.wrong=all.slice(0,1000).map(q=>q.id);
+      state.log=state.wrong.map(id=>({day:date(),id,ok:false}))""")
+    times = [p.evaluate("""()=>{
+        const t=performance.now()
+        go(2)
+        void main.offsetHeight
+        return performance.now()-t
+    }""") for _ in range(5)]
+    print("1k wrong answers / rendered elements", round(median(times),2),
+          p.evaluate("main.querySelectorAll('*').length"))
+    p.close()
 
 
 if __name__ == "__main__":
