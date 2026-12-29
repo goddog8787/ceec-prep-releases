@@ -166,7 +166,10 @@ function go(n, moveFocus = true) {
   if (n === 2 || n === 3) collection(n === 2 ? reviewPool() : state.stars);
   if (n === 4) progressPage();
   if (n === 5) quiz();
-  else if (run?.end) interval = setInterval(tick, 500);
+  else if (run?.end) {
+    interval = setInterval(tick, 500);
+    tick();
+  }
   studyPage();
   if (moveFocus) focusContent();
 }
@@ -622,6 +625,20 @@ function warmNextQuestion() {
     return image;
   });
 }
+function explanation(q) {
+  if (!q.e || referenceAnswer(q) === q.a) return "";
+  return `<div class="explanation"><button type="button" class="outline wide" aria-expanded="${!q.auto}" data-action="explain">解析與評分說明</button><div ${q.auto ? "hidden" : ""}>${esc(q.e)}</div></div>`;
+}
+function answeredCount() {
+  return run.responses.filter(responseText).length;
+}
+function updateExamProgress() {
+  const status = $("#examProgress");
+  if (!status) return;
+  const count = answeredCount();
+  status.textContent = `已答 ${count} / ${run.ids.length} 題`;
+  $(".quiz .bar div").style.width = (100 * count) / run.ids.length + "%";
+}
 function quiz() {
   stopTimer();
   if (run.pos >= run.ids.length) return finish();
@@ -632,18 +649,20 @@ function quiz() {
     manual = !q.auto;
   const previous = $(".quiz .bar div")?.style.width;
   const progress = (100 * (run.pos + 1)) / run.ids.length;
-  const direction = parseFloat(previous) > progress ? "back" : "forward";
-  main.innerHTML = `<div class="quiz" data-direction="${direction}" data-step="${done || run.reveal ? "feedback" : "question"}"><div class="line">${btn(icon("arrow-left") + "暫離", "go:0")}<b id="time" ${run.end ? 'role="timer" aria-label="剩餘時間"' : ""}></b>${btn(icon("bookmark") + (star ? "已收藏" : "收藏"), "starred", star ? "on" : "")}</div>
- <div class="bar"><div style="--from:${previous || "0%"};width:${progress}%"></div></div>
+  const direction =
+    Number($(".quiz")?.dataset.pos) > run.pos ? "back" : "forward";
+  main.innerHTML = `<div class="quiz" data-pos="${run.pos}" data-direction="${direction}" data-step="${done || run.reveal ? "feedback" : "question"}"><div class="line">${btn(icon("arrow-left") + "暫離", "go:0")}${btn(icon("bookmark") + (star ? "已收藏" : "收藏"), "starred", star ? "on" : "")}</div>
+ ${run.end || run.exam ? `<div class="examInfo">${run.exam ? '<span id="examProgress"></span>' : ""}${run.end ? "<span>暫離仍計時，到時自動交卷</span>" : ""}</div>` : ""}
+ <div class="bar"><div style="--from:${previous || "0%"};width:${run.exam ? 0 : progress}%"></div></div>
  <h1 class="line question-title"><small>${esc(q.paper.name)} · 第 ${q.n} 題</small><small>${run.pos + 1} / ${run.ids.length}</small></h1>
  <section class="card"><h2 id="question-type">${{ MULTI: "多選題（須全對）", FILL: "選填題", MIXED: "混合題", SINGLE: "單選題" }[q.t]}</h2>
  ${questionContent(q)}
- <div class="list" role="group" aria-labelledby="question-type">${q.o.map((o, i) => btn(esc(optionText(o)), "choose:" + i, "outline option")).join("")}</div>
+ <div class="list" role="group" aria-labelledby="question-type">${q.o.map((o, i) => btn(`<span>${esc(optionText(o))}</span><small></small>`, "choose:" + i, "outline option")).join("")}</div>
  ${manual ? '<textarea aria-label="作答內容或計算過程" rows="4" ' + (done || run.reveal ? "readonly" : "") + ' placeholder="輸入作答內容或計算過程" data-draft>' + textareaText(run.draft) + "</textarea>" : ""}
- ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12L10 18L21 5"/></svg>答對了！' : "已加入錯題本") + "\n" : ""}參考答案：${esc(referenceAnswer(q))}</div><label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>${shared ? sharedButton("同步至 App 收藏", "saveNote", all.indexOf(q)) : ""}${!run.exam ? (done && !done.ok ? advisorButton("AI 錯題分析", "graded", q.id) : tutorButton(all.indexOf(q))) : ""}` : ""}</section>
+ ${done || run.reveal ? `<div class="feedback ${done ? (done.ok ? "good" : "bad") : "on"}">${done ? (done.ok ? '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12L10 18L21 5"/></svg>答對了！' : "答錯了，已加入錯題本") + "\n" : ""}參考答案：${esc(q.a)}</div>${explanation(q)}<label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>${shared ? sharedButton("同步至 App 收藏", "saveNote", all.indexOf(q)) : ""}${!run.exam ? (done && !done.ok ? advisorButton("AI 錯題分析", "graded", q.id) : tutorButton(all.indexOf(q))) : ""}` : ""}</section>
  ${run.exam ? examControls() : `<div class="line actions">${btn("結束練習", "stopQuiz")}${done ? btn((run.pos + 1 === run.ids.length ? "查看成果" : "下一題") + icon("arrow-right"), "next", "primary") : manual ? (run.reveal ? btn("需複習", "wrong", "outline") + btn("答對", "right", "primary") : btn("核對答案", "revealAnswer", "primary")) : btn("確認答案", "grade", "primary submit")}</div>`}</div>`;
   $(".quiz .line button:last-child").setAttribute("aria-pressed", String(star));
-  if (q.auto && !run.exam)
+  if (q.auto)
     $(".quiz").insertAdjacentHTML(
       "beforeend",
       '<p class="muted shortcuts"></p>',
@@ -658,11 +677,14 @@ function quiz() {
 }
 function updateHint() {
   const hint = $(".shortcuts");
-  if (hint)
-    hint.textContent =
-      state.shortcuts === false
-        ? "Enter 確認或下一題"
-        : "數字鍵選答案 · Enter 確認或下一題 · B 收藏";
+  if (!hint) return;
+  const enter = run.exam
+    ? run.pos + 1 === run.ids.length
+      ? "Enter 開啟答題卡"
+      : "Enter 下一題"
+    : "Enter 確認或下一題";
+  hint.textContent =
+    state.shortcuts === false ? enter : `數字鍵選答案 · ${enter} · B 收藏`;
 }
 function optionText(o) {
   return o.trim().length === 3 ? o + "（見附圖）" : o;
@@ -684,10 +706,20 @@ function mark() {
             : "on"
           : "");
     el.setAttribute("aria-pressed", on);
-    if (done || run.reveal) {
-      el.textContent = (on ? "已選 ‧ " : "") + optionText(q.o[i]);
-    }
+    el.querySelector("small").textContent =
+      done && q.auto
+        ? q.a.includes(key)
+          ? on
+            ? "選對"
+            : "漏選"
+          : on
+            ? "誤選"
+            : ""
+        : on
+          ? "已選"
+          : "";
   });
+  if (run.exam) updateExamProgress();
   if ($(".submit")) $(".submit").disabled = !run.choice.length;
 }
 function expireIfDue() {
@@ -696,12 +728,15 @@ function expireIfDue() {
   return true;
 }
 function tick() {
-  if (!run?.end || expireIfDue() || page !== 5) return;
-  const left = Math.ceil((run.end - Date.now()) / 1000);
+  if (!run?.end || expireIfDue()) return;
+  const left = Math.max(0, Math.ceil((run.end - Date.now()) / 1000));
   const text = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
-  if (!$("#time")) return;
-  $("#time").textContent = text;
-  if (modal.open && $("#sheetTime")) $("#sheetTime").textContent = text;
+  for (const timer of document.querySelectorAll(
+    "#time, #sheetTime, #resumeTime",
+  )) {
+    if (timer.textContent !== text) timer.textContent = text;
+    timer.classList.toggle("urgent", left <= 60);
+  }
 }
 window.addEventListener("pageshow", tick);
 document.addEventListener("visibilitychange", () => {
@@ -733,18 +768,24 @@ function responseText(response) {
 }
 function sheet() {
   if (expireIfDue() || !run?.exam) return;
-  const count = run.responses.filter(responseText).length;
+  const count = answeredCount();
   popup(
     "答題卡",
-    `<p>剩餘 <span role="timer" id="sheetTime">${$("#time").textContent}</span></p><p>已答 ${count} 題 · 未答 ${run.ids.length - count} 題</p>
+    `${run.end ? '<p>剩餘 <span role="timer" id="sheetTime"></span></p>' : ""}<p>已答 ${count} 題 · 未答 ${run.ids.length - count} 題</p>
  <div class="answer-grid">${run.responses.map((r, i) => `<button type="button" data-action="jump:${i}" class="outline ${responseText(r) ? "on" : ""}" ${i === run.pos ? 'aria-current="step"' : ""} aria-label="第 ${i + 1} 題，${responseText(r) ? "已答" : "未答"}">${i + 1}${responseText(r) ? "✓" : ""}</button>`).join("")}</div>
  ${btn("交卷", "handIn", "primary wide")}`,
   );
+  tick();
 }
 function handIn() {
   if (expireIfDue() || !run?.exam) return;
-  const skipped = run.responses.filter((r) => !responseText(r)).length;
-  const submit = confirm(`還有 ${skipped} 題未答。交卷後不能修改，確定交卷？`);
+  const count = answeredCount();
+  const manual = run.responses.filter(
+    (r, i) => responseText(r) && !byId[run.ids[i]].auto,
+  ).length;
+  const submit = confirm(
+    `已答 ${count} 題，未答 ${run.ids.length - count} 題。${manual ? "其中 " + manual + " 題須於交卷後自行核對。" : ""}\n交卷後不能修改，確定交卷？`,
+  );
   if (!expireIfDue() && submit) finish();
 }
 function starred() {
@@ -818,7 +859,7 @@ function next() {
 function stopQuiz() {
   if (expireIfDue() || !run) return;
   const submit = confirm(
-    "確定結束本次練習？已選答案會一併批改，未答不列入統計。",
+    `已批改 ${run.answers.length} / ${run.ids.length} 題。${!run.answers[run.pos] && responseText(run) ? (current().auto ? "本題會一併批改。" : "本題可在成果頁自行核對。") : ""}未答不列入統計。確定結束練習？`,
   );
   if (!expireIfDue() && submit) finish();
 }
@@ -863,9 +904,23 @@ function results() {
   const skipped = items.filter((l) => l.ok === null && !l.answer);
   const pending = items.length - correct - wrong.length - skipped.length;
   main.innerHTML = `<div class="card empty outcome">${scoreDial(correct, correct + wrong.length)}<h1>${timeout ? "時間到" : "練習成果"}</h1><p>${esc(name)} · 已答 ${items.length - skipped.length} / ${items.length} 題</p><b>答對 ${correct} 題</b><p>答錯 ${wrong.length} 題 · 未答 ${skipped.length} 題 · 待核對 ${pending} 題</p>
- ${btn("回首頁", "go:0", "outline")} ${wrong.length ? btn("重練本次錯題", "retry", "primary") : btn("學習統計", "go:4", "primary")}
- ${skipped.length ? btn("練習未答題", "retrySkipped", "outline") : ""}</div>
- <h2 class="section">逐題回顧</h2>${outputControls("列印回顧")}<div class="list">${items.map(answerCard).join("")}</div>`;
+ <p>正確率依已批改的 ${correct + wrong.length} 題計算</p><div class="resultActions">${btn("回首頁", "go:0", "outline")} ${wrong.length ? btn("重練本次錯題", "retry", "primary") : btn("學習統計", "go:4", "primary")}
+ ${skipped.length ? btn("練習未答題", "retrySkipped", "outline") : ""}</div></div>
+ <h2 class="section">逐題回顧</h2>${outputControls("列印回顧")}<div class="reviewFilters" role="group" aria-label="篩選逐題回顧">${[
+   "全部",
+   "答錯",
+   "待核對",
+   "未答",
+ ]
+   .map((label, i) => {
+     const count = [items.length, wrong.length, pending, skipped.length][i];
+     return count
+       ? `<button type="button" class="outline ${i ? "" : "on"}" aria-pressed="${!i}" data-action="filterResult:${i}">${label} ${count}</button>`
+       : "";
+   })
+   .join(
+     "",
+   )}</div><div class="list resultList">${items.map(answerCard).join("")}</div>`;
   page = 6;
   clearPicture();
   renderChrome(6);
@@ -874,6 +929,14 @@ function results() {
   document.body.classList.remove("practicing");
   window.scrollTo(0, 0);
   focusContent();
+}
+function filterResult(index, button) {
+  for (const tab of main.querySelectorAll(".reviewFilters button")) {
+    tab.classList.toggle("on", tab === button);
+    tab.setAttribute("aria-pressed", tab === button);
+  }
+  for (const card of main.querySelectorAll(".resultList > details"))
+    card.hidden = index !== 0 && Number(card.dataset.status) !== index;
 }
 function retryItems(skipped) {
   const items = state.lastResult.items.filter((l) =>
@@ -893,7 +956,7 @@ function assess(i, ok) {
   shareGrades([item]);
   save();
   results();
-  const details = main.querySelectorAll("details")[i];
+  const details = main.querySelectorAll(".resultList > details")[i];
   details.open = true;
   details.querySelector("summary").focus();
 }
@@ -973,10 +1036,10 @@ function weekly() {
 }
 function answerCard(l, i) {
   const q = byId[l.id];
-  return `<details class="card"><summary><span class="${l.ok === null ? "on" : l.ok ? "good" : "bad"}">${l.ok === null ? (l.answer ? "待核對" : "未答") : l.ok ? "答對" : "複習"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}…</summary>
+  return `<details class="card" data-status="${l.ok === null ? (l.answer ? 2 : 3) : l.ok ? 0 : 1}"><summary><span class="${l.ok === null ? "on" : l.ok ? "good" : "bad"}">${l.ok === null ? (l.answer ? "待核對" : "未答") : l.ok ? "答對" : "答錯"}</span> ${esc(q.paper.sub)} · 第 ${q.n} 題　${esc(q.s.slice(0, 32))}${q.s.length > 32 ? "…" : ""}</summary>
  ${questionContent(q, "review")}
  ${optionParagraphs(q)}
- <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(referenceAnswer(q))}</div>
+ <div class="feedback on">我的答案：${esc(l.answer || "未填寫")}\n參考答案：${esc(q.a)}</div>${explanation(q)}
  ${l.ok === false ? advisorButton("AI 錯題分析", "result", i) : ""}
  ${l.ok === null && l.answer && !run ? btn("需複習", "assessWrong:" + i, "outline") + btn("答對", "assessRight:" + i, "primary") : ""}
  <label>我的筆記<textarea rows="2" data-note="${all.indexOf(q)}">${textareaText(state.notes[q.id] || "")}</textarea></label>${shared ? sharedButton("同步至 App 收藏", "saveNote", all.indexOf(q)) : ""}
@@ -988,7 +1051,6 @@ document.addEventListener("keydown", (e) => {
     $("#recoveryRetry") ||
     modal.open ||
     e.defaultPrevented ||
-    e.repeat ||
     e.isComposing ||
     e.ctrlKey ||
     e.metaKey ||
@@ -997,6 +1059,10 @@ document.addEventListener("keydown", (e) => {
     e.target.closest("input,textarea,select")
   )
     return;
+  if (e.repeat) {
+    if (e.key === "Enter") e.preventDefault();
+    return;
+  }
   const q = current();
   if (expireIfDue()) return;
   if (state.shortcuts !== false && e.key.toLowerCase() === "b") {
@@ -1062,6 +1128,12 @@ const actions = {
   grade: () => grade(),
   right: () => grade(true),
   wrong: () => grade(false),
+  explain: (_, button) => {
+    const content = button.nextElementSibling;
+    content.hidden = !content.hidden;
+    button.setAttribute("aria-expanded", !content.hidden);
+  },
+  filterResult,
   retry: () => retryItems(false),
   retrySkipped: () => retryItems(true),
   mock,
@@ -1114,6 +1186,7 @@ document.addEventListener("input", ({ target }) => {
     if (expireIfDue()) return;
     run.draft = target.value;
     save();
+    if (run.exam) updateExamProgress();
   }
   if (target.matches("textarea[data-note]"))
     recordNote(Number(target.dataset.note), target.value);

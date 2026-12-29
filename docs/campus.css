@@ -1358,3 +1358,130 @@ body.dark .heatmap .heat1 {
   max-width: 100%;
   min-width: 0;
 }
+
+/* 作答與考後回顧 */
+@media screen {
+  .quiz .option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.2em;
+    align-items: center;
+    text-wrap: wrap;
+  }
+  .quiz .option small {
+    color: inherit;
+    text-align: right;
+    font-size: 0.875em;
+    font-weight: 700;
+  }
+  .quiz .option.good {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+    border-color: var(--accent);
+  }
+  .quiz .option.bad {
+    color: #a13426;
+    background: #fff0ed;
+    border-color: currentColor;
+  }
+  body.dark .quiz .option.bad {
+    color: #ffb7aa;
+    background: #442824;
+  }
+  .examInfo,
+  .resumeNotice {
+    display: flex;
+    gap: 4px 12px;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: var(--font-small);
+    color: var(--sub);
+    margin-top: 8px;
+  }
+  #time,
+  #sheetTime,
+  #resumeTime,
+  #examProgress {
+    font-variant-numeric: tabular-nums;
+    color: var(--navy);
+    font-weight: 700;
+  }
+  :is(#time, #sheetTime, #resumeTime).urgent {
+    color: var(--umber);
+    background: var(--gold);
+    border-radius: 6px;
+    box-shadow: 0 0 0 4px var(--gold);
+  }
+  .quiz .actions,
+  .resultActions,
+  .reviewFilters {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-block: var(--space);
+  }
+  .quiz .actions button,
+  .resultActions button,
+  .reviewFilters button {
+    min-height: 44px;
+    margin: 0;
+    padding-inline: 6px;
+    min-width: 0;
+  }
+  .quiz .actions {
+    scroll-margin-block-end: var(--space);
+  }
+  .explanation {
+    margin-block: var(--space);
+  }
+  .explanation button {
+    justify-content: space-between;
+    color: var(--navy);
+  }
+  .explanation button::after {
+    content: "+";
+    font-size: 1.2em;
+  }
+  .explanation button[aria-expanded="true"]::after {
+    content: "−";
+  }
+  .explanation div {
+    padding: var(--space);
+    background: var(--soft);
+    border-radius: var(--control-radius);
+    white-space: pre-wrap;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+  .resultList summary {
+    line-height: 1.7;
+    cursor: pointer;
+  }
+  .resultList details[hidden] {
+    display: none;
+  }
+}
+@media screen and (max-width: 520px) {
+  .quiz .actions,
+  .reviewFilters:has(:nth-child(4)),
+  .resultActions {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .resultActions:has(:nth-child(3)) .primary {
+    grid-column: 1/-1;
+  }
+  .resultActions:has(:nth-child(3)) .primary {
+    grid-row: 1;
+  }
+  body.large .quiz .actions button {
+    min-width: 0;
+  }
+  .quiz .actions:has(:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body .quiz .line button {
+    padding-inline: 6px;
+  }
+}
