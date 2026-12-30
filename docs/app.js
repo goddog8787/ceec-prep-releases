@@ -168,7 +168,7 @@ function offerBackup() {
 $("#config").onclick = () => {
   popup(
     "學習設定",
-    `<form id="preferences" data-preview="${state.motion}"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">清除網站資料會移除本機進度、筆記與收藏。登入後的 App 同步狀態請到設定確認。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
+    `<form id="preferences" data-preview="${state.motion}"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、←/→ 切題、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">清除網站資料會移除本機進度、筆記與收藏。登入後的 App 同步狀態請到設定確認。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
       (window.webApp?.instructions() || ""),
   );
   offerBackup();
@@ -851,7 +851,9 @@ function updateHint() {
       : "Enter 下一題"
     : "Enter 確認或下一題";
   hint.textContent =
-    state.shortcuts === false ? enter : `數字鍵選答案 · ${enter} · B 收藏`;
+    state.shortcuts === false
+      ? enter
+      : `數字鍵選答案 · ${enter} · ${run.exam ? "←/→ 切題 · " : ""}B 收藏`;
 }
 function optionText(o) {
   return o.trim().length === 3 ? o + "（見附圖）" : o;
@@ -1263,6 +1265,17 @@ document.addEventListener("keydown", (e) => {
   if (state.shortcuts !== false && e.key.toLowerCase() === "b") {
     e.preventDefault();
     starred();
+    return;
+  }
+  if (
+    state.shortcuts !== false &&
+    run.exam &&
+    (e.key === "ArrowLeft" || e.key === "ArrowRight")
+  ) {
+    e.preventDefault();
+    if (e.key === "ArrowLeft" && run.pos > 0) jump(run.pos - 1);
+    else if (e.key === "ArrowRight" && run.pos + 1 < run.ids.length)
+      jump(run.pos + 1);
     return;
   }
   if (!q.auto) return;
