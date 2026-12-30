@@ -185,7 +185,7 @@ function dashboard() {
  ${run?.end ? '<div class="resumeNotice">倒數持續中，到時自動交卷 <b role="timer" aria-label="剩餘時間" id="resumeTime"></b></div>' : ""}
  ${run ? btn("繼續作答 · " + esc(run.name) + " " + (run.pos + 1) + "/" + run.ids.length, "go:5", "primary wide") : ""}
  ${state.lastResult && !run?.exam ? btn("考後回顧 · " + esc(state.lastResult.name), "lastResult", "outline wide") : ""}
- <div class="catalog"><label class="lookup">${icon("search")}<input id="findPaper" type="search" aria-label="搜尋試卷" placeholder="搜尋試卷（北模、115）" value="${esc(filters.term)}"><button type="button" id="clearFind" aria-label="清除搜尋" ${filters.term ? "" : "hidden"}>${icon("x")}</button><kbd class="searchHint" aria-hidden="true">/</kbd></label>
+ <div class="catalog"><label class="lookup">${icon("search")}<input id="findPaper" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="搜尋試卷" placeholder="搜尋試卷（北模、115）" value="${esc(filters.term)}"><button type="button" id="clearFind" aria-label="清除搜尋" ${filters.term ? "" : "hidden"}>${icon("x")}</button><kbd class="searchHint" aria-hidden="true">/</kbd></label>
  ${chips("source", sources, ["", "正式試題", "其他試卷", "全部模考", "原創模考", ...catalog.sources.slice(4)].indexOf(filters.source))}
  ${chips("year", ["全部年份", ...years.map((y) => y + "年")], years.indexOf(filters.year) + 1)}
  ${chips("subject", ["全部", ...names], names.indexOf(filters.sub) + 1)}</div>
@@ -751,11 +751,17 @@ function community() {
     '<div id="guestAccess"></div>' +
     "<label>" +
     (communityTab ? "討論主題" : "群組名稱") +
-    '<input id="topic" maxlength="80" aria-describedby="draftError"></label><p id="draftError" role="alert"></p><label>考科' +
+    '<input id="topic" maxlength="80" autocomplete="off" aria-describedby="draftError" placeholder="' +
+    (communityTab ? "例如：自然科時間分配怎麼抓？" : "例如：學測衝刺小組") +
+    '"></label><p id="draftError" role="alert"></p><label>考科' +
     select("discussionSub", ["跨科", ...names]) +
     "</label><label>" +
     (communityTab ? "討論內容" : "讀書計畫") +
-    '<textarea id="post" rows="5"></textarea></label>' +
+    '<textarea id="post" rows="5" placeholder="' +
+    (communityTab
+      ? "寫下你的問題或心得…"
+      : "例如：每週一起刷一份模考，互相訂正錯題") +
+    '"></textarea></label>' +
     ui(icon("copy") + "複製文字", "copy", "primary wide") +
     '<p role="status" id="copyInfo"></p></section></div>';
   bindDraft(guestDrafts, ["topic", "discussionSub", "post"]);
