@@ -1278,6 +1278,73 @@ body .stats {
 .analysis [role="status"] {
   color: var(--accent);
 }
+.stemText {
+  margin: 6px 0 2px;
+}
+.stemText summary {
+  color: var(--sub, #5b6b66);
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 6px 2px;
+}
+.stemText .stem {
+  font-size: 1rem;
+  line-height: 1.65;
+  margin: 8px 0 4px;
+}
+.analysis.generating {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgb(8 118 107 / 35%),
+    0 0 18px 2px rgb(8 118 107 / 35%);
+  animation: analysisGlow 1.6s ease-in-out infinite;
+}
+.analysis.generating::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgb(255 255 255 / 45%) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: analysisShimmer 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.analysis.generating [role="status"]::after {
+  content: "▍";
+  animation: analysisBlink 0.9s steps(1) infinite;
+}
+@keyframes analysisGlow {
+  50% {
+    box-shadow:
+      0 0 0 1px rgb(8 118 107 / 55%),
+      0 0 28px 6px rgb(8 118 107 / 50%);
+  }
+}
+@keyframes analysisShimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes analysisBlink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .analysis.generating,
+  .analysis.generating::after,
+  .analysis.generating [role="status"]::after {
+    animation: none;
+  }
+  .analysis.generating::after {
+    display: none;
+  }
+}
 #photoSave textarea,
 #photoLevel {
   width: 100%;

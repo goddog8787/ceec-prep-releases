@@ -290,11 +290,30 @@ document.addEventListener("click", async (e) => {
     label = panel.querySelector("p"),
     send = panel.querySelector("button");
   out.textContent = task.row?.aiAnalysis || "";
-  send.focus();
   let pending;
+  const reveal = (text) =>
+    new Promise((resolve) => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        out.textContent = text;
+        return resolve();
+      }
+      let shown = 0;
+      const step = () => {
+        shown = Math.min(text.length, shown + 24);
+        out.textContent = text.slice(0, shown);
+        if (shown < text.length && panel.isConnected)
+          requestAnimationFrame(step);
+        else {
+          out.textContent = text;
+          resolve();
+        }
+      };
+      requestAnimationFrame(step);
+    });
   send.onclick = async () => {
     if (send.disabled) return;
     send.disabled = true;
+    panel.classList.add("generating");
     const active = () =>
       modal.open && panel.isConnected && (!inside || s.thread);
     try {
@@ -308,9 +327,9 @@ document.addEventListener("click", async (e) => {
           active,
         );
         const result = task.fields ? parseAnalysis(text) : null;
-        out.textContent = result
-          ? result.conceptTag + "\n" + result.aiAnalysis
-          : text;
+        await reveal(
+          result ? result.conceptTag + "\n" + result.aiAnalysis : text,
+        );
         if (task.row) pending = result;
       }
       if (pending) {
@@ -330,9 +349,14 @@ document.addEventListener("click", async (e) => {
           ? "解析已生成，尚未同步。可重試儲存，不會再次呼叫 AI。"
           : aiError(err);
         send.textContent = pending ? "重試儲存" : "重試分析";
+        send.hidden = false;
       }
     } finally {
+      panel.classList.remove("generating");
       send.disabled = false;
     }
   };
+  // 一鍵生成：點 AI 按鈕就直接開始，不再多按一次確認。
+  send.hidden = true;
+  send.onclick();
 });

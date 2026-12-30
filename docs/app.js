@@ -723,9 +723,14 @@ function questionContent(q, mode = "quiz") {
     </button>`;
     })
     .join("");
-  return q.i.some((file) => file.includes("_band."))
-    ? figures + stem
-    : stem + figures;
+  if (!q.i.some((file) => file.includes("_band."))) return stem + figures;
+  // 原卷截圖已含完整題目；OCR 文字常有公式亂碼，複習時收合避免重複攤開。
+  return mode === "review"
+    ? figures +
+        '<details class="stemText"><summary>文字版題目（公式可能不準）</summary>' +
+        stem +
+        "</details>"
+    : figures + stem;
 }
 function figureState(img, state) {
   const button = img.closest("button");
