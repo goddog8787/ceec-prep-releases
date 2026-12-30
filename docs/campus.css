@@ -1986,3 +1986,7 @@ dialog:not(.viewer) .title h1 {
 .backTop[hidden]{display:none}
 @media (prefers-reduced-motion:no-preference){.backTop{transition:transform .15s ease}.backTop:active{transform:scale(.94)}}
 .sheetCard{contain:layout paint}
+.dashLinks{gap:8px}
+.dashLinks .link{flex:1;min-height:44px;padding:0 8px;background:var(--soft);border:1px solid var(--line);border-radius:10px;white-space:nowrap}
+body .catalog .chips{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+body .catalog .chips::after{content:"";flex:none;width:20px}
