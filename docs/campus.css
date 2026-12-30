@@ -1990,3 +1990,10 @@ dialog:not(.viewer) .title h1 {
 .dashLinks .link{flex:1;min-height:44px;padding:0 8px;background:var(--soft);border:1px solid var(--line);border-radius:10px;white-space:nowrap}
 body .catalog .chips{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
 body .catalog .chips::after{content:"";flex:none;width:20px}
+::selection{background:var(--blue);color:var(--ink)}
+@media (forced-colors:active){
+  body .chips button[aria-pressed="true"],body .quiz .option.on,body .quiz .option.good,body nav button.on{outline:3px solid Highlight;outline-offset:-3px}
+  body .quiz .option.bad{border:2px solid CanvasText;outline:2px dashed CanvasText;outline-offset:-6px}
+  body .bar div,body .paperProgress i{background:Highlight}
+  :focus-visible{outline:2px solid Highlight;outline-offset:2px}
+}
