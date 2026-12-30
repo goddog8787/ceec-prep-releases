@@ -1421,6 +1421,28 @@ document.addEventListener("input", ({ target }) => {
   if (target.matches("textarea[data-note]"))
     recordNote(Number(target.dataset.note), target.value);
 });
+// Backdrop click closes read-only popups; editable ones keep Esc/button only.
+let backdropDown = false;
+const outsideModal = (event) => {
+  const rect = modal.getBoundingClientRect();
+  return (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  );
+};
+modal.addEventListener("pointerdown", (event) => {
+  backdropDown = outsideModal(event);
+});
+modal.addEventListener("click", (event) => {
+  const close =
+    backdropDown &&
+    outsideModal(event) &&
+    !modal.querySelector("input,select,textarea");
+  backdropDown = false;
+  if (close) modal.close();
+});
 modal.addEventListener("submit", (event) => {
   event.preventDefault();
   state.motion = $("#preferences").elements.motion.value;
