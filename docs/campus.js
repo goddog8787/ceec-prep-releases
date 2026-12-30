@@ -237,7 +237,7 @@ function paperList(limit = 10) {
         return `<article class="card sheetCard"><div class="row"><span class="pill mist">${esc(p.session === "正式試題" ? "學測歷屆" : p.session)}</span><span class="pill sand">${esc(p.year)}年・${esc(p.sub)}</span><small>${done ? "已答 " + done + "/" : ""}${p.qs.length} 題</small></div><h2>${esc(p.name)}</h2><div class="pair">${btn(icon("play") + "開始練習", "paper:" + i, "primary")}${btn(icon("timer") + "模擬考", "mock:" + i, "sand")}${advisorButton("AI 考點整理", "paper", i, "outline")}</div></article>`;
       })
       .join("") ||
-    `<p>${missing ? "目前題庫未收錄「" + esc(missing) + "」試卷。" : "找不到符合的試卷。"}</p>${ui("清除篩選", "reset", "outline")}`;
+    `<section class="card empty"><p>${missing ? "目前題庫未收錄「" + esc(missing) + "」試卷。" : "找不到符合的試卷。"}</p>${ui("清除篩選", "reset", "outline")}</section>`;
   if (limit < list.length)
     $("#papers").insertAdjacentHTML(
       "beforeend",
@@ -343,14 +343,14 @@ function reviewHeader() {
       [2, 3, 13].indexOf(page),
       "segments",
     ) +
-    (page !== 2
+    (page !== 2 || !ids.length
       ? ""
       : `
  <section class="card schedule"><h2>${icon("clock-3")} 記憶曲線排程 <small>1 → 3 → 7 → 14 天</small></h2>
- ${ids.length ? `<p class="scheduleNote">待複習 ${state.wrong.length} 題，答對後仍會定期複習。${overdue ? `今日到期含逾期 ${overdue} 題。` : ""}</p>` : ""}
+ <p class="scheduleNote">待複習 ${state.wrong.length} 題，答對後仍會定期複習。${overdue ? `今日到期含逾期 ${overdue} 題。` : ""}</p>
  <div class="counters"><span>今日到期 <b>${n}</b></span><span>3 天內 <b>${days.filter((d) => d > 0 && d <= 3).length}</b></span><span>已答對 <b>${ids.length - state.wrong.length}</b></span></div>
- ${n ? ui(icon("zap") + "重刷今日到期（" + Math.min(n, 15) + " 題）", "due", "primary wide") : ids.length ? `<small>今日已完成，下次複習在 ${nextDue} 天後。</small>` : "<small>答錯的題目會自動加入排程。</small>"}</section>
- ${ids.length ? row("when", { all: "全部", due: "今日到期", wrong: "待複習", done: "已答對" }) + row("sort", { due: "記憶曲線", errors: "錯誤次數", latest: "最新" }) : ""}`)
+ ${n ? ui(icon("zap") + "重刷今日到期（" + Math.min(n, 15) + " 題）", "due", "primary wide") : `<small>今日已完成，下次複習在 ${nextDue} 天後。</small>`}</section>
+ ${row("when", { all: "全部", due: "今日到期", wrong: "待複習", done: "已答對" }) + row("sort", { due: "記憶曲線", errors: "錯誤次數", latest: "最新" })}`)
   );
 }
 function reviewCard(id, record) {
@@ -723,7 +723,7 @@ function community() {
     '<div id="guestAccess"></div>' +
     "<label>" +
     (communityTab ? "討論主題" : "群組名稱") +
-    '<input id="topic" maxlength="80"></label><label>考科' +
+    '<input id="topic" maxlength="80" aria-describedby="draftError"></label><p id="draftError" role="alert"></p><label>考科' +
     select("discussionSub", ["跨科", ...names]) +
     "</label><label>" +
     (communityTab ? "討論內容" : "讀書計畫") +
@@ -731,6 +731,12 @@ function community() {
     ui(icon("copy") + "複製文字", "copy", "primary wide") +
     '<p role="status" id="copyInfo"></p></section></div>';
   bindDraft(guestDrafts, ["topic", "discussionSub", "post"]);
+  $("#topic")
+    .closest("section")
+    .addEventListener("input", () => {
+      $("#draftError").textContent = "";
+      $("#copyInfo").textContent = "";
+    });
   guestAccess();
 }
 function guestAccess() {
@@ -947,20 +953,24 @@ document.addEventListener("click", async (event) => {
       return go(8);
     case "copy": {
       if (!$("#topic").value.trim() && !$("#post").value.trim()) {
-        $("#copyInfo").textContent = "請先輸入標題或內容。";
+        $("#draftError").textContent = "請先輸入標題或內容。";
         $("#topic").focus();
         return;
       }
-      const msg = [
-        "【" + $("#discussionSub").value + "】" + $("#topic").value,
-        $("#post").value,
-      ].join("\n");
+      const draftText = () =>
+        [
+          "【" + $("#discussionSub").value + "】" + $("#topic").value,
+          $("#post").value,
+        ].join("\n");
+      const msg = draftText();
       const status = $("#copyInfo");
       try {
         await navigator.clipboard.writeText(msg);
-        status.textContent = "已複製";
+        if (status.isConnected && msg === draftText())
+          status.textContent = "已複製";
       } catch {
-        status.textContent = "請手動複製：" + msg;
+        if (status.isConnected && msg === draftText())
+          status.textContent = "請手動複製：" + msg;
       }
       return;
     }

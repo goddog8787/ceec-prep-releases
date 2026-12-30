@@ -397,9 +397,7 @@ function filter() {
       (showQuestions && filtered.length
         ? '<div class="list" id="hits"></div>'
         : "") ||
-    (missing
-      ? "目前題庫未收錄「" + esc(missing) + "」試卷。"
-      : "找不到符合的試題，請調整篩選或關鍵字。");
+    `<section class="card empty"><p>${missing ? "目前題庫未收錄「" + esc(missing) + "」試卷。" : "找不到符合的試題，請調整篩選或關鍵字。"}</p></section>`;
   shown = 0;
   if (showQuestions && filtered.length) moreResults();
 }
@@ -1157,7 +1155,7 @@ function showNotes() {
           `<div class="card">${questionButton(byId[id])}<div class="stem">${esc(state.notes[id])}</div>${btn("編輯筆記", "editNote:" + all.indexOf(byId[id]), "outline")}</div>`,
       )
       .join("") ||
-      '<div class="card empty">作答後，在參考答案下方寫下心得，就會收錄在這裡。</div>') +
+      `<section class="card empty"><p>作答後，在參考答案下方寫下心得，就會收錄在這裡。</p>${btn("前往試題庫", "go:1", "primary")}</section>`) +
     "</div>";
   window.scrollTo(0, 0);
   document.title = "學測++｜我的筆記";

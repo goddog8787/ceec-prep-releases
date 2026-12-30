@@ -48,7 +48,7 @@ def check(browser, url):
                 for item in checks: issues.add((w,n,item))
                 if dest:
                     Path(dest).mkdir(exist_ok=True)
-                    p.screenshot(path=f"{dest}/{w}-{dark}-{n:02}.png")
+                    p.screenshot(full_page=True, path=f"{dest}/{w}-{dark}-{n:02}.png")
         p.goto(url)
         p.emulate_media(reduced_motion="no-preference")
         assert js("""()=>{
