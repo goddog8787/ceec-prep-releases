@@ -107,6 +107,9 @@ function appearance() {
   if (state.followSystem)
     state.dark = matchMedia("(prefers-color-scheme:dark)").matches;
   document.body.classList.toggle("dark", !!state.dark);
+  document
+    .querySelectorAll('meta[name="theme-color"]')
+    .forEach((m) => (m.content = state.dark ? "#141414" : "#faf9f5"));
   document.body.classList.toggle("large", !!state.large);
 }
 appearance();
