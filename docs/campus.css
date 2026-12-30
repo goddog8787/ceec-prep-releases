@@ -1792,3 +1792,197 @@ body[data-screen="0"] #updateNotice:not([hidden]) {
     background: #28568c;
   }
 }
+
+/* Home polish: earlier papers on phones, no orphan chips, calmer motion. */
+body .catalog .chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 4px;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(to right, #000 93%, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 93%, transparent);
+}
+.lookup:focus-within {
+  border-color: #859bb8;
+  box-shadow: 0 0 0 3px #dae7ff66;
+}
+body.dark .lookup:focus-within {
+  box-shadow: 0 0 0 3px #28568c55;
+}
+#clearFind {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sub);
+}
+#clearFind svg {
+  width: 17px;
+  height: 17px;
+}
+.searchHint {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  color: var(--sub);
+  font: 12px/1.5 system-ui, sans-serif;
+}
+.paperHead {
+  align-items: center;
+  gap: 8px;
+}
+.paperHead #paperCount {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paperHead .resetFilters {
+  flex: none;
+  min-height: 44px;
+  padding: 4px 2px;
+  white-space: nowrap;
+}
+.paperHead .chips {
+  margin-left: auto;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.paperProgress {
+  height: 5px;
+  margin: -2px 0 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mist);
+}
+.paperProgress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.sheetCard h2 {
+  text-wrap: balance;
+}
+dialog:not(.viewer) .title h1 {
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.targetSummary {
+  white-space: nowrap;
+  font-size: 13px;
+}
+@media (min-width: 801px) {
+  .desk {
+    grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.3fr);
+    gap: 22px;
+  }
+}
+@media (max-width: 800px) {
+  .searchHint {
+    display: none;
+  }
+  .desk {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dash {
+    display: contents;
+  }
+  .dash > .overview {
+    order: 1;
+  }
+  .dash > .resumeNotice,
+  .dash > .primary.wide,
+  .dash > .outline.wide {
+    order: 2;
+  }
+  .dash > .catalog {
+    order: 3;
+  }
+  .desk > .papers {
+    order: 4;
+  }
+  .dash > .challenge {
+    order: 5;
+  }
+  .dash > .dashLinks {
+    order: 6;
+    margin: 0;
+    padding: 2px 4px;
+  }
+  body .dash > .card {
+    padding: 13px 14px;
+  }
+  .metrics b {
+    font-size: 22px;
+  }
+  .catalog .chips {
+    padding-block: 3px;
+  }
+  body .catalog .chips button {
+    padding: 4px 10px;
+  }
+  #tools button {
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  body .sheetCard h2 {
+    font-size: 17px;
+    line-height: 1.45;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .targetSummary {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+  .paperHead #paperCount {
+    font-size: 12px;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  body[data-motion="flow"] .sheetCard {
+    transition:
+      transform 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  body[data-motion="flow"] button {
+    transition: transform 0.12s ease;
+  }
+  body[data-motion="flow"] button:active {
+    transform: scale(0.985);
+  }
+  body[data-motion="flow"] .paperProgress i {
+    transition: width 0.45s ease;
+  }
+  body[data-motion="flow"] .overview .bar > div {
+    transition: width 0.45s ease;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body[data-motion="flow"] .sheetCard:hover {
+    transform: translateY(-2px);
+    border-color: #c9c6ba;
+    box-shadow: 0 8px 22px #23241914;
+  }
+  body.dark[data-motion="flow"] .sheetCard:hover {
+    border-color: #55575f;
+    box-shadow: none;
+  }
+}
+.backTop{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;width:48px;height:48px;border-radius:50%;border:1px solid var(--line,#d8dee6);background:var(--card,#fff);color:inherit;display:grid;place-items:center;padding:0;box-shadow:0 4px 16px rgb(0 0 0/.18);cursor:pointer}
+.backTop svg{width:22px;height:22px;display:block}
+.backTop[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){.backTop{transition:transform .15s ease}.backTop:active{transform:scale(.94)}}
+.sheetCard{contain:layout paint}

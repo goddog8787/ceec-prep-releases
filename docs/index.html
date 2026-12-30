@@ -19,8 +19,20 @@
     <link rel="apple-touch-icon" sizes="180x180" href="pwa/icon-180.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png" />
     <title>學測++｜練習中心</title>
+    <meta name="description" content="學測++ 練習中心：歷屆試題、模擬考、計時練習、錯題複習、公式查詢，支援離線使用。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="學測++ 練習中心 – 歷屆題目與模擬測驗隨手可練" />
+    <meta property="og:description" content="提供歷屆學測題、計時模擬考、錯題複習、公式查詢，並支援離線使用。" />
+    <meta property="og:url" content="https://goddog8787.github.io/ceec-prep-releases/" />
+    <meta property="og:site_name" content="學測++" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:image" content="https://goddog8787.github.io/ceec-prep-releases/pwa/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="學測++ 練習中心 – 歷屆題目與模擬測驗隨手可練" />
+    <meta name="twitter:description" content="提供歷屆學測題、計時模擬考、錯題複習、公式查詢，並支援離線使用。" />
+    <meta name="twitter:image" content="https://goddog8787.github.io/ceec-prep-releases/pwa/icon-512.png" />
     <link rel="stylesheet" href="style.css?v=17" />
-    <link rel="stylesheet" href="campus.css?v=11" />
+    <link rel="stylesheet" href="campus.css?v=17" />
     <script defer src="recovery.js?v=1"></script>
     <script defer src="pwa.js?v=4"></script>
     <script
@@ -41,12 +53,12 @@
     <script defer src="media.js?v=1"></script>
     <script defer src="study-tools.js?v=2"></script>
     <script defer src="advisor.js?v=1"></script>
-    <script defer src="campus.js?v=13"></script>
+    <script defer src="campus.js?v=16"></script>
     <script
       defer
       id="boot"
       data-app-src="app.js?v=29"
-      src="boot.js?v=10"
+      src="boot.js?v=11"
     ></script>
   </head>
   <body>
@@ -75,7 +87,7 @@
     <aside id="connection" class="wrap" aria-label="連線狀態" hidden>
       <span role="status">目前離線。可繼續使用已載入的題目，缺少的附圖請在恢復連線後點圖重試。</span>
     </aside>
-    <main class="wrap" id="content" tabindex="-1">
+    <main class="wrap" id="content" tabindex="-1" aria-busy="true">
       <div class="card empty" role="status" id="loading">
         正在載入題庫…
         <p>若長時間沒有反應，請確認網路連線。</p>

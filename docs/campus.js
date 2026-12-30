@@ -185,7 +185,7 @@ function dashboard() {
  ${run?.end ? '<div class="resumeNotice">倒數持續中，到時自動交卷 <b role="timer" aria-label="剩餘時間" id="resumeTime"></b></div>' : ""}
  ${run ? btn("繼續作答 · " + esc(run.name) + " " + (run.pos + 1) + "/" + run.ids.length, "go:5", "primary wide") : ""}
  ${state.lastResult && !run?.exam ? btn("考後回顧 · " + esc(state.lastResult.name), "lastResult", "outline wide") : ""}
- <div class="catalog"><label class="lookup">${icon("search")}<input id="findPaper" type="search" aria-label="搜尋試卷" placeholder="搜尋試卷（116原創、115、北模）" value="${esc(filters.term)}"></label>
+ <div class="catalog"><label class="lookup">${icon("search")}<input id="findPaper" type="search" aria-label="搜尋試卷" placeholder="搜尋試卷（北模、115）" value="${esc(filters.term)}"><button type="button" id="clearFind" aria-label="清除搜尋" ${filters.term ? "" : "hidden"}>${icon("x")}</button><kbd class="searchHint" aria-hidden="true">/</kbd></label>
  ${chips("source", sources, ["", "正式試題", "其他試卷", "全部模考", "原創模考", ...catalog.sources.slice(4)].indexOf(filters.source))}
  ${chips("year", ["全部年份", ...years.map((y) => y + "年")], years.indexOf(filters.year) + 1)}
  ${chips("subject", ["全部", ...names], names.indexOf(filters.sub) + 1)}</div>
@@ -193,13 +193,27 @@ function dashboard() {
  <div class="challengeGrid">${[10, 20].map((i) => ui(icon("zap") + i + " 題・" + i + " 分", "speed:" + i, "primary")).join("")}${[10, 20].map((i) => ui(icon("play") + "混合 " + i + " 題", "mix:" + i, "sand")).join("")}</div></section>
  <div class="dashLinks">${btn("進階篩選", "go:1", "link")}${btn("自訂練習", "custom", "link")}${btn("練習中心", "go:12", "link")}</div>
  </div><div class="papers">
- <div class="line"><small id="paperCount" role="status"></small>${chips("status", ["全部", "已做", "未做"], filters.status)}</div>
+ <div class="line paperHead"><small id="paperCount" role="status"></small>${ui("清除篩選", "reset", "link resetFilters")}${chips("status", ["全部", "已做", "未做"], filters.status)}</div>
  <div id="papers" class="list"></div>
  <button id="installGuide" data-install hidden>將學測++ 加到主畫面</button>
  </div></div>`;
-  bindSearch($("#findPaper"), (value) => {
+  const findInput = $("#findPaper"),
+    clearFind = $("#clearFind"),
+    syncClear = () => (clearFind.hidden = !findInput.value);
+  bindSearch(findInput, (value) => {
     filters.term = value;
+    syncClear();
     paperList();
+  });
+  clearFind.onclick = () => {
+    findInput.value = "";
+    filters.term = "";
+    syncClear();
+    paperList();
+    findInput.focus();
+  };
+  findInput.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && findInput.value) clearFind.click();
   });
   revealActiveChips();
   $("#installGuide").onclick = () => {
@@ -227,14 +241,28 @@ function paperList(limit = 10) {
       !filters.status ||
       p.qs.some((q) => seen.has(q.id)) === (filters.status === 1),
   );
-  $("#paperCount").textContent = "共 " + list.length + " 份試卷";
+  const active = [
+    filters.source === "正式試題"
+      ? "學測歷屆"
+      : filters.source === "其他試卷"
+        ? "試辦／參考卷"
+        : filters.source,
+    filters.year && filters.year + "年",
+    filters.sub,
+    filters.status && ["", "已做", "未做"][filters.status],
+    filters.term.trim() && "「" + filters.term.trim() + "」",
+  ].filter(Boolean);
+  $("#paperCount").textContent =
+    "共 " + list.length + " 份試卷" + (active.length ? "・" + active.join("・") : "");
+  const reset = $(".resetFilters");
+  if (reset) reset.hidden = !active.length;
   $("#papers").innerHTML =
     list
       .slice(0, limit)
       .map((p) => {
         const i = papers.indexOf(p),
           done = p.qs.filter((q) => seen.has(q.id)).length;
-        return `<article class="card sheetCard"><div class="row"><span class="pill mist">${esc(p.session === "正式試題" ? "學測歷屆" : p.session)}</span><span class="pill sand">${esc(p.year)}年・${esc(p.sub)}</span><small>${done ? "已答 " + done + "/" : ""}${p.qs.length} 題</small></div><h2>${esc(p.name)}</h2><div class="pair">${btn(icon("play") + "開始練習", "paper:" + i, "primary")}${btn(icon("timer") + "模擬考", "mock:" + i, "sand")}${advisorButton("AI 考點整理", "paper", i, "outline")}</div></article>`;
+        return `<article class="card sheetCard"><div class="row"><span class="pill mist">${esc(p.session === "正式試題" ? "學測歷屆" : p.session)}</span><span class="pill sand">${esc(p.year)}年・${esc(p.sub)}</span><small>${done ? "已答 " + done + "/" : ""}${p.qs.length} 題</small></div><h2>${esc(p.name)}</h2>${done ? `<div class="paperProgress" role="progressbar" aria-label="已答進度" aria-valuemin="0" aria-valuemax="${p.qs.length}" aria-valuenow="${done}"><i style="width:${Math.round((done / p.qs.length) * 100)}%"></i></div>` : ""}<div class="pair">${btn(icon("play") + "開始練習", "paper:" + i, "primary")}${btn(icon("timer") + "模擬考", "mock:" + i, "sand")}${advisorButton("AI 考點整理", "paper", i, "outline")}</div></article>`;
       })
       .join("") ||
     `<section class="card empty"><p>${missing ? "目前題庫未收錄「" + esc(missing) + "」試卷。" : "找不到符合的試卷。"}</p>${ui("清除篩選", "reset", "outline")}</section>`;
@@ -480,7 +508,7 @@ function settingsPage() {
  <section class="card"><h2>${icon("moon")} 介面主題</h2>${chips("theme", ["跟隨系統", "淺色護眼", "深色專注"], mode, "segments")}
  <hr><h2>${icon("book-open") || ""} 閱讀字體大小（題目與選項）</h2>${chips("font", ["緊湊", "標準", "放大"], state.large ? 2 : state.compact ? 0 : 1, "segments")}</section>
  <section class="card"><h2>${icon("bell")} 每日目標與提醒</h2><label>本機刷題目標：<output id="goalNum">${state.goal}</output> 題<input type="range" id="goalRange" min="1" max="${Math.max(100, state.goal)}" value="${state.goal}"></label>
- <hr><div class="line"><div>各科目標級分（115 學測級距）<br><small>${state.targets.map((t, i) => ["國", "英", "數A", "數B", "自", "社"][i] + t).join("・")}</small></div>${ui("設定", "targets", "outline")}</div><hr>
+ <hr><div class="line"><div>各科目標級分（115 學測級距）<br><small class="targetSummary">${state.targets.map((t, i) => ["國", "英", "數A", "數B", "自", "社"][i] + t).join("・")}</small></div>${ui("設定", "targets", "outline")}</div><hr>
  <div class="line"><div>考試倒數<br><small>${state.targetDate}</small></div>${ui("修改日期", "date", "outline")}</div><hr>
  <p>每日學習提醒</p>${chips("reminder", ["07:30", "19:30", "21:00", "22:30"], reminderIndex)}<div class="pair">${ui(reminderPreference() ? "關閉 " + esc(reminderPreference()) + " 提醒" : "開啟網頁提醒", "webReminder", "outline")}${ui("測試通知", "testReminder", "outline")}</div><small>網頁開啟時才可提醒，背景分頁可能延遲。關閉後請使用行事曆。</small>${ui("加入行事曆（每天）", "calendar", "sand wide")}</section>
  <section class="card"><h2>${icon("shield")} 隱私與系統權限</h2>
@@ -1005,6 +1033,48 @@ document.addEventListener("click", async (event) => {
     el.setAttribute("aria-pressed", String(el === b));
   if (page === 0) paperList();
 });
+document.addEventListener("keydown", (event) => {
+  const typing = event.target.closest?.(
+    "input, textarea, select, [contenteditable]",
+  );
+  if (
+    page === 0 &&
+    !typing &&
+    !event.altKey &&
+    ((event.key === "/" && !event.ctrlKey && !event.metaKey) ||
+      (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)))
+  ) {
+    event.preventDefault();
+    $("#findPaper")?.focus();
+  }
+});
 matchMedia("(prefers-color-scheme:dark)").addEventListener?.("change", () => {
   if (typeof appearance === "function") appearance();
 });
+(() => {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "backTop";
+  btn.setAttribute("aria-label", "回到頁面頂端");
+  btn.innerHTML =
+    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+  btn.hidden = true;
+  document.body.append(btn);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let ticking = false;
+  addEventListener(
+    "scroll",
+    () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        btn.hidden = scrollY < 600;
+        ticking = false;
+      });
+    },
+    { passive: true },
+  );
+  btn.addEventListener("click", () =>
+    scrollTo({ top: 0, behavior: reduced.matches ? "auto" : "smooth" }),
+  );
+})();

@@ -79,7 +79,10 @@ function validateBank(bank) {
 }
 
 function boot() {
+  const done = () =>
+    document.getElementById("content")?.removeAttribute("aria-busy");
   const failed = () => {
+    done();
     if (window.recovery) return window.recovery.show();
     document.getElementById("loading").firstChild.textContent =
       "程式載入失敗。";
@@ -105,6 +108,7 @@ function boot() {
   }
   const app = document.createElement("script");
   app.src = document.getElementById("boot").dataset.appSrc;
+  app.onload = done;
   app.onerror = failed;
   document.head.append(app);
 }
