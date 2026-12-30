@@ -2069,3 +2069,8 @@ body .catalog .chips::after{content:"";flex:none;width:20px}
 #findPaper::-webkit-search-cancel-button,#findPaper::-webkit-search-decoration{display:none;-webkit-appearance:none}
 .lookup input:focus-visible{outline:none}
 @media (forced-colors:active){.lookup:focus-within{outline:2px solid Highlight;outline-offset:2px}}
+
+/* Root color-scheme follows theme so scrollbars/native controls match. */
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+html:has(body.dark){color-scheme:dark}
+@media (prefers-color-scheme:dark){html:has(body:not([data-screen])){color-scheme:dark}}
