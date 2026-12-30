@@ -1691,3 +1691,104 @@ body[data-screen="0"] #updateNotice:not([hidden]) {
     }
   }
 }
+
+/* Keep the header space while the deferred scripts and question bank load. */
+@media screen {
+  body:not([data-screen]) header .wrap > * {
+    display: none;
+  }
+  body:not([data-screen]) header .wrap::before {
+    content: "學測++";
+    font-size: var(--section-size);
+    font-weight: 700;
+    line-height: 3.5;
+  }
+  #loading {
+    max-width: 38rem;
+    margin-inline: auto;
+    text-wrap: pretty;
+  }
+  #loading a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--navy);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 8px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--control-radius);
+  }
+  #loading.recovery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space);
+  }
+  .recovery :is(h1, p) {
+    grid-column: 1/-1;
+  }
+  #loading.recovery :is(button, p) {
+    margin: 0;
+  }
+  .recovery p:empty,
+  #draftError:empty {
+    display: none;
+  }
+  #draftError {
+    color: var(--ink);
+    border-inline-start: 3px solid var(--navy);
+    padding-inline: 10px;
+  }
+  #copyInfo {
+    white-space: pre-wrap;
+  }
+  #shareStatus {
+    min-height: 3.1em;
+    text-wrap: pretty;
+  }
+  dialog:not(.viewer) .title {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  dialog:not(.viewer) .title h1 {
+    font-size: clamp(18px, 5vw, 22px);
+    line-height: 1.45;
+    padding-block: 6px;
+  }
+  dialog .title button {
+    flex: none;
+  }
+}
+@media screen and (max-width: 480px) {
+  #loading.recovery,
+  dialog .output-tools:has(#shareLink) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #recoveryRetry,
+  #shareLink,
+  #shareLink[hidden] + #copyLink[hidden] + #copySummary {
+    grid-column: 1/-1;
+  }
+  dialog:not(.viewer) {
+    padding-inline: 16px;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  body:not([data-screen]) {
+    --base: #141414;
+    --panel: #202020;
+    --ink: #f5f4ee;
+    --navy: #b5d3ff;
+    --line: #404248;
+    --card-shadow: none;
+    color-scheme: dark;
+  }
+  body:not([data-screen]) main {
+    background: none;
+  }
+  body:not([data-screen]) .primary {
+    background: #28568c;
+  }
+}
