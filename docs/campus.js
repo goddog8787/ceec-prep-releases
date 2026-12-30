@@ -294,7 +294,7 @@ function updateFocus() {
 function changeDate() {
   popup(
     "考試倒數",
-    `<label>考試日期<input type="date" id="examDate" min="2000-01-01" max="2100-12-31" value="${state.targetDate}"></label>${ui("儲存", "saveDate", "primary wide")}`,
+    `<label>考試日期<input type="date" id="examDate" autocomplete="off" min="2000-01-01" max="2100-12-31" value="${state.targetDate}"></label>${ui("儲存", "saveDate", "primary wide")}`,
   );
 }
 const reviewFilter = { when: "all", sort: "due" };
@@ -578,7 +578,7 @@ function formulaPage() {
     chips("formula", subjectsRef, formulaSub) +
     '<label class="lookup">' +
     icon("search") +
-    '<input type="search" id="formulaFind" aria-label="搜尋公式" placeholder="跨科搜尋公式（例：貝氏、pH、星等）" value="' +
+    '<input type="search" id="formulaFind" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="搜尋公式" placeholder="跨科搜尋公式（例：貝氏、pH、星等）" value="' +
     esc(formulaTerm) +
     '"></label><p id="sum" role="status"></p><div class="list" id="formulaList"></div>';
   revealActiveChips();
@@ -698,7 +698,7 @@ function cameraPage() {
     ui(icon("image") + "相簿選取", "album", "outline") +
     '</div><input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden type="file" id="album" accept="image/*"><button type="button" hidden class="outline wide" id="cropPhoto">框選題目與增強清晰度</button></section><section class="card"><h2>考科提示</h2>' +
     select("photoSub", ["全部科目", ...names]) +
-    '<label>題目關鍵字<input type="search" id="photoTerm" placeholder="輸入題幹或選項"></label>' +
+    '<label>題目關鍵字<input type="search" id="photoTerm" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="輸入題幹或選項"></label>' +
     ui("比對題庫", "compare", "primary wide") +
     '<label>解題模式<select id="photoLevel"><option>精準解題</option><option>深度驗算（難題）</option></select></label>' +
     tutorButton() +

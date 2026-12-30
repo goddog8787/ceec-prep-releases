@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -7,6 +7,7 @@
       content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; frame-src https://gen-lang-client-0468974588.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com https://firebasevertexai.googleapis.com https://firebaseinstallations.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' blob: https://www.gstatic.com/recaptcha/; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <meta name="referrer" content="no-referrer" />
+    <meta name="format-detection" content="telephone=no" />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
@@ -16,6 +17,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="學測++" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="pwa/icon-180.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="pwa/icon-192.png" />
@@ -38,7 +40,7 @@
     <meta name="twitter:image" content="https://goddog8787.github.io/ceec-prep-releases/pwa/icon-512.png" />
     <meta name="twitter:image:alt" content="學測++ 練習中心圖示" />
     <link rel="stylesheet" href="style.css?v=17" />
-    <link rel="stylesheet" href="campus.css?v=22" />
+    <link rel="stylesheet" href="campus.css?v=23" />
     <script defer src="recovery.js?v=1"></script>
     <script defer src="pwa.js?v=4"></script>
     <script
@@ -55,19 +57,27 @@
     <script defer src="formulas.js?v=1"></script>
     <script defer src="account.js?v=5"></script>
     <script defer src="cloud.js?v=3"></script>
-    <script defer src="shared.js?v=5"></script>
-    <script defer src="media.js?v=1"></script>
+    <script defer src="shared.js?v=6"></script>
+    <script defer src="media.js?v=2"></script>
     <script defer src="study-tools.js?v=2"></script>
     <script defer src="advisor.js?v=2"></script>
-    <script defer src="campus.js?v=18"></script>
+    <script defer src="campus.js?v=19"></script>
     <script
       defer
       id="boot"
-      data-app-src="app.js?v=34"
+      data-app-src="app.js?v=35"
       src="boot.js?v=11"
     ></script>
   </head>
   <body>
+    <noscript>
+      <style>
+        .noscript-bar{margin:0;padding:1rem 1.25rem;font:1rem/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#2b2b2b;background:#f3f1ea;border-bottom:1px solid #d8d4c8}
+        .noscript-bar strong{display:block;margin-bottom:.25rem}
+        @media (prefers-color-scheme:dark){.noscript-bar{color:#e8e6e1;background:#1e1e1e;border-bottom-color:#333}}
+      </style>
+      <p class="noscript-bar"><strong>此頁需要啟用 JavaScript 才能使用。</strong>請在瀏覽器設定中開啟 JavaScript 後重新整理；若無法開啟，可改用支援 JS 的裝置或瀏覽器。</p>
+    </noscript>
     <a href="#content" class="skip">跳到主要內容</a>
     <header>
       <div class="wrap">

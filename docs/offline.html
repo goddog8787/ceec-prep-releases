@@ -1,20 +1,25 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
   <head>
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#faf9f5" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf9f5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141414" />
     <title>暫時無法載入｜學測++</title>
     <style>
+      :root {
+        color-scheme: light;
+      }
       body {
         margin: 0;
         display: grid;
         place-items: center;
         min-height: 100vh;
+        min-height: 100dvh;
         font:
           1rem/1.7 system-ui,
           sans-serif;
@@ -35,15 +40,35 @@
         line-height: 1.4;
       }
       a {
-        display: inline-block;
-        padding: 0.7em 1.3em;
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: 44px;
+        padding: 0.55em 1.3em;
         border-radius: 0.8rem;
         background: #19365c;
         color: white;
         font-weight: 700;
         text-decoration: none;
       }
+      a:focus-visible {
+        outline: 3px solid #ffb742;
+        outline-offset: 2px;
+      }
+      @media (forced-colors: active) {
+        a {
+          color: ButtonText;
+          background: ButtonFace;
+          border: 1px solid ButtonText;
+        }
+        a:focus-visible {
+          outline-color: Highlight;
+        }
+      }
       @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+        }
         body {
           background: #141414;
           color: #f5f4ee;

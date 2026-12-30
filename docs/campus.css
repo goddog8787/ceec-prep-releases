@@ -1,3 +1,5 @@
+/* Touch: no double-tap delay or grey tap flash on controls; :active gives feedback. */
+button,[role="button"],a[href],summary,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* App surfaces share the same palette on all five screens. */
 body {
   --space: 12px;

@@ -108,7 +108,7 @@ function voiceDialog(s, q) {
   popup(
     "新增語音筆記",
     `<p>錄音以 AES-256-GCM 加密，音檔與金鑰僅存於這個瀏覽器。清除網站資料會失去錄音，請勿在共用裝置錄製。文字與錄音資訊同步至 App。</p>
- <label>標題<input id="voiceTitle" maxlength="100" value="${q ? esc(q.paper.sub + " 第 " + q.n + " 題") : "複習筆記"}"></label>
+ <label>標題<input id="voiceTitle" maxlength="100" autocomplete="off" enterkeyhint="done" value="${q ? esc(q.paper.sub + " 第 " + q.n + " 題") : "複習筆記"}"></label>
  <label>筆記<textarea id="voiceText" maxlength="2000"></textarea></label>
  <p role="status" id="voiceInfo">最長 30 分鐘</p><button class="primary wide" id="voiceStart" type="button">開始錄音</button><button class="sand wide" hidden id="voiceSave" type="button">儲存筆記</button>`,
   );

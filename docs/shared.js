@@ -573,7 +573,7 @@ function studyPage() {
             )) +
         studySwitcher() +
         (page === 2 || page === 3
-          ? '<input type="search" id="studyFilter" aria-label="搜尋同步紀錄" placeholder="搜尋科目、考卷、題目或筆記">' +
+          ? '<input type="search" id="studyFilter" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="搜尋同步紀錄" placeholder="搜尋科目、考卷、題目或筆記">' +
             (page === 2
               ? '<select id="studyResolved" aria-label="複習狀態"><option>全部錯題</option><option>待複習</option><option>已掌握</option><option>今日到期</option></select><select aria-label="排序" id="studyOrder"><option>記憶曲線</option><option>複習次數</option><option>最新</option></select>'
               : "")
@@ -593,10 +593,10 @@ function studyPage() {
       chips("community", ["讀書群", "討論區"], communityTab, "segments") +
       `<div class="studyLayout"><section class="card"><h2>${group ? "建立公開讀書群" : "發起討論"}</h2><p id="byline"></p>
  <select id="studySubject" aria-label="科目">${[...names, "備考心法"].map((x) => "<option>" + x + "</option>").join("")}</select>
- <input id="studyTitle" aria-label="標題" placeholder="${group ? "群組名稱" : "討論標題"}" maxlength="${group ? 30 : 120}">
+ <input id="studyTitle" aria-label="標題" autocomplete="off" enterkeyhint="done" placeholder="${group ? "群組名稱" : "討論標題"}" maxlength="${group ? 30 : 120}">
  <textarea id="studyContent" aria-label="內容" placeholder="${group ? "讀書計畫" : "分享問題或心得"}" maxlength="${group ? 300 : 3000}"></textarea>
  ${sharedButton(group ? "建立群組" : "公開發文", "publish")}<div id="studyStatus" role="status"></div></section>
- <div><input type="search" id="studySearch" aria-label="搜尋" placeholder="搜尋科目、內容或邀請碼">${forumOptions(group)}<div id="studyList"></div></div></div>`;
+ <div><input type="search" id="studySearch" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="搜尋" placeholder="搜尋科目、內容或邀請碼">${forumOptions(group)}<div id="studyList"></div></div></div>`;
     bindDraft(s.drafts, ["studyTitle", "studySubject", "studyContent"]);
     $("#forumSubject").onchange = $("#forumFilter").onchange = () =>
       renderStudy(s);

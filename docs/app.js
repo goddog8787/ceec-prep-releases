@@ -168,7 +168,7 @@ function offerBackup() {
 $("#config").onclick = () => {
   popup(
     "學習設定",
-    `<form id="preferences" data-preview="${state.motion}"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、←/→ 切題、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">清除網站資料會移除本機進度、筆記與收藏。登入後的 App 同步狀態請到設定確認。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
+    `<form id="preferences" data-preview="${state.motion}"><label>每日答題目標<input type="number" required id="goal" min="1" max="999" step="1" inputmode="numeric" enterkeyhint="go" autocomplete="off" value="${state.goal}"></label><label class="switch">深色模式<input type="checkbox" id="dark" ${state.dark ? "checked" : ""}></label><label class="switch">放大題目、選項與筆記<input type="checkbox" id="large" ${state.large ? "checked" : ""}></label><label class="switch">數字鍵選答案、←/→ 切題、B 收藏<input type="checkbox" id="shortcuts" ${state.shortcuts !== false ? "checked" : ""}></label>${motionPicker()}<p class="muted">清除網站資料會移除本機進度、筆記與收藏。登入後的 App 同步狀態請到設定確認。</p><br><button class="primary wide">儲存設定</button></form><hr><h2>進度備份</h2><small>JSON 包含作答、筆記與設定，請妥善保管。</small><div class="list">${btn("下載進度", "export", "outline")}<label>匯入進度（JSON）<input type="file" id="restore" accept=".json,application/json"></label><span role="status" id="importStatus"></span></div><p class="muted" id="offlineStatus" role="status">${offlineStatus()}</p>` +
       (window.webApp?.instructions() || ""),
   );
   offerBackup();
@@ -360,7 +360,7 @@ function library() {
         ),
       ],
       year,
-    )}${select("source", ["所有試卷", ...catalog.sources], source)}${select("kind", ["全部題型", ...Object.values(types)], kind)}<input type="search" id="search" aria-label="搜尋題庫" placeholder="搜尋卷名、來源、題目或選項" value="${esc(search)}">${btn("清除篩選", "browse", "link")}</div><div class="list" id="results"></div>`;
+    )}${select("source", ["所有試卷", ...catalog.sources], source)}${select("kind", ["全部題型", ...Object.values(types)], kind)}<input type="search" id="search" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="搜尋題庫" placeholder="搜尋卷名、來源、題目或選項" value="${esc(search)}">${btn("清除篩選", "browse", "link")}</div><div class="list" id="results"></div>`;
   for (const [id, label] of Object.entries({
     sub: "科目",
     year: "年度",
@@ -449,7 +449,7 @@ function collection(ids) {
   main.innerHTML =
     reviewHeader() +
     (ids.length
-      ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input aria-label="搜尋題目或筆記" id="reviewSearch" type="search" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
+      ? `<div class="filters">${select("reviewSubject", ["全部科目", ...names.filter((s) => ids.some((id) => byId[id].paper.sub === s))])}<input aria-label="搜尋題目或筆記" id="reviewSearch" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="搜尋題目或筆記"></div><div class="list" id="reviewList"></div>`
       : `<div class="card empty">${icon(navicons[page])}<p>${page === 2 ? "答錯的題目會自動加入，答對後依記憶曲線安排複習。" : "作答時點選書籤，就能把題目收藏在這裡。"}</p>${btn("前往試題庫", "go:1", "primary")}</div>`);
   if (!ids.length) {
     reviewIds = [];
