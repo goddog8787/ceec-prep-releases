@@ -185,7 +185,7 @@ function dashboard() {
  ${run?.end ? '<div class="resumeNotice">倒數持續中，到時自動交卷 <b role="timer" aria-label="剩餘時間" id="resumeTime"></b></div>' : ""}
  ${run ? btn("繼續作答 · " + esc(run.name) + " " + (run.pos + 1) + "/" + run.ids.length, "go:5", "primary wide") : ""}
  ${state.lastResult && !run?.exam ? btn("考後回顧 · " + esc(state.lastResult.name), "lastResult", "outline wide") : ""}
- <div class="catalog"><label class="lookup">${icon("search")}<input id="findPaper" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="搜尋試卷" placeholder="搜尋試卷（北模、115）" value="${esc(filters.term)}"><button type="button" id="clearFind" aria-label="清除搜尋" ${filters.term ? "" : "hidden"}>${icon("x")}</button><kbd class="searchHint" aria-hidden="true">/</kbd></label>
+ <div class="catalog"><label class="lookup">${icon("search")}<input id="findPaper" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" autocapitalize="none" aria-label="搜尋試卷" aria-keyshortcuts="/ Control+K Meta+K" placeholder="搜尋試卷（北模、115）" value="${esc(filters.term)}"><button type="button" id="clearFind" aria-label="清除搜尋" ${filters.term ? "" : "hidden"}>${icon("x")}</button><kbd class="searchHint" aria-hidden="true">/</kbd></label>
  ${chips("source", sources, ["", "正式試題", "其他試卷", "全部模考", "原創模考", ...catalog.sources.slice(4)].indexOf(filters.source))}
  ${chips("year", ["全部年份", ...years.map((y) => y + "年")], years.indexOf(filters.year) + 1)}
  ${chips("subject", ["全部", ...names], names.indexOf(filters.sub) + 1)}</div>

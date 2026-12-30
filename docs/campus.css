@@ -2064,3 +2064,8 @@ body .catalog .chips::after{content:"";flex:none;width:20px}
   body .bar div,body .paperProgress i{background:Highlight}
   :focus-visible{outline:2px solid Highlight;outline-offset:2px}
 }
+
+/* Search box: custom clear button replaces native one; single focus ring. */
+#findPaper::-webkit-search-cancel-button,#findPaper::-webkit-search-decoration{display:none;-webkit-appearance:none}
+.lookup input:focus-visible{outline:none}
+@media (forced-colors:active){.lookup:focus-within{outline:2px solid Highlight;outline-offset:2px}}
