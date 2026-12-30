@@ -709,8 +709,14 @@ function questionContent(q, mode = "quiz") {
       const label = "第 " + q.n + " 題附圖 " + (index + 1);
       if (mode === "print")
         return `<img src="images/${esc(file)}" alt="${label}（無法載入，請連線後再印）">`;
-      return `<button type="button" class="figure" aria-label="${label}，查看原圖" data-action="figure">
-      <img decoding="async" ${mode === "review" ? 'loading="lazy" fetchpriority="low"' : 'fetchpriority="high"'} src="images/${esc(file)}" alt="${label}">
+      const size = typeof figureSizes !== "undefined" && figureSizes[file];
+      // WebKit renders a failed image as a square even with an explicit ratio.
+      const placeholder = size
+        ? `<i aria-hidden="true" style="width:${size[0]}px;aspect-ratio:${size[0]}/${size[1]}"></i>`
+        : "";
+      return `<button type="button" class="figure pending" aria-busy="true" aria-label="${label}，載入中" data-action="figure">
+      ${placeholder}<img decoding="async" ${mode === "review" ? 'loading="lazy" fetchpriority="low"' : 'fetchpriority="high"'} src="images/${esc(file)}" alt="${label}">
+      <span aria-hidden="true">題圖載入中…</span>
     </button>`;
     })
     .join("");
@@ -718,23 +724,33 @@ function questionContent(q, mode = "quiz") {
     ? figures + stem
     : stem + figures;
 }
-function figureFailed(img) {
+function figureState(img, state) {
   const button = img.closest("button");
-  button.classList.add("failed");
-  button.setAttribute("aria-label", img.alt + "載入失敗，重試");
-  img.hidden = true;
-  button.append(img.alt + "載入失敗，點此重試");
+  const pending = state === "pending";
+  const failed = state === "failed";
+  button.classList.toggle("pending", pending);
+  button.classList.toggle("failed", failed);
+  button.setAttribute("aria-busy", String(pending));
+  const status = pending ? "題圖載入中…" : failed ? "載入失敗，點此重試" : "查看原圖";
+  button.setAttribute("aria-label", img.alt + "，" + status);
+  button.querySelector("span").textContent = status;
 }
-function openFigure(button) {
+async function openFigure(button) {
   const img = button.querySelector("img");
-  if (img.hidden) {
-    button.replaceChildren(img);
-    button.classList.remove("failed");
-    button.setAttribute("aria-label", img.alt + "，查看原圖");
-    img.hidden = false;
+  if (button.classList.contains("failed")) {
+    figureState(img, "pending");
     img.src = img.src;
     return;
   }
+  if (!img.complete) {
+    try {
+      await img.decode();
+    } catch {
+      return; // The image error handler offers a retry.
+    }
+    if (!button.isConnected || modal.open || document.activeElement !== button) return;
+  }
+  if (!img.naturalWidth) return;
   // Reuse the decoded resource at its intrinsic dimensions.
   const original = img.cloneNode();
 
@@ -1264,7 +1280,15 @@ document.addEventListener("keydown", (e) => {
     if (q.o[index]) {
       e.preventDefault();
       choose(index);
-      document.querySelectorAll(".option")[index]?.focus();
+      const option = document.querySelectorAll(".option")[index];
+      if (!option) return;
+      // Enter on a deselected button would toggle it back on.
+      if (option.getAttribute("aria-pressed") === "true") option.focus();
+      else {
+        const selected = $('.option[aria-pressed="true"]');
+        if (selected) selected.focus();
+        else focusContent(option.parentElement);
+      }
     }
   }
 });
@@ -1303,6 +1327,13 @@ const actions = {
     const content = button.nextElementSibling;
     content.hidden = !content.hidden;
     button.setAttribute("aria-expanded", !content.hidden);
+    if (!content.hidden) {
+      const nav = $("nav").getBoundingClientRect();
+      const bottom = nav.bottom >= innerHeight ? nav.top : innerHeight;
+      const rect = content.getBoundingClientRect();
+      if (rect.top + Math.min(120, rect.height) > bottom)
+        button.scrollIntoView({ block: "start" });
+    }
   },
   filterResult,
   retry: () => retryItems(false),
@@ -1349,13 +1380,16 @@ document.addEventListener("click", (event) => {
   const [name, index] = button.dataset.action.split(":");
   if (Object.hasOwn(actions, name)) actions[name](Number(index), button);
 });
-document.addEventListener(
-  "error",
-  (event) => {
-    if (event.target.matches?.(".figure img")) figureFailed(event.target);
-  },
-  true,
-);
+for (const type of ["load", "error"]) {
+  document.addEventListener(
+    type,
+    ({ target }) => {
+      if (target.matches?.(".figure img"))
+        figureState(target, type === "load" ? "ready" : "failed");
+    },
+    true,
+  );
+}
 document.addEventListener("input", ({ target }) => {
   if (target.matches("textarea[data-draft]")) {
     if (expireIfDue()) return;
@@ -1456,7 +1490,7 @@ if (location.protocol !== "file:" && "serviceWorker" in navigator) {
     if (status) status.textContent = offlineStatus();
     // The first quiz can open while the worker is still installing.
     for (const img of document.querySelectorAll(".quiz .figure img")) {
-      if (!img.hidden) fetch(img.src).catch(() => {});
+      if (!img.closest(".failed")) fetch(img.src).catch(() => {});
     }
   });
   window.addEventListener(

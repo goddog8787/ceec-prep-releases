@@ -29,6 +29,9 @@ def check(page, url):
                 const img = new Image()
                 img.src = 'images/'+file
                 await img.decode()
+                const [w,h] = figureSizes[file]
+                if (w !== img.naturalWidth || h !== img.naturalHeight)
+                    throw new Error(file)
             }))
         }
         return files.length
