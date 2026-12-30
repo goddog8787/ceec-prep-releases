@@ -20,6 +20,9 @@ def check(browser, url):
     press(str(bad))
     assert p.locator(".option.on small").all_text_contents() == ["已選", "已選"]
     assert not p.locator(".explanation,.feedback,.option.good,.option.bad").count()
+    press(str(bad))
+    assert js("document.activeElement.matches('.option.on') && run.choice.length===1")
+    press(str(bad))
     p.focus(".submit")
     assert js("""!document.activeElement.dispatchEvent(new KeyboardEvent("keydown",
         {key:"Enter", repeat:true, bubbles:true, cancelable:true}))""")
@@ -27,9 +30,12 @@ def check(browser, url):
     press("Enter")
     assert set(p.locator(".option small").all_text_contents()) >= {"選對", "漏選", "誤選"}
     assert p.is_hidden(".explanation div")
+    js("$('.explanation button').scrollIntoView({block:'end'})")
     p.focus(".explanation button")
     press("Enter")
     assert p.is_visible(".explanation div") and js("page===5")
+    assert js("""$('.explanation div').getBoundingClientRect().top <
+        $('nav').getBoundingClientRect().top - 20""")
     p.tap('[data-action="next"]')
     js("""start([all[0],all.find(q=>!q.auto),all[1]],'計時模擬',5,true);jump(2)""")
     assert js("$('.quiz .bar div').style.width") == "0%"
@@ -69,6 +75,22 @@ def check(browser, url):
     p.tap('[data-action="assessRight:1"]')
     assert js("state.lastResult.items.map(i=>i.ok)") == [None, True, False]
     assert js("state.log.length===3 && interval===null && document.body.scrollWidth<=320")
+    for count, decision in enumerate(["false", "true"], 4):
+        js("""start([all.find(q=>q.auto && q.t==='MULTI' && q.a.length>1)],
+            '確認時到期',5,true)""")
+        for key in ["1", "2", "2", "Enter"]:
+            press(key)
+        assert p.is_visible("#sheetTime")
+        assert js("run.responses[0].choice.length===1")
+        js("""decision=>{
+            const original=window.confirm
+            window.confirm=()=>{run.end=Date.now()-1;return decision}
+            try {handIn();tick()} finally {window.confirm=original}
+        }""", decision == "true")
+        assert js("""!modal.open && !run && interval===null && state.lastResult.timeout &&
+            !!state.lastResult.items[0].answer""")
+        p.reload()
+        assert js("state.log.length") == count
     assert not errors, errors
     print(browser.browser_type.name, "option states, explanation, timer, review filters OK")
 

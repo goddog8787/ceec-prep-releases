@@ -24,6 +24,11 @@ def check(browser, url):
         more.press("Enter")
         assert p.is_visible(".recap details[open]")
         assert js("document.activeElement===document.querySelectorAll('.recap')[20].querySelector('button')")
+        p.keyboard.press("Enter")
+        assert p.inner_text('[data-ui="review:1"]')=="收藏 64"
+        p.keyboard.press("Enter")
+        assert p.inner_text('[data-ui="review:1"]')=="收藏 65"
+        assert p.is_visible(".recap details[open]")
         assert js("outputQuestions().length===1000 && document.body.scrollWidth<=innerWidth")
         p.fill("#reviewSearch","搜尋測試")
         assert js("outputQuestions().length===65")
@@ -32,10 +37,13 @@ def check(browser, url):
         js("go(3)")
         p.fill("#reviewSearch","搜尋測試")
         more.press("Enter")
+        removed = js("document.activeElement.dataset.ui")
+        following = js("document.querySelectorAll('.recap')[21].querySelector('button').dataset.ui")
         p.keyboard.press("Enter")
         assert p.input_value("#reviewSearch")=="搜尋測試"
-        assert js("""state.stars.length===64 && !state.stars.includes(all[20].id)
-          && document.activeElement.dataset.ui==='star:21'""")
+        assert js("state.stars.length") == 64
+        assert not js("key=>state.stars.includes(all[Number(key.split(':')[1])].id)", removed)
+        assert js("document.activeElement.dataset.ui") == following
         p.close()
     print(browser.browser_type.name,"review batches, keyboard, search and full output pool OK")
 

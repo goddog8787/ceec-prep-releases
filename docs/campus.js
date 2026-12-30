@@ -918,10 +918,13 @@ document.addEventListener("click", async (event) => {
           .map((id) => byId[id]),
         "到期複習",
       );
-    case "star":
+    case "star": {
       toggle(state.stars, all[i].id);
       b.setAttribute("aria-pressed", String(state.stars.includes(all[i].id)));
+      const tab = $('[data-ui="review:1"]');
+      if (tab) tab.textContent = "收藏 " + state.stars.length;
       return;
+    }
     case "stats":
       statTab = i;
       return go(4);

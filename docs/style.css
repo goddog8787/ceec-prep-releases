@@ -394,6 +394,7 @@ label input {
   margin: 18px 0;
 }
 .figure {
+  position: relative;
   width: 100%;
   min-height: 44px;
   padding: 0;
@@ -409,13 +410,30 @@ label input {
   min-width: 0;
   background: white;
 }
-.figure.failed {
-  padding: 12px;
-  cursor: pointer;
-  border: 1px dashed currentColor;
+.figure:is(.pending, .failed) img {
+  position: absolute;
+  visibility: hidden;
 }
-.figure img[hidden] {
+.figure > i {
+  max-width: 100%;
+}
+.figure:not(.pending, .failed) > i,
+.figure > span {
   display: none;
+}
+.figure:is(.pending, .failed) > span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--soft);
+  color: var(--sub);
+  font-size: 14px;
+}
+.figure.failed > span {
+  border: 1px dashed currentColor;
+  cursor: pointer;
 }
 dialog.viewer {
   width: fit-content;
