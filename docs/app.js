@@ -271,7 +271,7 @@ function landscape() {
 }
 function scoreDial(correct, graded) {
   const percent = graded ? Math.round((100 * correct) / graded) : null;
-  return `<div class="score-dial">
+  return `<div class="score-dial" style="--p:${percent || 0}">
     <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="50"/>
       <circle class="score-arc" cx="56" cy="56" r="50" pathLength="100" stroke-dasharray="${percent || 0} 100"/>
     </svg>

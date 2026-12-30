@@ -2235,3 +2235,20 @@ body[data-motion="off"] .inlineAnalysis.generating::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .skHint, .skReload { opacity: 1; visibility: visible; transition: none; }
 }
+
+/* Score dial arc sweeps from empty to the result on the outcome screen.
+   The percent text itself is correct immediately (no count-up). CSS
+   dasharray overrides the presentation attribute only while animating
+   contexts apply; off/reduced-motion keeps the static attribute arc. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  body[data-motion="flow"] .score-arc,
+  body[data-motion="quiet"] .score-arc {
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc((100 - var(--p, 0)) * 1px);
+    animation: scoreSweep 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  body[data-motion="quiet"] .score-arc { animation-duration: 450ms; }
+}
+@keyframes scoreSweep {
+  from { stroke-dashoffset: 100px; }
+}
