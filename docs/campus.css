@@ -2188,3 +2188,50 @@ body[data-motion="off"] .inlineAnalysis.generating [role="status"]::after {
   animation: none;
 }
 body[data-motion="off"] .inlineAnalysis.generating::after { display: none; }
+
+/* Loading skeleton: shimmer bars while the question bank loads, so the
+   first paint feels alive instead of a blank text card. Ambient loop is
+   slower than UI transitions; reduced-motion gets static bars and the
+   reload link immediately. Reload link stays visibility:hidden (not
+   keyboard-focusable) until 6s, so it never invites an early tap. */
+.skeleton { display: grid; gap: 10px; }
+.skBar, .skTile {
+  display: block;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 72%, var(--soft));
+}
+.skBar { height: 14px; }
+.skBar:first-child { height: 18px; }
+.skGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px;
+}
+.skTile { height: 72px; border-radius: 14px; }
+.skStatus { font-weight: 600; }
+.skHint, .skReload {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 240ms ease-out, visibility 0s linear 240ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skBar, .skTile {
+    background-image: linear-gradient(100deg, transparent 35%,
+      color-mix(in srgb, var(--accent) 16%, transparent) 50%, transparent 65%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: skShimmer 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .skHint, .skReload { animation: skLateIn 240ms ease-out 6s forwards; }
+}
+@keyframes skShimmer {
+  from { background-position: 140% 0; }
+  to { background-position: -60% 0; }
+}
+@keyframes skLateIn {
+  to { opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skHint, .skReload { opacity: 1; visibility: visible; transition: none; }
+}

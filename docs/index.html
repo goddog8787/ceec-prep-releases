@@ -40,7 +40,7 @@
     <meta name="twitter:image" content="https://goddog8787.github.io/ceec-prep-releases/pwa/icon-512.png" />
     <meta name="twitter:image:alt" content="學測++ 練習中心圖示" />
     <link rel="stylesheet" href="style.css?v=17" />
-    <link rel="stylesheet" href="campus.css?v=24" />
+    <link rel="stylesheet" href="campus.css?v=25" />
     <script defer src="recovery.js?v=1"></script>
     <script defer src="pwa.js?v=4"></script>
     <script
@@ -105,9 +105,18 @@
     </aside>
     <main class="wrap" id="content" tabindex="-1" aria-busy="true">
       <div class="card empty" role="status" id="loading">
-        正在載入題庫…
-        <p>若長時間沒有反應，請確認網路連線。</p>
-        <a href="" class="outline">重新載入</a>
+        <div class="skeleton" aria-hidden="true">
+          <span class="skBar" style="width: 46%"></span>
+          <span class="skBar" style="width: 88%"></span>
+          <span class="skBar" style="width: 72%"></span>
+          <span class="skGrid">
+            <span class="skTile"></span><span class="skTile"></span>
+            <span class="skTile"></span><span class="skTile"></span>
+          </span>
+        </div>
+        <p class="skStatus">正在載入題庫…</p>
+        <p class="skHint">若長時間沒有反應，請確認網路連線。</p>
+        <a href="" class="outline skReload">重新載入</a>
       </div>
     </main>
     <span id="timerAlert" class="srTitle" role="status"></span>
