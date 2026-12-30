@@ -223,15 +223,17 @@ document.addEventListener("click", async (e) => {
     key = b.dataset.record;
   if (run?.exam) return alert("請交卷後再使用 AI。");
   if (!s) {
-    popup(
-      "AI 學習助手",
-      "<p>請先到設定使用 Google 登入。</p>" +
-        '<button type="button" id="advisorLogin" class="primary">前往登入</button>',
-    );
-    $("#advisorLogin").onclick = () => {
-      modal.close();
-      go(9);
-    };
+    // Inline prompt under the button; AI analysis never opens a modal.
+    b.parentElement.querySelector(":scope > .inlineAnalysis")?.remove();
+    const panel = document.createElement("details");
+    panel.className = "analysis inlineAnalysis";
+    panel.open = true;
+    panel.innerHTML =
+      "<summary>AI 學習助手</summary><p>請先到設定使用 Google 登入，登入後回到這裡再按一次即可原地生成。</p>" +
+      '<button type="button" class="primary wide">前往登入</button>';
+    b.after(panel);
+    panel.querySelector("button").onclick = () => go(9);
+    panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
     return;
   }
   if (s.busy && ["graded", "result"].includes(kind)) {
@@ -243,7 +245,6 @@ document.addEventListener("click", async (e) => {
       !b.isConnected ||
       s !== shared ||
       run?.exam ||
-      modal.open ||
       expireIfDue()
     )
       return;
@@ -262,10 +263,13 @@ document.addEventListener("click", async (e) => {
           : kind === "paper"
             ? "試卷文字與解析"
             : "題目、選項、附圖、作答及參考答案";
-  const panel = document.createElement("section");
-  panel.className = "analysis";
+  const panel = document.createElement("details");
+  panel.className = "analysis inlineAnalysis";
+  panel.open = true;
   panel.innerHTML =
-    "<small>將" +
+    "<summary>" +
+    esc(task.title) +
+    ' · <span class="analysisState">生成中…</span></summary><small>將' +
     hint +
     "送給 Google Gemini。AI 可能答錯，請核對。" +
     (task.row
@@ -276,18 +280,18 @@ document.addEventListener("click", async (e) => {
     '</small><p role="status"></p><div class="analysisText"></div><button type="button" class="primary wide">' +
     (task.row?.aiAnalysis ? "重新解析並更新" : "開始分析") +
     "</button>";
-  if (inside) {
-    const old = inside.querySelector(".analysis");
-    if (old?.querySelector("button:disabled")) return;
-    old?.remove();
-    inside.append(panel);
-    panel.scrollIntoView({ block: "nearest" });
-  } else {
-    popup(task.title, "");
-    modal.append(panel);
-  }
+  // Always generate in place, directly under the tapped button (even when
+  // that button lives inside a discussion dialog): no new modal, ever.
+  const host =
+    b.closest("section, article, li, .sheetCard, .card") || b.parentElement;
+  const old = host.querySelector(":scope .inlineAnalysis");
+  if (old?.classList.contains("generating")) return;
+  old?.remove();
+  b.after(panel);
+  panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   const out = panel.querySelector(".analysisText"),
     label = panel.querySelector("p"),
+    stateLabel = panel.querySelector(".analysisState"),
     send = panel.querySelector("button");
   out.textContent = task.row?.aiAnalysis || "";
   let pending;
@@ -314,11 +318,11 @@ document.addEventListener("click", async (e) => {
     if (send.disabled) return;
     send.disabled = true;
     panel.classList.add("generating");
-    const active = () =>
-      modal.open && panel.isConnected && (!inside || s.thread);
+    const active = () => panel.isConnected && (!inside || s.thread);
     try {
       if (!pending) {
         label.textContent = "AI 分析中…";
+        stateLabel.textContent = "生成中…";
         const text = await askGemini(
           s,
           task.instruction + "\n資料\n" + JSON.stringify(task.data),
@@ -336,18 +340,28 @@ document.addEventListener("click", async (e) => {
         if (shared !== s || s.auth.currentUser?.uid !== s.uid || run?.exam)
           throw Error("changed");
         label.textContent = "正在同步錯題…";
+        stateLabel.textContent = "同步中…";
         await s.store.analysis(task.row, pending);
         label.textContent = "已同步至 App 錯題本";
-      } else label.textContent = "分析完成";
+        stateLabel.textContent = pending.conceptTag || "完成";
+        host
+          .querySelectorAll(":scope details.analysis:not(.inlineAnalysis)")
+          .forEach((el) => el.remove());
+      } else {
+        label.textContent = "分析完成";
+        stateLabel.textContent = "完成";
+      }
       send.hidden = true;
     } catch (err) {
       if (err.message === "conflict") {
         label.textContent = "錯題已被修改或刪除，未覆蓋新版本。請重新開啟。";
+        stateLabel.textContent = "未同步";
         send.hidden = true;
       } else {
         label.textContent = pending
           ? "解析已生成，尚未同步。可重試儲存，不會再次呼叫 AI。"
           : aiError(err);
+        stateLabel.textContent = "需要重試";
         send.textContent = pending ? "重試儲存" : "重試分析";
         send.hidden = false;
       }
