@@ -702,6 +702,7 @@ function start(qs, name, mins = 0, exam = false) {
     draft: "",
   };
   save();
+  syncWakeLock();
   go(5);
 }
 // 原卷截圖保留公式與排版。其他插圖仍緊接在題幹之後。
@@ -896,6 +897,33 @@ function expireIfDue() {
   finish(true);
   return true;
 }
+// Keep the screen awake during a timed run; silently unsupported elsewhere.
+let wakeSentinel = null;
+let wakePending = false;
+function syncWakeLock() {
+  const want =
+    run?.end > Date.now() && document.visibilityState === "visible";
+  if (!want) {
+    wakeSentinel?.release().catch(() => {});
+    wakeSentinel = null;
+    return;
+  }
+  if (wakeSentinel || wakePending || !navigator.wakeLock) return;
+  wakePending = true;
+  navigator.wakeLock
+    .request("screen")
+    .then((sentinel) => {
+      wakeSentinel = sentinel;
+      sentinel.addEventListener("release", () => {
+        if (wakeSentinel === sentinel) wakeSentinel = null;
+      });
+      if (!(run?.end > Date.now())) syncWakeLock();
+    })
+    .catch(() => {})
+    .finally(() => {
+      wakePending = false;
+    });
+}
 function tick() {
   if (!run?.end || expireIfDue()) return;
   const left = Math.max(0, Math.ceil((run.end - Date.now()) / 1000));
@@ -909,6 +937,7 @@ function tick() {
 }
 window.addEventListener("pageshow", tick);
 document.addEventListener("visibilitychange", () => {
+  syncWakeLock();
   if (!document.hidden) tick();
 });
 function examControls() {
@@ -1068,6 +1097,7 @@ function finish(timeout = false) {
   state.lastResult = { name: run.name, timeout, items };
   state.showResult = true;
   run = null;
+  syncWakeLock();
   save();
   results();
 }
