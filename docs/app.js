@@ -75,11 +75,9 @@ function popup(name, content) {
       ? `${(100 * (source.left + source.width / 2)) / innerWidth}% ${(100 * (source.top + source.height / 2)) / innerHeight}%`
       : "center",
   );
-  modal.showModal();
-  if (replacing) {
-    modal.scrollTop = 0;
-    modal.querySelector("button").focus({ preventScroll: true });
-  }
+  if (!replacing) modal.showModal();
+  modal.scrollTop = 0;
+  if (replacing) modal.querySelector("button").focus({ preventScroll: true });
 }
 // Native fragment navigation would replace the shared question ID.
 $(".skip").onclick = (event) => {
@@ -712,7 +710,7 @@ function questionContent(q, mode = "quiz") {
     .map((file, index) => {
       const label = "第 " + q.n + " 題附圖 " + (index + 1);
       if (mode === "print")
-        return `<img src="images/${esc(file)}" alt="${label}（無法載入，請連線後再印）">`;
+        return `<img loading="eager" fetchpriority="high" src="images/${esc(file)}" alt="${label}（無法載入，請連線後再印）">`;
       const size = typeof figureSizes !== "undefined" && figureSizes[file];
       // WebKit renders a failed image as a square even with an explicit ratio.
       const placeholder = size
@@ -924,9 +922,27 @@ function syncWakeLock() {
       wakePending = false;
     });
 }
+let warnedEnd = 0,
+  warned10End = 0;
+function announceTimer(text) {
+  const live = $("#timerAlert");
+  if (!live) return;
+  live.textContent = "";
+  requestAnimationFrame(() => {
+    live.textContent = text;
+  });
+}
 function tick() {
   if (!run?.end || expireIfDue()) return;
   const left = Math.max(0, Math.ceil((run.end - Date.now()) / 1000));
+  if (left <= 60 && warnedEnd !== run.end) {
+    warnedEnd = run.end;
+    announceTimer("剩餘一分鐘，請儘快作答。");
+  }
+  if (left <= 10 && warned10End !== run.end) {
+    warned10End = run.end;
+    announceTimer("還剩十秒，即將交卷。");
+  }
   const text = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
   for (const timer of document.querySelectorAll(
     "#time, #sheetTime, #resumeTime",
