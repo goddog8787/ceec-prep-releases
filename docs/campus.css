@@ -3363,3 +3363,45 @@ body[data-motion="off"] .advisorButton:not(:disabled):active { transform: none; 
   font-variant-numeric: tabular-nums lining-nums;
   max-width: 100%;
 }
+
+/* 18:38 round c1: empty-state balanced text + narrow padding (model patch as-is). */
+.empty p {
+  text-wrap: balance;
+  line-height: 1.7;
+  max-width: 34em;
+  margin-inline: auto;
+}
+@media (max-width: 520px) {
+  .empty { padding-inline: 18px; }
+}
+
+/* 18:38 round c3: result summary touch target + feedback (AMD chief, flex dropped). */
+.resultList summary {
+  min-height: 40px;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+  transition: background-color 180ms ease, transform 120ms ease;
+}
+.resultList summary:hover { background-color: var(--soft); }
+.resultList summary:active { transform: scale(.99); }
+.resultList summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .resultList summary { transition: none; }
+  .resultList summary:active { transform: none; }
+}
+body[data-motion="off"] .resultList summary { transition: none; }
+body[data-motion="off"] .resultList summary:active { transform: none; }
+
+/* 18:38 round c5: explanation toggle feedback (Databricks, glow/!important dropped). */
+.explanation button,
+.explanation button::after { transition: transform 200ms ease, color 200ms ease, border-color 200ms ease; }
+.explanation button:hover { border-color: var(--accent); }
+.explanation button:active { transform: scale(.99); }
+.explanation button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body[data-motion="off"] .explanation button,
+body[data-motion="off"] .explanation button::after { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .explanation button, .explanation button::after { transition: none; }
+  .explanation button:active { transform: none; }
+}
+body[data-motion="off"] .explanation button:active { transform: none; }
