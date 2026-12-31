@@ -2857,3 +2857,101 @@ body.dark header nav::before {
       var(--gold)) center/78% 100% no-repeat;
   clip-path: inset(0 11% round 30px);
 }
+
+/* Heatmap cells (2026-12-31): empty days were --line on a white card and
+   nearly vanished; an inset hairline keeps the grid readable without
+   changing cell size. Desktop hover lifts the day under the cursor;
+   touch devices never trigger it. Legend swatches match the cells. */
+.heatmap span,
+.heatLegend span {
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgb(21 52 87 / .14);
+}
+body.dark .heatmap span,
+body.dark .heatLegend span {
+  box-shadow: inset 0 0 0 1px rgb(181 211 255 / .16);
+}
+@media (hover: hover) and (pointer: fine) {
+  .heatmap span {
+    transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+  }
+  .heatmap span:hover {
+    transform: scale(1.14);
+    filter: brightness(.92);
+    box-shadow: inset 0 0 0 1px rgb(21 52 87 / .28),
+      0 2px 8px rgb(21 52 87 / .28);
+    position: relative;
+    z-index: 2;
+  }
+  body.dark .heatmap span:hover {
+    filter: brightness(1.18);
+    box-shadow: inset 0 0 0 1px rgb(181 211 255 / .34),
+      0 2px 8px rgb(0 0 0 / .45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heatmap span { transition: none; }
+  .heatmap span:hover { transform: none; filter: none; }
+}
+body[data-motion="off"] .heatmap span { transition: none; }
+body[data-motion="off"] .heatmap span:hover { transform: none; filter: none; }
+
+/* Counter tiles (2026-12-31): tabular numerals stop the count jittering
+   as it changes, the navy bold number separates from its label, and an
+   inset hairline gives the --soft tile an edge on white cards. */
+.counters span {
+  padding: 8px 4px;
+  min-width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 10%, transparent);
+}
+.counters b {
+  color: var(--navy);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Metrics row + dash links (2026-12-31): tabular numerals keep the
+   three columns from breathing as counts change; the divider becomes a
+   short inset rule instead of a full-height table line (the old
+   border-left must go or both lines show). Dash links get a 40px touch
+   height with hover/focus feedback. */
+.metrics b {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
+.metrics > * { min-width: 0; }
+.metrics > * + * {
+  border-left: none;
+  position: relative;
+}
+.metrics > * + *::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: var(--line);
+}
+.dashLinks .link {
+  min-height: 40px;
+  padding: 8px 6px;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dashLinks .link { transition: color 150ms ease; }
+  .dashLinks .link:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+}
+.dashLinks .link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashLinks .link { transition: none; }
+}
+body[data-motion="off"] .dashLinks .link { transition: none; }
