@@ -3405,3 +3405,18 @@ body[data-motion="off"] .explanation button::after { transition: none; }
   .explanation button:active { transform: none; }
 }
 body[data-motion="off"] .explanation button:active { transform: none; }
+
+/* 19:00 round c1: heat legend balanced, swatches fixed (Databricks; first-child selector corrected to span). */
+.heatLegend { text-wrap: balance; }
+.heatLegend small { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.heatLegend span { flex: none; }
+@media (max-width: 520px) { .heatLegend { gap: 3px 8px; } }
+
+/* 19:00 round c3: target summary fits 320px settings (Databricks). */
+@media (max-width: 520px) {
+  .targetSummary { font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* 19:00 round c5: week chart labels stay one line (Databricks; global reduced-motion override dropped). */
+.week .columns small { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.week .column { border-radius: 6px 6px 0 0; }
