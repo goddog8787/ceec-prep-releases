@@ -2994,3 +2994,47 @@ body[data-motion="off"] .sheetCard:hover { transition: none; transform: none; }
   min-height: 1.15em;
 }
 .stats .card { gap: 2px; }
+
+/* 16:15 free-model round: chips snap/touch, sheet buttons, overview pair.
+   Mandatory snap softened to proximity; will-change/width resets dropped. */
+body .catalog .chips {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1px;
+  padding-right: 28px;
+}
+body .chips button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  scroll-snap-align: start;
+  touch-action: manipulation;
+}
+.sheetCard .pair > button {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sheetCard .pair > button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, .12);
+  }
+}
+.sheetCard .pair > button:active { transform: scale(.98); box-shadow: 0 1px 3px rgba(15, 23, 42, .10); }
+.sheetCard .pair > button:focus-visible,
+.overview .pair > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.overview .pair > button {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  transition: transform 180ms ease;
+}
+.overview .pair > button svg { flex-shrink: 0; }
+.overview .pair > button:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  .sheetCard .pair > button, .overview .pair > button { transition: none; transform: none; }
+}
+body[data-motion="off"] .sheetCard .pair > button,
+body[data-motion="off"] .overview .pair > button { transition: none; transform: none; }
