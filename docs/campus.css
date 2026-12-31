@@ -3306,3 +3306,60 @@ body[data-motion="off"] .sheetTools button:active { transform: none; }
 @media (max-width: 360px) {
   .metrics b { font-size: clamp(1.25rem, 6vw, 1.5rem); }
 }
+
+/* 18:12 round c1: result secondary buttons feedback (AMD chief).
+   Focus ring via outline for consistency; redundant dark selector dropped. */
+.resultActions button:not(.primary):not(:disabled) {
+  transition: border-color 180ms ease, background-color 180ms ease, transform 120ms ease;
+}
+.resultActions button:not(.primary):hover:not(:disabled) {
+  border-color: var(--accent);
+  background-color: var(--soft);
+}
+.resultActions button:not(.primary):active:not(:disabled) { transform: scale(.98); }
+.resultActions button:not(.primary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 360px) {
+  .resultActions button:not(.primary) { max-width: 100%; min-width: 0; box-sizing: border-box; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .resultActions button:not(.primary) { transition: none; }
+  .resultActions button:not(.primary):active { transform: none; }
+}
+body[data-motion="off"] .resultActions button:not(.primary) { transition: none; }
+body[data-motion="off"] .resultActions button:not(.primary):active { transform: none; }
+
+/* 18:12 round c3: advisor button feedback. Model's invalid
+   @media-in-selector-list fixed, nowrap dropped (320px overflow risk),
+   focus ring via outline. */
+.advisorButton:not(:disabled) {
+  transition: border-color 180ms ease, background-color 180ms ease, transform 120ms ease;
+  text-wrap: balance;
+}
+.advisorButton:not(:disabled):hover {
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--soft));
+}
+body.dark .advisorButton:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--accent) 15%, var(--soft));
+}
+.advisorButton:not(:disabled):active { transform: scale(.985); }
+.advisorButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .advisorButton:not(:disabled) { transition: none; }
+  .advisorButton:not(:disabled):active { transform: none; }
+}
+body[data-motion="off"] .advisorButton:not(:disabled) { transition: none; }
+body[data-motion="off"] .advisorButton:not(:disabled):active { transform: none; }
+
+/* 18:12 round c5: pill badge text balance + tabular numbers (model patch as-is). */
+.pill {
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums lining-nums;
+  max-width: 100%;
+}
