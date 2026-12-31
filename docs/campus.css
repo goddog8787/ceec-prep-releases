@@ -3135,3 +3135,62 @@ nav button.on svg { transform: scale(1.08); }
 }
 body[data-motion="off"] nav button svg { transition: none; }
 body[data-motion="off"] nav button.on svg { transform: none; }
+
+/* 17:00 round c1: overview pair chevron slides on hover/active,
+   keyboard focus ring. Model's flex-wrap (pair is grid), hard-coded
+   blue and !important dropped; accent var keeps theme coherence. */
+.overview .pair > button { transition: box-shadow 180ms ease; }
+.overview .pair > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.overview .pair > button svg:last-child:not(:first-child) {
+  transition: transform 180ms ease, opacity 180ms ease;
+  opacity: .75;
+}
+.overview .pair > button:hover svg:last-child:not(:first-child),
+.overview .pair > button:active svg:last-child:not(:first-child),
+.overview .pair > button:focus-visible svg:last-child:not(:first-child) {
+  transform: translateX(2px);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .overview .pair > button,
+  .overview .pair > button svg:last-child:not(:first-child) { transition: none; }
+  .overview .pair > button:hover svg:last-child:not(:first-child),
+  .overview .pair > button:active svg:last-child:not(:first-child) { transform: none; }
+}
+body[data-motion="off"] .overview .pair > button,
+body[data-motion="off"] .overview .pair > button svg:last-child:not(:first-child) { transition: none; }
+body[data-motion="off"] .overview .pair > button:hover svg:last-child:not(:first-child),
+body[data-motion="off"] .overview .pair > button:active svg:last-child:not(:first-child) { transform: none; }
+
+/* 17:00 round c3: selected filter chip reads at a glance while
+   scrolling. Model's invalid @media-in-selector-list and 320px cap
+   dropped; transition on base so deselect fades too. */
+body .chips button {
+  transition: box-shadow 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+body .chips button[aria-pressed="true"] {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(21, 52, 87, .28), 0 1px 3px rgba(21, 52, 87, .14);
+}
+body.dark .chips button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32), 0 1px 3px rgba(0, 0, 0, .35);
+}
+@media (prefers-reduced-motion: reduce) { body .chips button { transition: none; } }
+body[data-motion="off"] .chips button { transition: none; }
+
+/* 17:00 round c5: segment switch fades instead of snapping.
+   Model's reserved check space / gold recolor / invalid media
+   query dropped — would shift every segment label site-wide. */
+.segments button {
+  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+.segments button[aria-pressed="true"]:before { margin-right: 4px; }
+.segments button:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+@media (prefers-reduced-motion: reduce) { .segments button { transition: none; } }
+body[data-motion="off"] .segments button { transition: none; }
