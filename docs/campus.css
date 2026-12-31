@@ -3251,3 +3251,58 @@ body.dark .fav:hover { filter: brightness(1.15); }
 }
 body[data-motion="off"] .fav, body[data-motion="off"] .fav svg { transition: none; }
 body[data-motion="off"] .fav:active svg { transform: none; }
+
+/* 17:24 round c1: outline button feedback. Model reply truncated
+   at reduced-motion tail and set disabled opacity/pointer-events
+   (would change existing disabled look) — tail completed, disabled
+   rules dropped, focus ring softened to outline offset. */
+.outline:not(:disabled) {
+  transition: border-color 180ms ease, background-color 180ms ease, transform 120ms ease;
+}
+.outline:not(:disabled):hover {
+  border-color: var(--accent);
+  background-color: var(--soft);
+}
+.outline:not(:disabled):active { transform: scale(.98); }
+.outline:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .outline:not(:disabled) { transition: none; }
+  .outline:not(:disabled):active { transform: none; }
+}
+body[data-motion="off"] .outline:not(:disabled) { transition: none; }
+body[data-motion="off"] .outline:not(:disabled):active { transform: none; }
+
+/* 17:24 round c3: answer-sheet tool buttons get press feedback.
+   Model patch adopted as-is except focus ring via outline for
+   consistency with other rings. */
+.sheetTools button {
+  transition: background-color 180ms ease, transform 120ms ease;
+}
+.sheetTools button:hover:not(:disabled) { background-color: var(--soft); }
+.sheetTools button:active:not(:disabled) { transform: scale(.97); }
+.sheetTools button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheetTools button { transition: none; }
+  .sheetTools button:active { transform: none; }
+}
+body[data-motion="off"] .sheetTools button { transition: none; }
+body[data-motion="off"] .sheetTools button:active { transform: none; }
+
+/* 17:24 round c5: home metrics numbers stop jittering, labels
+   balance instead of orphaning. Model clamp capped at current
+   24px so narrow screens never enlarge; redundant dark/transition
+   rules dropped. */
+.metrics b {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.metrics small, .metrics span { text-wrap: balance; }
+@media (max-width: 360px) {
+  .metrics b { font-size: clamp(1.25rem, 6vw, 1.5rem); }
+}
