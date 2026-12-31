@@ -2806,3 +2806,54 @@ body .pill {
 body[data-motion="off"] .backTop { transition: none; }
 body[data-motion="off"] .backTop:hover,
 body[data-motion="off"] .backTop:active { transform: none; }
+
+/* Segments checkmark reserve (2026-12-31): the ✓ only existed on the
+   pressed segment, pushing its label right of centre and making every
+   label jump sideways on switch. Reserve the same check column on all
+   segments and toggle only visibility, so labels never move. */
+.segments button {
+  white-space: nowrap;
+}
+.segments button::before {
+  content: "✓";
+  display: inline-block;
+  width: 0.95em;
+  margin-right: 0.28em;
+  /* Negative left margin cancels the check column, so the label itself
+     stays centred and the check sits in the empty space to its left. */
+  margin-left: -1.23em;
+  font-size: 0.92em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  visibility: hidden;
+}
+.segments button[aria-pressed="true"]::before {
+  visibility: visible;
+}
+
+/* Empty-state text balance (2026-12-31): centred empty copy broke at
+   awkward points (「…加入，答／對後…」). Balance the lines and cap the
+   measure so desktop does not stretch it edge to edge; unsupported
+   browsers simply ignore text-wrap. */
+.card.empty:not(.outcome):not(#loading) :is(h2, p) {
+  text-wrap: balance;
+}
+.card.empty:not(.outcome):not(#loading) p {
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+/* Nav pill inset (2026-12-31): at inset 6% the selected pill sat ~4.7px
+   from the screen edge on the first/last tab and looked clipped.
+   11% leaves ~8.6px at 390px (~7px at 320px) while keeping the pill
+   clearly visible; a soft vertical gradient adds depth (clip-path
+   would crop any box-shadow). Width stays 1/5 so the --tab slide
+   transform still lands exactly on each tab. */
+body header nav::before,
+body.dark header nav::before {
+  background: linear-gradient(180deg,
+      color-mix(in oklab, var(--gold) 68%, #fff),
+      var(--gold)) center/78% 100% no-repeat;
+  clip-path: inset(0 11% round 30px);
+}
