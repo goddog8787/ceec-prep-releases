@@ -3420,3 +3420,18 @@ body[data-motion="off"] .explanation button:active { transform: none; }
 /* 19:00 round c5: week chart labels stay one line (Databricks; global reduced-motion override dropped). */
 .week .columns small { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: center; overflow: hidden; text-overflow: ellipsis; }
 .week .column { border-radius: 6px 6px 0 0; }
+
+/* 19:40 round c2: recap summary touch target + feedback (AMD chief; flex dropped so marker stays). */
+.recap details > summary { min-height: 40px; cursor: pointer; transition: background-color 180ms ease; }
+.recap details > summary::marker { color: var(--sub); }
+.recap details > summary:hover { background-color: var(--soft); }
+.recap details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body[data-motion="off"] .recap details > summary { transition: none; }
+@media (prefers-reduced-motion: reduce) { .recap details > summary { transition: none; } }
+
+/* 19:40 round c4: stem text wraps long words/links (short replies across providers). */
+.stemText { overflow-wrap: anywhere; text-wrap: pretty; line-height: 1.7; }
+
+/* 19:40 round c6: analysis text readability (Munito; AMD429). */
+.analysisText { line-height: 1.75; overflow-wrap: anywhere; text-wrap: pretty; }
+.analysisText strong { color: var(--accent); text-decoration: none; }
