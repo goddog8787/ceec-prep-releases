@@ -2481,3 +2481,116 @@ body :is(input, select, textarea):disabled {
       0 0 0 1px rgb(8 118 107 / 35%), 0 0 18px 2px rgb(8 118 107 / 35%);
   }
 }
+
+/* Frosted header (2026-12-31): translucent --base + blur/saturate so
+   scrolled content softens under the sticky bar; @supports guard
+   keeps the solid fallback where backdrop-filter is unavailable
+   (dark translucent bg also inside the guard, else it would show
+   see-through without blur). Soft layered shadow replaces the flat
+   edge feel; border kept. Reduced-transparency returns to solid. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body header {
+    background: color-mix(in srgb, var(--base) 78%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+  body.dark header {
+    background: color-mix(in srgb, var(--base) 82%, transparent);
+  }
+  @media (max-width: 480px) {
+    body header {
+      -webkit-backdrop-filter: blur(10px) saturate(1.25);
+      backdrop-filter: blur(10px) saturate(1.25);
+    }
+  }
+}
+body header {
+  box-shadow:
+    0 2px 6px color-mix(in srgb, var(--ink) 8%, transparent),
+    0 6px 18px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+body.dark header {
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 35%),
+    0 8px 22px rgb(0 0 0 / 25%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  body header {
+    background: var(--base);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Week table polish (2026-12-31): quiet header row, zebra striping
+   (last row excluded — it is today, already navy/bold), desktop row
+   hover, side padding so numbers clear the card edge. Screen only. */
+@media screen {
+  body .week thead th {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--sub);
+    letter-spacing: 0.04em;
+  }
+  body .week :is(th, td) { padding-inline: 8px; }
+  body .week tbody th[scope="row"] { white-space: nowrap; }
+  body .week tbody tr:nth-child(even):not(:last-child) {
+    background: var(--soft);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body .week tbody tr:hover { background: var(--mist); }
+  }
+}
+
+/* Thin themed scrollbar + details chevron (2026-12-31). Vars live on
+   body, so scrollbar rules hang off body (html would not resolve
+   --line); color-scheme already follows the theme. Chevron excludes
+   .inlineAnalysis, which has its own marker. Screen only. */
+@media screen {
+  body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  body::-webkit-scrollbar { width: 8px; height: 8px; }
+  body::-webkit-scrollbar-track { background: transparent; }
+  body::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 4px;
+  }
+  body::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--line), var(--sub) 35%);
+  }
+  body details:not(.inlineAnalysis) > summary {
+    list-style: none;
+  }
+  body details:not(.inlineAnalysis) > summary::-webkit-details-marker {
+    display: none;
+  }
+  body details:not(.inlineAnalysis) > summary::after {
+    content: "";
+    display: inline-block;
+    width: 0.45em;
+    height: 0.45em;
+    margin-left: 0.45em;
+    vertical-align: 0.12em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 200ms ease;
+  }
+  body details:not(.inlineAnalysis)[open] > summary::after {
+    transform: rotate(225deg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    body details:not(.inlineAnalysis) > summary:hover {
+      background: var(--soft);
+      border-radius: 6px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body details:not(.inlineAnalysis) > summary::after { transition: none; }
+}
+body[data-motion="off"] details:not(.inlineAnalysis) > summary::after {
+  transition: none;
+}
