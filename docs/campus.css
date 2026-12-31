@@ -2594,3 +2594,142 @@ body.dark header {
 body[data-motion="off"] details:not(.inlineAnalysis) > summary::after {
   transition: none;
 }
+
+/* Settings slider (2026-12-31): custom 6px track + 22px thumb replaces the
+   hairline native control; variables keep dark mode automatic, focus ring
+   overrides the global input:focus box, forced-colors keeps it visible. */
+.settingsList input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.settingsList input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--line) 70%, var(--panel) 30%);
+  border: 1px solid color-mix(in oklab, var(--line) 85%, transparent);
+}
+.settingsList input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--line) 70%, var(--panel) 30%);
+  border: 1px solid color-mix(in oklab, var(--line) 85%, transparent);
+}
+.settingsList input[type="range"]::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--navy);
+}
+.settingsList input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 3px solid var(--panel);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--ink) 28%, transparent);
+  margin-top: -8px;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.settingsList input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 3px solid var(--panel);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--ink) 28%, transparent);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.settingsList input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.06); }
+.settingsList input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+.settingsList input[type="range"]:hover::-moz-range-thumb { transform: scale(1.06); }
+.settingsList input[type="range"]:active::-moz-range-thumb { transform: scale(1.12); }
+.settingsList input[type="range"]:focus { box-shadow: none; }
+.settingsList input[type="range"]:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--accent) 85%, var(--panel) 15%);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+body:is([data-motion="quiet"], [data-motion="off"]) .settingsList input[type="range"]:is(:hover, :active)::-webkit-slider-thumb,
+body:is([data-motion="quiet"], [data-motion="off"]) .settingsList input[type="range"]:is(:hover, :active)::-moz-range-thumb {
+  transform: none;
+}
+body[data-motion="off"] .settingsList input[type="range"]::-webkit-slider-thumb,
+body[data-motion="off"] .settingsList input[type="range"]::-moz-range-thumb {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .settingsList input[type="range"]::-webkit-slider-runnable-track,
+  .settingsList input[type="range"]::-moz-range-track {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .settingsList input[type="range"]::-moz-range-progress { background: Highlight; }
+  .settingsList input[type="range"]::-webkit-slider-thumb,
+  .settingsList input[type="range"]::-moz-range-thumb {
+    background: Highlight;
+    border: 2px solid CanvasText;
+    box-shadow: none;
+  }
+  .settingsList input[type="range"]:focus-visible { outline: 2px solid Highlight; }
+}
+
+/* Stats hover lift (2026-12-31): metric cards and subject estimate rows
+   lift like .sheetCard on desktop; estimate rows are not buttons, so no
+   pointer cursor. Reduced motion / motion-off keeps border+shadow only. */
+@media (hover: hover) and (pointer: fine) {
+  .stats .card, .estimate {
+    transition: transform 180ms ease, border-color 180ms ease,
+      box-shadow 180ms ease, background-color 180ms ease;
+  }
+  .stats .card:hover, .estimate:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px #23241914;
+  }
+  .stats .card:hover {
+    border-color: color-mix(in oklab, var(--navy) 35%, var(--line));
+  }
+  .estimate:hover {
+    background: color-mix(in oklab, var(--soft) 55%, var(--mist));
+  }
+  body.dark .stats .card:hover, body.dark .estimate:hover {
+    box-shadow: 0 8px 22px #00000033;
+  }
+  body.dark .stats .card:hover { border-color: #55575f; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .stats .card, .estimate { transition: none; }
+  .stats .card:hover, .estimate:hover { transform: none; }
+}
+body[data-motion="off"] .stats .card, body[data-motion="off"] .estimate {
+  transition: none;
+}
+body[data-motion="off"] .stats .card:hover,
+body[data-motion="off"] .estimate:hover { transform: none; }
+
+/* Settings heading icon chips (2026-12-31): section-title SVGs get a 30px
+   rounded mist chip like other icon chips on the site; --mist/--navy keep
+   dark mode automatic. Stroke icons take color, never fill. */
+.settingsList .card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.settingsList .card h2 > svg {
+  width: 30px;
+  height: 30px;
+  padding: 6.5px;
+  box-sizing: border-box;
+  flex: none;
+  margin-right: 0;
+  color: var(--navy);
+  background: var(--mist);
+  border-radius: 9px;
+}
