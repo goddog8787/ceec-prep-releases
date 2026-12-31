@@ -3435,3 +3435,14 @@ body[data-motion="off"] .recap details > summary { transition: none; }
 /* 19:40 round c6: analysis text readability (Munito; AMD429). */
 .analysisText { line-height: 1.75; overflow-wrap: anywhere; text-wrap: pretty; }
 .analysisText strong { color: var(--accent); text-decoration: none; }
+
+/* 01:56 round c1: equations keyboard ring + scroll isolation (AMD chief). */
+.equations { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.equations:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 01:56 round c3: challenge buttons equal height + balanced text (AMD chief). */
+.challengeGrid button { min-height: 52px; line-height: 1.35; text-wrap: balance; }
+@media (max-width: 360px) { .challengeGrid button { min-height: 48px; } }
+
+/* 01:56 round c5: photo empty-state balanced text (AMD chief; global * reduced-motion override rejected). */
+#photo { text-wrap: balance; line-height: 1.6; padding-inline: 16px; text-align: center; }
