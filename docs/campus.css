@@ -2415,3 +2415,69 @@ body .primary::after, #logo::after {
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   body .primary::after, #logo::after { display: none; }
 }
+
+/* Chips/segments selected state (2026-12-31): gradient + soft shadow so
+   the active filter reads at a glance. Shadow/transform only, no size
+   change; forced-colors keeps its Highlight outline untouched. */
+body .chips button[aria-pressed="true"] {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--blue) 55%, var(--panel)),
+    var(--blue));
+  border-color: color-mix(in srgb, var(--navy) 55%, var(--line));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
+    0 3px 8px -3px color-mix(in srgb, var(--navy) 45%, transparent);
+}
+body .segments button[aria-pressed="true"] {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--gold) 72%, #fff), var(--gold));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+    inset 0 -2px 5px color-mix(in srgb, var(--umber) 18%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  body .chips button[aria-pressed="false"]:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--navy) 40%, var(--line));
+    box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--navy) 40%, transparent);
+  }
+  body .segments button[aria-pressed="false"]:hover { background: var(--mist); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not([data-motion="off"]) .chips button:active { transform: scale(0.97); }
+}
+
+/* Form focus + native controls (2026-12-31): soft ring on focus (the
+   global :focus-visible outline still serves keyboard users), themed
+   accent-color, readable placeholder, clearly-but-not-invisibly
+   disabled fields. Lookup search keeps its own focus-within ring. */
+body :is(input, select, textarea):focus {
+  border-color: color-mix(in srgb, var(--navy) 55%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+body .lookup input:focus { box-shadow: none; }
+body :is(input[type="range"], input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--navy);
+}
+body ::placeholder { color: var(--sub); opacity: 1; }
+body :is(input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Reading polish (2026-12-31): stem text-wrap pretty avoids orphan
+   last lines in long classical-Chinese passages (line-height already
+   1.9 in style.css, untouched); figures get a hairline frame and
+   centering without cropping; analysis gets an accent edge so it
+   reads apart from the stem. Screen only, print untouched. */
+@media screen {
+  body .stem { text-wrap: pretty; }
+  body .figure img {
+    margin-inline: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  body .analysis { box-shadow: inset 4px 0 0 var(--accent); }
+  body .analysis.generating {
+    box-shadow: inset 4px 0 0 var(--accent),
+      0 0 0 1px rgb(8 118 107 / 35%), 0 0 18px 2px rgb(8 118 107 / 35%);
+  }
+}
