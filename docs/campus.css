@@ -2359,3 +2359,59 @@ body .bar > div {
     animation: soft-fade 220ms ease-out both;
   }
 }
+
+/* 流光特效 (2026-12-31 使用者指示): sheen sweeps on primary actions,
+   slow gradient flow on progress/badges/brand. Transform/background only,
+   no layout shift. flow = hover sweeps, quiet = slow loops only,
+   off / reduced-motion / forced-colors = static. */
+body .primary, #logo { position: relative; overflow: hidden; isolation: isolate; }
+body .primary::after, #logo::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 32%) 50%, transparent 62%);
+  transform: translateX(-130%) skewX(-12deg);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body[data-motion="flow"] :is(.primary, #logo):hover::after {
+    animation: sheenSweep 750ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body[data-motion="flow"] .sheetCard {
+    transition: border-color 240ms ease-out, box-shadow 240ms ease-out;
+  }
+  body[data-motion="flow"] .sheetCard:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    box-shadow: 0 6px 22px -12px color-mix(in srgb, var(--accent) 55%, transparent),
+      inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent);
+  }
+}
+@keyframes sheenSweep { to { transform: translateX(130%) skewX(-12deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Progress fill: slow light travelling along the bar */
+  body:is([data-motion="flow"], [data-motion="quiet"]) :is(.bar > div, .paperProgress > i) {
+    background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 38%) 50%, transparent 70%),
+      linear-gradient(90deg, color-mix(in srgb, var(--navy) 82%, #fff), var(--navy) 55%, color-mix(in srgb, var(--navy) 82%, #000));
+    background-size: 200% 100%, 100% 100%;
+    animation: barFlow 2.8s linear infinite;
+  }
+  body:is([data-motion="flow"], [data-motion="quiet"]) .paperProgress > i {
+    background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 38%) 50%, transparent 70%),
+      linear-gradient(90deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent) 60%, color-mix(in srgb, var(--accent) 80%, #000));
+  }
+  /* Gold badge + pressed chip: gentle gradient drift */
+  body:is([data-motion="flow"], [data-motion="quiet"]) .pill.sand {
+    background-image: linear-gradient(100deg, var(--gold) 30%, color-mix(in srgb, var(--gold) 55%, #fff) 50%, var(--gold) 70%);
+    background-size: 200% 100%;
+    animation: barFlow 3.6s linear infinite;
+  }
+  /* Brand ++ : slow gradient flow, solid fallback first */
+  body:is([data-motion="flow"], [data-motion="quiet"]) header strong em {
+    background-image: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, var(--gold)), var(--accent));
+    background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    animation: barFlow 5s linear infinite;
+  }
+}
+@keyframes barFlow { from { background-position: 130% 0, 0 0; } to { background-position: -70% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  body .primary::after, #logo::after { display: none; }
+}
