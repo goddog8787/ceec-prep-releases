@@ -3038,3 +3038,46 @@ body .chips button {
 }
 body[data-motion="off"] .sheetCard .pair > button,
 body[data-motion="off"] .overview .pair > button { transition: none; transform: none; }
+
+/* 16:30 round c2: chips right-edge fade hints horizontal scroll;
+   fade zone equals the existing 28px end padding, so the last chip
+   rests fully solid when scrolled to the end. Model's 20% fade was
+   far too wide. Narrow placeholder shrinks to fit one line. */
+body .catalog .chips {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+@media (max-width: 360px) {
+  .lookup input::placeholder { font-size: 13.5px; letter-spacing: -0.01em; }
+}
+
+/* 16:30 round c4: top-nav press feedback + progress track visibility.
+   Model scaled the selected tab permanently, wiped its pill with a
+   transparent background, and mixed @media into a selector list —
+   all corrected; fill color left as-is. */
+nav button {
+  transition: transform 180ms ease, background-color 180ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+nav button:active { transform: scale(.95); }
+nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.overview .bar { box-shadow: inset 0 0 0 1px var(--line); }
+.overview .bar > div { border-radius: 999px; transition: width 300ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  nav button, .overview .bar > div { transition: none; }
+  nav button:active { transform: none; }
+}
+body[data-motion="off"] nav button,
+body[data-motion="off"] .overview .bar > div { transition: none; }
+body[data-motion="off"] nav button:active { transform: none; }
+
+/* 16:30 round c6: search focus ring fades both ways (transition on the
+   base, not only :focus-within, which snapped off on blur). */
+.lookup { transition: border-color 180ms ease, box-shadow 180ms ease; }
+.lookup:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { .lookup { transition: none; } }
+body[data-motion="off"] .lookup { transition: none; }
