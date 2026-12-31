@@ -2955,3 +2955,42 @@ body[data-motion="off"] .heatmap span:hover { transform: none; filter: none; }
   .dashLinks .link { transition: none; }
 }
 body[data-motion="off"] .dashLinks .link { transition: none; }
+
+/* Sheet-card title/count + hover lift (2026-12-31 free-model round 1).
+   Model's clamp() title shrink dropped (would resize every card title). */
+body .sheetCard h2 { line-height: 1.35; text-wrap: balance; }
+.sheetCard small {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  align-self: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sheetCard { transition: transform 200ms ease, box-shadow 200ms ease; }
+  .sheetCard:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -8px rgba(21, 52, 87, .28);
+  }
+  body.dark .sheetCard:hover { box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheetCard, .sheetCard:hover { transition: none; transform: none; }
+}
+body[data-motion="off"] .sheetCard,
+body[data-motion="off"] .sheetCard:hover { transition: none; transform: none; }
+
+/* Settings target row fits 320px (round 3): left column may shrink,
+   button never squeezed out. Model's line-clamp/break-all/fade-in
+   dropped (would hide target summary text). */
+.settingsList .line > div { min-width: 0; flex: 1 1 auto; text-wrap: balance; }
+.settingsList .line > button { flex: none; }
+.settingsList .targetSummary { text-wrap: balance; overflow-wrap: break-word; }
+
+/* Stats counters baseline (round 5): tabular figures, dash sits on the
+   same line box as digits. Model invented .value/.label selectors and
+   a navy dark card — corrected to the real .stats .card b structure. */
+.stats .card b {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  min-height: 1.15em;
+}
+.stats .card { gap: 2px; }
