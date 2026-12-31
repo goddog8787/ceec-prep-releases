@@ -301,10 +301,24 @@ document.addEventListener("click", async (e) => {
         out.textContent = text;
         return resolve();
       }
-      let shown = 0;
-      const step = () => {
-        shown = Math.min(text.length, shown + 24);
-        out.textContent = text.slice(0, shown);
+      // Smooth continuous reveal: time-based drip (not fixed 24-char
+      // jumps per frame, which looked like segment-by-segment blocks).
+      let shown = 0, last = 0, carry = 0;
+      out.textContent = "";
+      const node = document.createTextNode("");
+      out.append(node);
+      const step = (ts) => {
+        const dt = last ? Math.min(100, ts - last) : 16;
+        last = ts;
+        const lag = text.length - shown;
+        const rate = Math.min(1400, 180 + lag * 1.8); // chars/sec
+        carry += (rate * dt) / 1000;
+        const take = Math.floor(carry);
+        carry -= take;
+        if (take > 0) {
+          shown = Math.min(text.length, shown + take);
+          node.data = text.slice(0, shown);
+        }
         if (shown < text.length && panel.isConnected)
           requestAnimationFrame(step);
         else {
