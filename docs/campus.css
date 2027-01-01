@@ -3446,3 +3446,50 @@ body[data-motion="off"] .recap details > summary { transition: none; }
 
 /* 01:56 round c5: photo empty-state balanced text (AMD chief; global * reduced-motion override rejected). */
 #photo { text-wrap: balance; line-height: 1.6; padding-inline: 16px; text-align: center; }
+
+/* 02:04 round c2: counters tabular numbers + balanced labels (Munito). */
+.counters b { font-variant-numeric: tabular-nums; }
+.counters span { text-wrap: balance; line-height: 1.35; padding-inline: 4px; }
+
+/* 02:04 round c4: stats cards tabular + balanced small text (Munito). */
+.stats .card { min-width: 0; }
+.stats .card b { font-variant-numeric: tabular-nums; }
+.stats .card small { text-wrap: balance; line-height: 1.35; }
+
+/* 02:04 round c6: sheet tools press/focus feedback (Munito; reduced-motion completed). */
+.sheetTools button { transition: background-color 180ms ease, transform 180ms ease; }
+.sheetTools button:hover { background-color: var(--soft); }
+.sheetTools button:active { transform: scale(.98); }
+.sheetTools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body[data-motion="off"] .sheetTools button { transition: none; }
+body[data-motion="off"] .sheetTools button:active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sheetTools button { transition: none; }
+  .sheetTools button:active { transform: none; }
+}
+
+/* 03:06 round c1: search hint balanced wrap (Databricks; AMD short/Munito 502, global reduced-motion override rejected). */
+.searchHint { text-wrap: balance; line-height: 1.6; max-width: 34em; margin-inline: auto; overflow-wrap: anywhere; }
+
+/* 03:06 round c3: trend scale tabular labels (Databricks; AMD/Munito short, global override rejected). */
+.trendScale small { font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* 03:06 round c5: schedule note balanced wrap (AMD chief; redundant motion block dropped). */
+.scheduleNote { text-wrap: balance; line-height: 1.65; max-width: 36em; overflow-wrap: anywhere; }
+
+/* 04:28 round: examInfo/targetSummary/resumeNotice wrap balance (AMD chief). */
+.examInfo { text-wrap: balance; line-height: 1.6; overflow-wrap: anywhere; }
+.targetSummary { line-height: 1.6; text-wrap: balance; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.resumeNotice { overflow-wrap: anywhere; line-height: 1.6; text-wrap: balance; }
+
+/* IG Master audit (2027-01-01, AMD chief; hover-lift/global-!important rejected):
+   asymmetric press 70ms / release 110ms, disabled contrast, focus ring,
+   concentric radius (card 16 - gap = control 12), icon alignment. */
+body button[class][type][data-action], body button[class][type], body [role="button"], body .option { transition-duration: 110ms; }
+body button[class][type][data-action]:active, body button[class][type]:active:not(:disabled), body [role="button"]:active, body .option:active { transition-duration: 70ms; }
+:where(button:disabled, [aria-disabled="true"]) { opacity: .58; cursor: not-allowed; box-shadow: none; filter: saturate(.7); }
+:where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(.card, .paper, .subject, dialog) :where(button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: var(--control-radius); }
+:where(button, [role="button"]) svg { flex: none; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { :where(button, [role="button"], .option):active { transition-duration: 0ms; } }
+body[data-motion="off"] :where(button, [role="button"], .option):active { transition-duration: 0ms; }
