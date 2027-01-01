@@ -3632,3 +3632,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 18:28 round c5: filter chips never wrap/squash (AMD chief 119t). */
 .chips button { white-space: nowrap; flex: none; }
+
+/* 18:36 round c2: pill can shrink in flex row (Munito 258t). */
+.pill { min-width: 0; }
+
+/* 18:36 round c4: favourite star centered, not squashed (AMD chief 127t). */
+.fav svg { display: block; margin-inline: auto; flex: none; }
+
+/* 18:36 round c6: back-to-top icon not squashed (AMD chief). */
+.backTop svg { flex: none; display: block; }
