@@ -3579,3 +3579,13 @@ body[data-motion="off"] .skReload:active { transform: none; }
 
 /* 17:08 round c5: skeleton grid fits 320px (AMD chief 259t). */
 @media (max-width: 360px) { .skGrid { gap: 8px; } .skTile { height: 64px; } }
+
+/* 17:48 round c1: heat legend labels stay one line, swatch not squashed (AMD chief 397t). */
+.heatLegend small { white-space: nowrap; min-width: 0; }
+.heatLegend span { flex: none; }
+
+/* 17:48 round c3: search hint keycap stays one line (Munito 772t). */
+.searchHint { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* 17:48 round c5: trend scale balanced, tabular (Munito 565t). */
+.trendScale { text-wrap: balance; overflow-wrap: anywhere; min-width: 0; }
