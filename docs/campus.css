@@ -3677,3 +3677,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 21:41 round c5: paper row small text balanced (AMD chief 130t; display block dropped). */
 .papers > .line small { text-wrap: balance; overflow-wrap: anywhere; }
+
+/* 21:48 round c1: search hint balanced, no orphan chars (AMD chief 115t). */
+.searchHint { text-wrap: balance; }
+
+/* 21:48 round c3: heat legend labels nowrap + tabular numbers (Munito 390t, AMD 429 fallback). */
+.heatLegend small { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* 21:48 round c5: skeleton hint balanced within viewport (AMD chief 129t). */
+.skHint { max-width: calc(100vw - 24px); overflow-wrap: break-word; text-wrap: balance; }
