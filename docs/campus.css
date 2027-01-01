@@ -3493,3 +3493,10 @@ body button[class][type][data-action]:active, body button[class][type]:active:no
 :where(button, [role="button"]) svg { flex: none; vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { :where(button, [role="button"], .option):active { transition-duration: 0ms; } }
 body[data-motion="off"] :where(button, [role="button"], .option):active { transition-duration: 0ms; }
+
+/* 13:08 round c1: chips focused item not under edge fade (AMD chief 195t). */
+body .catalog .chips { scroll-padding-inline-end: 32px; }
+/* 13:08 round c3: paper title balanced two lines (dl.new 457t). */
+.sheetCard h2 { text-wrap: balance; line-height: 1.35; overflow-wrap: break-word; }
+/* 13:08 round c5: countdown numbers baseline steady (Munito 828t; BeatAPI empty 797t). */
+.metrics b, .counters b { vertical-align: baseline; line-height: 1; }
