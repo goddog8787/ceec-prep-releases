@@ -3614,3 +3614,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 18:12 round c5: week table numbers tabular (AMD chief 213t). */
 .week td { font-variant-numeric: tabular-nums; }
+
+/* 18:20 round c1: noscript bar balanced, centered (AMD chief 221t). */
+.noscript-bar { text-wrap: balance; line-height: 1.6; text-align: center; }
+
+/* 18:20 round c3: empty-state text balanced, capped width (AMD chief 429t). */
+.empty p { text-wrap: balance; line-height: 1.65; max-width: 26em; margin-inline: auto; }
+
+/* 18:20 round c5: stat numbers tabular, never wrap (Munito 956t). */
+.stats .card b { font-variant-numeric: tabular-nums; white-space: nowrap; }
