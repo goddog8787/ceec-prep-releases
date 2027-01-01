@@ -3668,3 +3668,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 20:52 round c5: option small text wraps long words (AMD chief 117t). */
 .quiz .option small { overflow-wrap: break-word; }
+
+/* 21:41 round c1: tutor small text balanced, no orphan chars (AMD chief 157t; max-width/keep-all dropped). */
+.tutor small { line-height: 1.6; text-wrap: balance; overflow-wrap: anywhere; }
+
+/* 21:41 round c3: today numbers tabular, no wrap jitter (AMD chief 128t; min-width/right-align dropped). */
+.today b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 21:41 round c5: paper row small text balanced (AMD chief 130t; display block dropped). */
+.papers > .line small { text-wrap: balance; overflow-wrap: anywhere; }
