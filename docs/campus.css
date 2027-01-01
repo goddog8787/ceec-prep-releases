@@ -3513,3 +3513,12 @@ body[data-motion="off"] .skip { transition: none; }
 body[data-motion="off"] .skStatus { animation: none; opacity: 1; }
 /* 13:16 round c6: offline/update notice text balanced (Munito 230t). */
 #connection span, #updateText { text-wrap: balance; line-height: 1.6; overflow-wrap: anywhere; }
+/* 13:56 round c1: week/result summary touch target + balanced wrap (AMD chief 211t; flex dropped to keep marker). */
+.week summary, .resultList summary { min-height: 40px; padding-block: 8px; text-wrap: balance; overflow-wrap: anywhere; }
+/* 13:56 round c3: settings hint balanced + heading icon aligned (dl.new 688t). */
+.settingsList small { text-wrap: balance; line-height: 1.6; }
+.settingsList .card h2 svg { vertical-align: middle; flex-shrink: 0; }
+/* 13:56 round c5: discussion thread scroll isolation + thin themed scrollbar (Munito 519t; thumb themed for dark). */
+#studyMessages { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--sub) 55%, transparent) transparent; }
+#studyMessages::-webkit-scrollbar { width: 6px; height: 6px; }
+#studyMessages::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--sub) 55%, transparent); border-radius: 3px; }
