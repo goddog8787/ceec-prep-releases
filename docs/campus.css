@@ -3696,3 +3696,13 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 /* 22:12 round c5: paper head children can shrink, no orphan overflow (AMD chief 173t, layout props trimmed). */
 .paperHead { min-width: 0; }
 .paperHead > * { min-width: 0; overflow-wrap: anywhere; }
+
+/* 22:36 round c1: answer jump grid aligns, 44px targets (AMD chief 193t). */
+.answer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .5rem; }
+.answer-grid > button { min-width: 44px; min-height: 44px; }
+
+/* 22:36 round c3: shortcut hint balanced wrap (AMD chief 199t; flex dropped, text node). */
+.shortcuts { text-wrap: balance; overflow-wrap: anywhere; line-height: 1.5; }
+
+/* 22:36 round c5: preview tip balanced, spaced from next hint (AMD chief 177t; 32ch/keep-all dropped). */
+.preview-tip { display: block; margin-top: 6px; text-wrap: balance; overflow-wrap: anywhere; }
