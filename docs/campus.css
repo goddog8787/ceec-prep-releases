@@ -3641,3 +3641,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 18:36 round c6: back-to-top icon not squashed (AMD chief). */
 .backTop svg { flex: none; display: block; }
+
+/* 19:56 round c1: search icon not squashed (AMD chief 135t; size override dropped). */
+.lookup svg { flex: none; }
+
+/* 19:56 round c3: tool buttons never wrap to orphan line (AMD chief 120t). */
+.sheetTools button { white-space: nowrap; }
+
+/* 19:56 round c5: explanation long words wrap inside card (AMD chief 124t). */
+.explanation { overflow-wrap: anywhere; }
