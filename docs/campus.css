@@ -3500,3 +3500,16 @@ body .catalog .chips { scroll-padding-inline-end: 32px; }
 .sheetCard h2 { text-wrap: balance; line-height: 1.35; overflow-wrap: break-word; }
 /* 13:08 round c5: countdown numbers baseline steady (Munito 828t; BeatAPI empty 797t). */
 .metrics b, .counters b { vertical-align: baseline; line-height: 1; }
+
+/* 13:16 round c2: skip link hidden until keyboard focus (AMD chief 202t; Munito 502, dl.new empty 734t). */
+.skip { position: fixed; top: -100px; left: 16px; z-index: 100; background: var(--panel, #fff); color: var(--ink, #1c1c1c); border: 1px solid var(--line, #d8d4c8); border-radius: var(--control-radius, 12px); padding: 8px 12px; text-decoration: none; opacity: 0; pointer-events: none; transition: top .2s ease-out, opacity .2s ease-out; }
+.skip:focus-visible, .skip:focus { top: 16px; opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .skip { transition: none; } }
+body[data-motion="off"] .skip { transition: none; }
+/* 13:16 round c4: loading status gentle breathing (AMD chief 214t). */
+.skStatus { text-wrap: balance; }
+@keyframes skBreath { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: no-preference) { .skStatus { animation: skBreath 1.6s ease-in-out infinite; } }
+body[data-motion="off"] .skStatus { animation: none; opacity: 1; }
+/* 13:16 round c6: offline/update notice text balanced (Munito 230t). */
+#connection span, #updateText { text-wrap: balance; line-height: 1.6; overflow-wrap: anywhere; }
