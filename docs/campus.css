@@ -3565,3 +3565,17 @@ body[data-motion="off"] .dashLinks .link:active { transform: none; }
 
 /* 16:44 round c5: question figure rounded + responsive (AMD chief 227t). */
 .figure img { border-radius: 12px; max-width: 100%; height: auto; display: block; margin-inline: auto; }
+
+/* 17:08 round c1: loading hint balanced + capped width (AMD chief 248t; reduced-motion block dropped, it would keep the hint hidden). */
+.skHint { max-width: 26em; margin-inline: auto; line-height: 1.6; text-wrap: balance; overflow-wrap: break-word; box-sizing: border-box; }
+
+/* 17:08 round c3: reload button 44px touch target + press/focus (AMD chief 337t). */
+.skReload { min-height: 44px; padding-inline: 18px; transition: transform 120ms ease; }
+.skReload:active { transform: scale(.97); }
+.skReload:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .skReload { transition: none; } .skReload:active { transform: none; } }
+body[data-motion="off"] .skReload { transition: none; }
+body[data-motion="off"] .skReload:active { transform: none; }
+
+/* 17:08 round c5: skeleton grid fits 320px (AMD chief 259t). */
+@media (max-width: 360px) { .skGrid { gap: 8px; } .skTile { height: 64px; } }
