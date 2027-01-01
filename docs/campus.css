@@ -3650,3 +3650,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 19:56 round c5: explanation long words wrap inside card (AMD chief 124t). */
 .explanation { overflow-wrap: anywhere; }
+
+/* 20:04 round c1: result button icon not squashed (Munito 265t; AMD 429 fallback). */
+.resultActions button svg { flex-shrink: 0; }
+
+/* 20:04 round c3: advisor button icon not squashed (AMD chief 140t; size override dropped). */
+.advisorButton svg { flex-shrink: 0; }
+
+/* 20:04 round c5: stem images stay inside card (AMD chief 122t). */
+.stem img { max-width: 100%; height: auto; display: block; }
