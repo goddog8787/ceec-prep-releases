@@ -3686,3 +3686,13 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 21:48 round c5: skeleton hint balanced within viewport (AMD chief 129t). */
 .skHint { max-width: calc(100vw - 24px); overflow-wrap: break-word; text-wrap: balance; }
+
+/* 22:12 round c1: question title balanced wrap, long words break (AMD chief 141t). */
+.question-title { overflow-wrap: anywhere; text-wrap: balance; max-width: 100%; }
+
+/* 22:12 round c3: study action buttons keep one line (Munito 406t, AMD 429 fallback). */
+.studyActions button { white-space: nowrap; flex-shrink: 0; }
+
+/* 22:12 round c5: paper head children can shrink, no orphan overflow (AMD chief 173t, layout props trimmed). */
+.paperHead { min-width: 0; }
+.paperHead > * { min-width: 0; overflow-wrap: anywhere; }
