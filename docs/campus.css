@@ -3721,3 +3721,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 23:00 round c5: segment label one line, button can shrink (AMD chief 128t; flex-shrink:0 dropped). */
 .segments button { white-space: nowrap; min-width: 0; }
+
+/* 23:24 round c1: analysis state one line, not squeezed (AMD chief 167t; block/color dropped). */
+.analysisState { display: inline-block; white-space: nowrap; line-height: 1.4; }
+
+/* 23:24 round c3: reduce-motion tip spaced, balanced wrap (AMD chief 162t; color/size dropped). */
+.reduce-tip { display: block; margin-top: 8px; line-height: 1.5; text-wrap: balance; overflow-wrap: anywhere; }
+
+/* 23:24 round c5: export status long text wraps inside, balanced (AMD chief 137t). */
+.output-status { overflow-wrap: anywhere; max-width: 100%; text-wrap: balance; }
