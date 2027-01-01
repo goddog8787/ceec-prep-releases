@@ -3522,3 +3522,22 @@ body[data-motion="off"] .skStatus { animation: none; opacity: 1; }
 #studyMessages { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--sub) 55%, transparent) transparent; }
 #studyMessages::-webkit-scrollbar { width: 6px; height: 6px; }
 #studyMessages::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--sub) 55%, transparent); border-radius: 3px; }
+/* 14:28 round c1: placeholder soft-fades on focus (AMD chief 268t). */
+body :is(input, textarea)::placeholder { transition: opacity 200ms ease-out; }
+body :is(input, textarea):focus::placeholder { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { body :is(input, textarea)::placeholder { transition: none; } }
+body[data-motion="off"] :is(input, textarea)::placeholder { transition: none; }
+/* 14:28 round c3: answer feedback text wraps pretty (dl.new 310t). */
+.feedback { text-wrap: pretty; line-height: 1.65; overflow-wrap: anywhere; }
+/* 14:28 round c5: explanation text wraps pretty (Munito 417t). */
+.explanation div { text-wrap: pretty; line-height: 1.7; overflow-wrap: anywhere; }
+
+/* 14:32 round c1: themed text caret (AMD chief 155t). */
+input, textarea, select { caret-color: var(--accent); }
+/* 14:32 round c3: dialog backdrop layer, darker in dark mode (AMD chief 254t; dl.new empty 1587t). */
+dialog::backdrop { background: rgba(0,0,0,.45); backdrop-filter: blur(4px); }
+body.dark dialog::backdrop { background: rgba(0,0,0,.65); }
+@media (prefers-reduced-motion: reduce) { dialog::backdrop { transition: none; } }
+body[data-motion="off"] dialog::backdrop { animation: none; transition: none; }
+/* 14:32 round c5: settings divider fades at edges (Munito 373t). */
+.settingsList hr { height: 1px; border: 0; background: linear-gradient(90deg, transparent, var(--line) 15%, var(--line) 85%, transparent); }
