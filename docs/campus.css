@@ -3623,3 +3623,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 18:20 round c5: stat numbers tabular, never wrap (Munito 956t). */
 .stats .card b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 18:28 round c1: crop image no select/drag (AMD chief 125t). */
+.cropFrame img { user-select: none; -webkit-user-drag: none; }
+
+/* 18:28 round c3: figure centered (AMD chief 112t). */
+.figure { text-align: center; margin-inline: auto; }
+
+/* 18:28 round c5: filter chips never wrap/squash (AMD chief 119t). */
+.chips button { white-space: nowrap; flex: none; }
