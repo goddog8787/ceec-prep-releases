@@ -3712,3 +3712,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 22:44 round c5: card can shrink, long content wraps (Munito 572t). */
 .card { min-width: 0; overflow-wrap: anywhere; }
+
+/* 23:00 round c1: challenge icon not squeezed (AMD chief 143t; 1em size dropped, 17px kept). */
+.challengeGrid svg { flex: none; vertical-align: middle; }
+
+/* 23:00 round c3: settings hint balanced, long words wrap (AMD chief 135t; inline-block dropped). */
+.settingsList small { text-wrap: balance; overflow-wrap: anywhere; line-height: 1.5; }
+
+/* 23:00 round c5: segment label one line, button can shrink (AMD chief 128t; flex-shrink:0 dropped). */
+.segments button { white-space: nowrap; min-width: 0; }
