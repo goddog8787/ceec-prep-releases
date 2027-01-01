@@ -3551,3 +3551,17 @@ body[data-motion="off"] dialog::backdrop { animation: none; transition: none; }
 .heatmap span:hover { outline: 1px solid var(--accent); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .heatmap span { transition: none; } }
 body[data-motion="off"] .heatmap span { transition: none; }
+
+/* 16:44 round c1: sync warning balanced wrap (AMD chief 313t). */
+#studyStatus.syncWarning:not(:empty) { text-wrap: balance; line-height: 1.6; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; }
+
+/* 16:44 round c3: dashboard link press + focus ring (AMD chief 306t). */
+.dashLinks .link { transition: transform 120ms ease; }
+.dashLinks .link:active { transform: scale(.97); }
+.dashLinks .link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .dashLinks .link { transition: none; } .dashLinks .link:active { transform: none; } }
+body[data-motion="off"] .dashLinks .link { transition: none; }
+body[data-motion="off"] .dashLinks .link:active { transform: none; }
+
+/* 16:44 round c5: question figure rounded + responsive (AMD chief 227t). */
+.figure img { border-radius: 12px; max-width: 100%; height: auto; display: block; margin-inline: auto; }
