@@ -3541,3 +3541,13 @@ body.dark dialog::backdrop { background: rgba(0,0,0,.65); }
 body[data-motion="off"] dialog::backdrop { animation: none; transition: none; }
 /* 14:32 round c5: settings divider fades at edges (Munito 373t). */
 .settingsList hr { height: 1px; border: 0; background: linear-gradient(90deg, transparent, var(--line) 15%, var(--line) 85%, transparent); }
+
+/* 15:56 round c1: stem/option long English words wrap cleanly (AMD chief 203t). */
+.stem, .option { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+/* 15:56 round c3: paper progress fill gradient sheen (AMD chief 163t). */
+.paperProgress i { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, white)); }
+/* 15:56 round c5: heatmap cell hover outline (AMD chief 235t; dl.new empty 651t). */
+.heatmap span { transition: outline-color 120ms ease, outline-offset 120ms ease; }
+.heatmap span:hover { outline: 1px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .heatmap span { transition: none; } }
+body[data-motion="off"] .heatmap span { transition: none; }
