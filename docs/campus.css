@@ -4056,3 +4056,61 @@ dialog::-webkit-scrollbar-track, textarea::-webkit-scrollbar-track { background:
 .analysisText pre { tab-size: 2; overscroll-behavior-x: contain; }
 select { max-width: 100%; text-overflow: ellipsis; }
 .analysisText th, .analysisText td { vertical-align: top; }
+
+/* 18:44 round: analysis audio/embed/address/time, orphans/marker/nested lists, :target/[hidden]/img height */
+.analysisText audio { width: 100%; max-width: 100%; }
+.analysisText embed, .analysisText object, .analysisText svg { max-width: 100%; height: auto; }
+.analysisText address { font-style: normal; line-height: 1.6; }
+.analysisText time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.analysisText p { orphans: 2; widows: 2; hyphens: auto; }
+.analysisText li::marker { font-weight: 600; font-variant-numeric: tabular-nums; }
+.analysisText li > ul, .analysisText li > ol { margin-block: .25em; }
+.analysisText ul ul, .analysisText ol ol, .analysisText ul ol, .analysisText ol ul { padding-inline-start: 1.25em; }
+:target { scroll-margin-top: 5rem; }
+[hidden] { display: none !important; }
+.analysisText img { height: auto; }
+
+/* 19:00 round: native form controls, analysis semantics, checkbox/radio press */
+fieldset { border: 1px solid var(--line); border-radius: .75rem; padding: .75rem 1rem; min-width: 0; }
+legend { padding-inline: .4rem; font-weight: 600; }
+input[type="file"] { max-width: 100%; }
+input[type="file"]::file-selector-button { cursor: pointer; background: var(--accent); color: #fff; border: 0; border-radius: .5rem; padding: .45rem .9rem; margin-inline-end: .6rem; font: inherit; }
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="color"] { min-height: 44px; }
+input[type="color"] { padding: .2rem; border-radius: .5rem; }
+textarea { resize: vertical; max-width: 100%; }
+.analysisText abbr[title] { text-decoration: underline dotted; text-underline-offset: .2em; cursor: help; }
+.analysisText q { quotes: "「" "」" "『" "』"; }
+.analysisText cite, .analysisText dfn { font-style: italic; }
+.analysisText samp, .analysisText var { font-family: ui-monospace, monospace; background: color-mix(in srgb, var(--line) 45%, transparent); border-radius: .3rem; padding: .05em .3em; }
+.analysisText sup a { display: inline-block; padding: .3rem .45rem; margin: -.3rem -.2rem; }
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent); }
+label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  input[type="checkbox"]:active, input[type="radio"]:active { transform: scale(.92); }
+}
+@media (forced-colors: active) {
+  input[type="file"]::file-selector-button { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+  input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: auto; }
+}
+
+/* 19:16 round: analysis ruby/del/small, select/read-only/user-invalid, picture/iframe/figcaption */
+.analysisText ruby { display: inline-ruby; ruby-position: over; ruby-align: center; line-height: 1.9; vertical-align: baseline; }
+.analysisText rt { font-size: .6em; line-height: 1.2; letter-spacing: .02em; color: var(--sub); text-align: center; }
+.analysisText rp { display: none; }
+.analysisText del, .analysisText s { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1px; opacity: .85; }
+.analysisText ins, .analysisText u { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); text-decoration-thickness: 1px; text-underline-offset: .15em; }
+.analysisText small { font-size: .8em; line-height: 1.5; text-wrap: balance; color: var(--sub); }
+select { color-scheme: light dark; }
+select option, select optgroup { color: var(--sub); background-color: var(--panel); }
+select optgroup { font-weight: 700; }
+input:read-only, textarea:read-only { background-color: color-mix(in srgb, var(--panel) 88%, var(--line)); color: color-mix(in srgb, var(--sub) 88%, currentColor); cursor: default; }
+@media (forced-colors: none) {
+  input:user-invalid, textarea:user-invalid { border-color: color-mix(in srgb, var(--accent) 70%, red); }
+}
+.analysisText picture { max-width: 100%; overflow: hidden; border-radius: 12px; }
+.analysisText picture img, .analysisText canvas { max-width: 100%; height: auto; display: block; border-radius: 12px; }
+.analysisText iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; display: block; border: 0; border-radius: 12px; }
+.analysisText figcaption { text-align: center; font-size: .875em; color: var(--sub); text-wrap: balance; margin-top: .5em; }
+@media (forced-colors: active) {
+  .analysisText del, .analysisText s, .analysisText ins, .analysisText u { text-decoration-color: currentColor; }
+}
