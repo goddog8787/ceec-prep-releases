@@ -3874,3 +3874,59 @@ body[data-motion="off"] .backTop { transition: none; }
 .challengeGrid button { min-width: 0; min-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reviewFilters button { min-width: 0; min-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .examInfo { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; text-wrap: balance; }
+
+/* 17:08 round: brand ++ / segments focus / pill.sand forced-colors + background-clip fallback (AMD chief 881t). */
+@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
+  body:is([data-motion="flow"], [data-motion="quiet"]) header strong em {
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    color: var(--accent);
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  body:is([data-motion="flow"], [data-motion="quiet"]) header strong em {
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    color: CanvasText;
+    animation: none;
+  }
+  .segments button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  body:is([data-motion="flow"], [data-motion="quiet"]) .pill.sand {
+    background: none;
+    border: 1px solid CanvasText;
+    animation: none;
+  }
+}
+
+/* 17:08 round c2: dialog height/touch target + week table scroll (Munito 2498t; .week overflow scoped to details so card heading does not scroll). */
+dialog:not(.viewer) {
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+dialog .title button { min-width: 44px; min-height: 44px; flex: none; }
+.week details { overflow-x: auto; overscroll-behavior-inline: contain; }
+.week table { min-width: max-content; font-variant-numeric: tabular-nums; }
+.week :is(th, td) { white-space: nowrap; }
+
+/* 17:24 round: print chrome/card/link polish (AMD chief 465t; !important/word-break dropped). */
+@media print {
+  .backTop, .skip, .segments, .chips { display: none; }
+  .card { break-inside: avoid; }
+  .card img { max-width: 100%; height: auto; }
+  a { text-decoration: underline; overflow-wrap: anywhere; }
+}
+
+/* 17:24 round c2: forced-colors data-viz/pressed-state visibility (Munito 1466t). */
+@media (forced-colors: active) {
+  .studyTrend span { background: CanvasText; border: 1px solid CanvasText; }
+  .heatmap span, .heatLegend .heat1, .heatLegend .heat2, .heatLegend .heat3 { border: 1px solid CanvasText; forced-color-adjust: none; }
+  body .chips button[aria-pressed="true"], body .segments button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
