@@ -3832,3 +3832,15 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 .segments button { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 180ms ease, transform 180ms ease; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 body[data-motion="off"] .segments button { transition: none; }
 @media (prefers-reduced-motion: reduce) { .segments button { transition: none; } }
+
+/* 16:04 round: back-top/chips/heat-legend small-screen polish (Munito 1408t, BeatAPI-free review PASS; position/size/display dropped). */
+.backTop { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: opacity 200ms ease, transform 200ms ease; }
+body[data-motion="off"] .backTop { transition: none; }
+@media (prefers-reduced-motion: reduce) { .backTop { transition: none; } }
+.chips button { min-width: 0; max-width: 100%; min-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heatLegend { flex-wrap: wrap; max-width: 100%; min-width: 0; text-wrap: balance; font-variant-numeric: tabular-nums; }
+
+/* 16:04 round c2: target-summary/study-trend/dash-links small-screen polish (Munito 1331t). */
+.targetSummary { text-wrap: balance; overflow-wrap: break-word; font-variant-numeric: tabular-nums; max-width: 100%; }
+.studyTrend { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.dashLinks .link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; -webkit-tap-highlight-color: transparent; }
