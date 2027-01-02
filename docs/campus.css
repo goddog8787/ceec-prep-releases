@@ -4249,3 +4249,23 @@ output { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; 
   .analysisText :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
   .analysisText a { color: LinkText; }
 }
+
+/* 21:08 round: view-transition/palt/code-selection, thead-sticky/figure/wrap, focus/button-svg/autofill */
+@view-transition { navigation: auto; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+::view-transition-old(root) { animation: 220ms ease both vt-fade-out; }
+::view-transition-new(root) { animation: 220ms ease both vt-fade-in; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+:where(.analysisText h1, .analysisText h2, .analysisText h3, .analysisText h4, h1, h2, h3) { font-feature-settings: "palt" 1; }
+:where(.analysisText pre, .analysisText code)::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); color: inherit; }
+:where(.analysisText thead th) { position: sticky; top: 0; z-index: 2; background-color: var(--panel); }
+@media (forced-colors: active) { :where(.analysisText thead th) { background-color: Canvas; } }
+:where(.analysisText figure) { margin-inline: auto; text-align: center; }
+:where(.analysisText figcaption) { margin-top: .4em; color: color-mix(in srgb, currentColor 65%, transparent); font-size: .875em; }
+:where(.analysisText p, .analysisText li) { overflow-wrap: break-word; word-break: normal; }
+:where(input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (forced-colors: active) { :where(input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible) { outline: 2px solid Highlight; } }
+:where(button svg) { flex: none; pointer-events: none; vertical-align: middle; }
+:where(input[type="search"])::-webkit-search-cancel-button { opacity: .55; }
+:where(input:-webkit-autofill, select:-webkit-autofill, textarea:-webkit-autofill) { box-shadow: inset 0 0 0 1000px var(--panel); transition: background-color 9999s ease-out 0s; }
