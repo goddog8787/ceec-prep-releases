@@ -3963,3 +3963,87 @@ button { user-select: none; -webkit-user-select: none; }
   border-radius: 4px;
   white-space: nowrap;
 }
+
+/* 17:56 round: search clear/number spin/autofill native controls (AMD chief 798t; mask cross replaced with background-gradient cross, #findPaper ID hide rule untouched). */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  opacity: .55;
+  background-image:
+    linear-gradient(45deg, transparent 46%, currentColor 46%, currentColor 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, currentColor 46%, currentColor 54%, transparent 54%);
+  background-size: 100% 100%, 100% 100%;
+  background-position: center, center;
+  background-repeat: no-repeat;
+}
+input[type="search"]::-webkit-search-cancel-button:hover { opacity: .9; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  transition: background-color 9999s ease-in-out 0s;
+  -webkit-text-fill-color: inherit;
+}
+
+/* 17:56 round c2: analysis prose media radius/figure/link wrap (Munito 694t). */
+.analysisText img,
+.analysisText video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.analysisText figure {
+  margin-inline: 0;
+  margin-block: .75em;
+}
+.analysisText a {
+  overflow-wrap: anywhere;
+  text-underline-offset: 2px;
+}
+
+/* 18:12 round c1: analysis sub/sup, caption, dl spacing (AMD chief 536t). */
+.analysisText sub,
+.analysisText sup {
+  font-size: .75em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+.analysisText sup { top: -.5em; }
+.analysisText sub { bottom: -.25em; }
+.analysisText caption {
+  caption-side: top;
+  text-align: start;
+  text-wrap: balance;
+  color: var(--sub);
+  padding-block-end: .4em;
+  font-size: .9em;
+}
+.analysisText dl { margin-block: .75em; }
+.analysisText dt { font-weight: 600; margin-block-start: .5em; }
+.analysisText dd { margin-inline-start: 1em; }
+
+/* 18:12 round c2: dialog/textarea thin scrollbars, analysis li>p (Munito 1019t). */
+dialog, textarea {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+dialog::-webkit-scrollbar, textarea::-webkit-scrollbar { width: 6px; }
+dialog::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+dialog::-webkit-scrollbar-track, textarea::-webkit-scrollbar-track { background: transparent; }
+.analysisText li > p { margin-block: .25em; }
+.analysisText li > p:first-child { margin-block-start: 0; }
+.analysisText li > p:last-child { margin-block-end: 0; }
