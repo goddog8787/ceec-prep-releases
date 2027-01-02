@@ -4151,3 +4151,20 @@ body[data-motion="off"] .analysisText details summary::after { transition: none;
   meter::-webkit-meter-bar { background: transparent; border: 0; }
   meter::-webkit-meter-optimum-value { background: var(--accent); }
 }
+body { font-optical-sizing: auto; }
+.analysisText table tfoot { font-weight: bold; border-top: 1px solid var(--line); }
+.analysisText table tfoot td, .analysisText table tfoot th { font-variant-numeric: tabular-nums; }
+.analysisText table caption { text-align: center; color: var(--sub); text-wrap: balance; }
+@media print {
+  .analysisText table, .analysisText tr, .analysisText figure { break-inside: avoid; }
+  .analysisText a { text-decoration: underline; }
+}
+.analysisText a { text-underline-position: under; text-decoration-skip-ink: auto; }
+.analysisText table { empty-cells: hide; }
+.analysisText th, .analysisText td { vertical-align: top; }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .65; transition: opacity 180ms ease; }
+input[type="date"]::-webkit-calendar-picker-indicator:hover, input[type="time"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+input[type="checkbox"]:indeterminate { accent-color: var(--accent); }
+dialog:modal { max-height: calc(100dvh - 2rem); overflow: auto; }
+@media (prefers-reduced-motion: reduce) { input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { transition: none; } }
+body[data-motion="off"] input[type="date"]::-webkit-calendar-picker-indicator, body[data-motion="off"] input[type="time"]::-webkit-calendar-picker-indicator { transition: none; }
