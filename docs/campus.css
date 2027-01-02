@@ -3844,3 +3844,23 @@ body[data-motion="off"] .backTop { transition: none; }
 .targetSummary { text-wrap: balance; overflow-wrap: break-word; font-variant-numeric: tabular-nums; max-width: 100%; }
 .studyTrend { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .dashLinks .link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; -webkit-tap-highlight-color: transparent; }
+
+/* 16:20 round: tag/score-dial/analysis-state small-screen polish (Munito 1296t; font-feature dropped). */
+.tag { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-dial { white-space: nowrap; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.analysisState { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* 16:20 round c2: explanation/solution/trend-scale small-screen polish (Munito 1279t; max-inline-size dropped). */
+.explanation { min-width: 0; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
+.solution { min-width: 0; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.trendScale small { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
+/* 16:36 round: metrics/today/estimate small-screen polish (Munito 1579t; flex-basis dropped, ring selector fixed). */
+.metrics > * { min-width: 0; font-variant-numeric: tabular-nums; }
+.today > :not(.ring) { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.estimate .line { min-width: 0; max-width: 100%; text-wrap: balance; font-variant-numeric: tabular-nums; }
+
+/* 16:36 round c2: tutor/week/settings hint small-screen polish (Munito 1584t; word-break dropped). */
+.tutor small { text-wrap: balance; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+.week .columns small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; min-width: 0; }
+.settingsList small { text-wrap: balance; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
