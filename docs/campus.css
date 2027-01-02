@@ -4226,3 +4226,26 @@ h1, h2, h3, h4 { letter-spacing: -.01em; }
 }
 @media (prefers-reduced-motion: reduce) { .analysisText details::details-content, [popover], [popover]::backdrop { transition: none; } }
 body[data-motion="off"] .analysisText details::details-content, body[data-motion="off"] [popover], body[data-motion="off"] [popover]::backdrop { transition: none; }
+
+/* 20:52 round: target-text/bidi/output, heading trim/lang/semantics, reduced-data/forced-colors */
+::target-text { background: #fde68a; color: #1f2937; text-decoration-thickness: .14em; text-underline-offset: .18em; }
+.analysisText bdi { unicode-bidi: isolate; }
+.analysisText bdo { unicode-bidi: isolate-override; }
+output { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums lining-nums; }
+@supports (text-box-trim: trim-both) { h1, h2, h3, h4 { text-box-trim: trim-both; text-box-edge: cap alphabetic; } }
+.analysisText :lang(en) { hyphens: auto; overflow-wrap: break-word; }
+.analysisText samp { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; }
+.analysisText var { font-style: italic; color: var(--accent); }
+.analysisText cite { color: var(--sub); font-style: normal; }
+.analysisText dfn { font-weight: 600; font-style: normal; }
+.analysisText address { font-style: normal; color: var(--sub); }
+.analysisText time { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-data: reduce) {
+  :is(.sheen, .streamer, [class*="shimmer"]), :is(.sheen, .streamer, [class*="shimmer"])::before, :is(.sheen, .streamer, [class*="shimmer"])::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  ::target-text { background: Highlight; color: HighlightText; }
+  .analysisText mark { background: Mark; color: MarkText; }
+  .analysisText :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .analysisText a { color: LinkText; }
+}
