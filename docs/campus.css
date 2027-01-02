@@ -4269,3 +4269,29 @@ output { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; 
 :where(button svg) { flex: none; pointer-events: none; vertical-align: middle; }
 :where(input[type="search"])::-webkit-search-cancel-button { opacity: .55; }
 :where(input:-webkit-autofill, select:-webkit-autofill, textarea:-webkit-autofill) { box-shadow: inset 0 0 0 1000px var(--panel); transition: background-color 9999s ease-out 0s; }
+
+/* 21:24 round: print/fullscreen/busy, visited/required-select/CJK-trim, media-contain/quotes/sup-sub */
+@media print {
+  @page { margin: 14mm; }
+  :where(.analysisText figure, .analysisText table, .analysisText pre, .analysisText blockquote) { break-inside: avoid; }
+  :where(.analysisText thead) { display: table-header-group; }
+  :where(.analysisText a[href])::after { content: none; }
+}
+:where(:fullscreen), :where(:fullscreen)::backdrop { background-color: Canvas; color: CanvasText; }
+:where(.analysisText img:fullscreen, .analysisText video:fullscreen) { object-fit: contain; max-inline-size: 100vw; max-block-size: 100dvh; }
+:where([aria-busy="true"]) { cursor: progress; }
+:where([aria-busy="true"] button, [aria-busy="true"] input, [aria-busy="true"] select, [aria-busy="true"] textarea, [aria-busy="true"] a) { pointer-events: none; cursor: progress; }
+:where(.analysisText a:visited) { color: color-mix(in srgb, var(--accent) 45%, var(--sub)); text-decoration-color: currentColor; }
+:where(.analysisText a:visited:hover) { color: var(--accent); }
+:where(body[data-theme="dark"] .analysisText a:visited) { color: color-mix(in srgb, var(--accent) 55%, var(--sub)); }
+@media (forced-colors: active) { :where(.analysisText a:visited) { color: VisitedText; } :where(.analysisText a:visited:hover) { color: LinkText; } }
+:where(select:required:invalid) { color: var(--sub); }
+:where(select:required:invalid option) { color: var(--ink); }
+@supports (text-spacing-trim: trim-start) { :where(.analysisText) { text-spacing-trim: trim-start; } }
+:where(.analysisText img, .analysisText video) { display: block; margin-inline: auto; max-block-size: 85dvh; object-fit: contain; }
+:where(.analysisText q) { quotes: "「" "」" "『" "』"; }
+:where(.analysisText q)::before { content: open-quote; }
+:where(.analysisText q)::after { content: close-quote; }
+:where(.analysisText sup, .analysisText sub) { line-height: 0; position: relative; font-size: .75em; vertical-align: baseline; }
+:where(.analysisText sup) { top: -.5em; }
+:where(.analysisText sub) { bottom: -.25em; }
