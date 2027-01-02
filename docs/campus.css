@@ -4184,3 +4184,21 @@ button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disab
   button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"] { opacity: .65; }
   ::selection { background-color: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; }
 }
+
+/* 20:20 round: contrast/spelling/cue, field-sizing/CJK/mark, kbd/abbr/media */
+@media (prefers-contrast: more) {
+  @media (forced-colors: none) {
+    .analysisText a { text-decoration-thickness: 2px; }
+    button, input, select, textarea { border-color: color-mix(in srgb, var(--ink) 45%, var(--line)); }
+  }
+}
+::spelling-error { text-decoration-color: color-mix(in srgb, var(--accent) 70%, red); }
+::grammar-error { text-decoration-color: color-mix(in srgb, var(--accent) 70%, orange); }
+.analysisText video::cue { background-color: rgb(0 0 0 / .55); color: #fff; font-size: .9em; }
+textarea { field-sizing: content; min-height: 3lh; max-height: 40dvh; overflow: auto; }
+.analysisText { line-break: strict; hanging-punctuation: first allow-end; text-autospace: normal; }
+.analysisText mark { border-radius: .2em; padding-inline: .15em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.analysisText kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; line-height: 1; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: .35em; padding: .12em .45em; white-space: nowrap; }
+.analysisText abbr[title] { cursor: help; text-decoration: underline dotted var(--sub); text-underline-offset: .18em; }
+.analysisText img, .analysisText svg, .analysisText video { max-width: 100%; height: auto; vertical-align: middle; }
+.analysisText svg { flex: none; }
