@@ -3816,3 +3816,11 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 10:28 round c5: reduce-motion tip balanced wrap (AMD chief 95t). */
 .reduce-tip { text-wrap: balance; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+
+/* 11:32 round: answer grid/shortcuts/stats wrap safely on 320px (AMD chief 478t, dl.new review; display dropped). */
+.answer-grid { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.answer-grid > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.shortcuts { flex-wrap: wrap; text-wrap: balance; min-width: 0; max-width: 100%; }
+.shortcuts > * { overflow-wrap: anywhere; min-width: 0; }
+.stats { flex-wrap: wrap; text-wrap: balance; font-variant-numeric: tabular-nums; min-width: 0; max-width: 100%; }
+.stats > * { min-width: 0; }
