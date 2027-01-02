@@ -4114,3 +4114,40 @@ input:read-only, textarea:read-only { background-color: color-mix(in srgb, var(-
 @media (forced-colors: active) {
   .analysisText del, .analysisText s, .analysisText ins, .analysisText u { text-decoration-color: currentColor; }
 }
+
+/* 19:32 round: scrollbar-gutter/print/form-font, autofill/details/progress */
+html { scrollbar-gutter: stable; }
+body { font-kerning: normal; text-rendering: optimizeLegibility; }
+.analysisText a { text-underline-offset: .18em; text-decoration-thickness: 1px; text-decoration-skip-ink: auto; }
+.analysisText a:hover { text-decoration-thickness: 2px; }
+input, select, textarea, button { font-family: inherit; font-size: inherit; line-height: inherit; }
+button svg { flex: none; }
+p, li { text-wrap: pretty; }
+h1, h2, h3, h4, h5, h6 { text-wrap: balance; overflow-wrap: anywhere; }
+pre, code { tab-size: 2; font-variant-ligatures: none; }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  header, footer, nav, button { display: none !important; }
+  img { max-width: 100% !important; height: auto !important; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; }
+}
+input:-webkit-autofill, textarea:-webkit-autofill, select:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--panel) inset; box-shadow: 0 0 0 1000px var(--panel) inset; -webkit-text-fill-color: var(--ink); caret-color: var(--ink); transition: background-color 9999s ease-out; }
+@media (max-width: 640px) {
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+  input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+}
+.analysisText details summary { cursor: pointer; list-style: none; }
+.analysisText details summary::-webkit-details-marker { display: none; }
+.analysisText details summary::after { content: "›"; display: inline-block; margin-inline-start: .4em; color: var(--sub); transition: transform 180ms ease; }
+.analysisText details[open] summary::after { transform: rotate(90deg); }
+.analysisText details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .3rem; }
+@media (prefers-reduced-motion: reduce) { .analysisText details summary::after { transition: none; } }
+body[data-motion="off"] .analysisText details summary::after { transition: none; }
+@media (forced-colors: none) {
+  progress, meter { appearance: none; width: 100%; height: .5rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--line) 70%, transparent); overflow: hidden; }
+  progress::-webkit-progress-bar { background: transparent; }
+  progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
+  progress::-moz-progress-bar { background: var(--accent); }
+  meter::-webkit-meter-bar { background: transparent; border: 0; }
+  meter::-webkit-meter-optimum-value { background: var(--accent); }
+}
