@@ -4047,3 +4047,12 @@ dialog::-webkit-scrollbar-track, textarea::-webkit-scrollbar-track { background:
 .analysisText li > p { margin-block: .25em; }
 .analysisText li > p:first-child { margin-block-start: 0; }
 .analysisText li > p:last-child { margin-block-end: 0; }
+
+/* 18:28 round: analysis blockquote/inline-code/mark + pre tab/select/table align */
+.analysisText blockquote { margin-block: .75em; margin-inline: 0; padding-inline-start: .9em; border-inline-start: 3px solid var(--line); color: var(--sub); }
+.analysisText blockquote blockquote { margin-block: .5em; }
+.analysisText :not(pre) > code { overflow-wrap: anywhere; }
+.analysisText mark { background: color-mix(in srgb, #facc15 35%, transparent); color: inherit; padding-inline: .15em; border-radius: .25em; }
+.analysisText pre { tab-size: 2; overscroll-behavior-x: contain; }
+select { max-width: 100%; text-overflow: ellipsis; }
+.analysisText th, .analysisText td { vertical-align: top; }
