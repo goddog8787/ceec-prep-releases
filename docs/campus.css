@@ -4295,3 +4295,29 @@ output { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; 
 :where(.analysisText sup, .analysisText sub) { line-height: 0; position: relative; font-size: .75em; vertical-align: baseline; }
 :where(.analysisText sup) { top: -.5em; }
 :where(.analysisText sub) { bottom: -.25em; }
+
+/* 21:40 round: long-url/embed, form-controls/contrast/transparency, press-feedback/quote/balance-title */
+:where(.analysisText a, .analysisText code) { overflow-wrap: anywhere; }
+:where(.analysisText td[align="right"], .analysisText th[align="right"], .analysisText .num) { text-align: right; font-variant-numeric: tabular-nums; }
+:where(.analysisText iframe) { display: block; inline-size: 100%; max-inline-size: 100%; block-size: auto; aspect-ratio: 16 / 9; border: 0; }
+:where(.analysisText embed, .analysisText object) { display: block; max-inline-size: 100%; }
+:where(input[type="number"], input[type="date"], input[type="time"], input[type="file"]) { font: inherit; }
+@media (max-width: 640px) {
+  :where(input[type="number"], input[type="date"], input[type="time"]) { padding-block: .5rem; padding-inline: .65rem; }
+  :where(input[type="file"]) { padding: .35rem .45rem; }
+}
+:where(input[type="file"])::file-selector-button { font: inherit; margin-inline-end: .55rem; padding: .35rem .6rem; color: var(--ink); background: var(--panel); border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); border-radius: .4rem; cursor: pointer; }
+@media (prefers-contrast: more) {
+  :where(input, select, textarea, button, [role="button"]) { border-color: color-mix(in srgb, var(--ink) 55%, transparent); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :where([class*="panel"], [class*="card"], [class*="sheet"], [class*="modal"]) { background-color: var(--panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+:where(button, [role="button"]) { transition: transform 200ms ease, opacity 200ms ease; }
+:where(button, [role="button"]):active { transform: scale(.98); opacity: .92; }
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"]), :where(button, [role="button"]):active { transition: none; transform: none; }
+}
+:where(.analysisText blockquote) { border-inline-start: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+@media (forced-colors: active) { :where(.analysisText blockquote) { border-inline-start-color: CanvasText; } }
+@media (max-width: 480px) { :where(h1, h2, h3) { text-wrap: balance; } }
