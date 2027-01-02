@@ -3730,3 +3730,51 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 23:24 round c5: export status long text wraps inside, balanced (AMD chief 137t). */
 .output-status { overflow-wrap: anywhere; max-width: 100%; text-wrap: balance; }
+
+/* 23:39 round c1: solution long text wraps inside (AMD chief 127t; height dropped). */
+.solution { overflow-wrap: anywhere; }
+
+/* 23:39 round c3: last-result row can shrink, button not squeezed (AMD chief 152t; ellipsis dropped). */
+.last-result { min-width: 0; }
+
+/* 23:39 round c5: motion fieldset no default min-width overflow (AMD chief 131t). */
+.motion-picker { min-width: 0; }
+
+/* 05:40 round c1: score dial numbers tabular, no squeeze (AMD chief 173t; size/layout dropped). */
+.score-dial { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 05:40 round c3: subjects list can shrink inside (AMD chief 141t; flex layout dropped). */
+.subjects { min-width: 0; max-width: 100%; }
+
+/* 05:40 round c5: hero tag icon/text aligned, no orphan wrap (AMD chief 160t; balance dropped). */
+.tag { display: inline-flex; align-items: center; gap: .35em; white-space: nowrap; }
+
+/* 06:20 round c1: heat legend wraps inside (AMD chief 110t; justify dropped). */
+.heatLegend { display: flex; flex-wrap: wrap; align-items: center; max-width: 100%; box-sizing: border-box; }
+
+/* 06:20 round c3: schedule note balanced wrap, tabular numbers (AMD chief 111t). */
+.scheduleNote { text-wrap: balance; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+/* 06:20 round c5: trend scale labels nowrap tabular (AMD chief 129t; overflow/clip dropped). */
+.trendScale small { white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; }
+
+/* 08:20 round c1: action row wraps, buttons not squeezed (AMD chief 111t; gap dropped). */
+.actions { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }
+.actions > * { flex-shrink: 0; }
+
+/* 08:20 round c3: practice fields shrink inside, balanced wrap (AMD chief 117t; media unwrap). */
+.practiceFields { min-width: 0; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+
+/* 08:20 round c5: review filters wrap/scroll inside, buttons not squeezed (AMD chief 122t; media unwrap). */
+.reviewFilters { flex-wrap: wrap; overflow-x: auto; max-width: 100%; box-sizing: border-box; }
+.reviewFilters > * { flex-shrink: 0; }
+
+/* 09:32 round c1: noscript bar balanced wrap (AMD chief 109t). */
+.noscript-bar { max-width: 100%; box-sizing: border-box; text-wrap: balance; overflow-wrap: anywhere; }
+
+/* 09:32 round c3: result actions wrap, buttons not squeezed (AMD chief 115t; gap dropped). */
+.resultActions { flex-wrap: wrap; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.resultActions > * { flex-shrink: 0; }
+
+/* 09:32 round c5: sync warning long text wraps inside (AMD chief 94t; word-break dropped). */
+#studyStatus.syncWarning { overflow-wrap: anywhere; min-width: 0; max-width: 100%; text-wrap: balance; }
