@@ -4168,3 +4168,19 @@ input[type="checkbox"]:indeterminate { accent-color: var(--accent); }
 dialog:modal { max-height: calc(100dvh - 2rem); overflow: auto; }
 @media (prefers-reduced-motion: reduce) { input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { transition: none; } }
 body[data-motion="off"] input[type="date"]::-webkit-calendar-picker-indicator, body[data-motion="off"] input[type="time"]::-webkit-calendar-picker-indicator { transition: none; }
+
+/* 20:04 round: analysis task-list/long-url/blockquote, tap/caret/placeholder, disabled/selection/scroll-padding */
+.analysisText li > input[type="checkbox"] { vertical-align: middle; margin: 0 .45em 0 0; inline-size: 1em; block-size: 1em; accent-color: var(--accent); }
+.analysisText a { overflow-wrap: break-word; }
+.analysisText a[href^="http"] { overflow-wrap: anywhere; }
+.analysisText blockquote > p:first-child { margin-top: 0; }
+.analysisText blockquote > p:last-child { margin-bottom: 0; }
+a, button, label, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+input, textarea { caret-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--sub); opacity: .55; }
+html { scroll-padding-top: 5rem; }
+button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+@media (forced-colors: none) {
+  button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"] { opacity: .65; }
+  ::selection { background-color: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; }
+}
