@@ -3930,3 +3930,36 @@ dialog .title button { min-width: 44px; min-height: 44px; flex: none; }
   .heatmap span, .heatLegend .heat1, .heatLegend .heat2, .heatLegend .heat3 { border: 1px solid CanvasText; forced-color-adjust: none; }
   body .chips button[aria-pressed="true"], body .segments button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* 17:40 round: iOS focus-zoom guard + drag/selection guards (AMD chief 402t; text-size-adjust already present, not repeated). */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: max(16px, 1em); }
+}
+img, video { -webkit-user-drag: none; }
+button { user-select: none; -webkit-user-select: none; }
+
+/* 17:40 round c2: analysis prose table/hr/kbd-code (Munito 786t). */
+.analysisText table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.analysisText th,
+.analysisText td { white-space: nowrap; }
+.analysisText hr {
+  border: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: .18;
+  margin: 1em 0;
+}
+.analysisText kbd,
+.analysisText code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: .9em;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  white-space: nowrap;
+}
