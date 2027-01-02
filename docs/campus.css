@@ -3797,3 +3797,13 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 10:12 round c5: exam info balanced wrap, tabular numbers (AMD chief 112t; margin dropped). */
 .examInfo { text-wrap: balance; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; min-width: 0; max-width: 100%; }
+
+/* 10:20 round c1: accent title balanced wrap (AMD chief 93t; word-break dropped). */
+.accentTitle { text-wrap: balance; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+
+/* 10:20 round c3: figure clipped inside, image keeps ratio (AMD chief 97t). */
+.figure { max-width: 100%; box-sizing: border-box; overflow: hidden; }
+.figure img { max-width: 100%; height: auto; display: block; }
+
+/* 10:20 round c5: memory block balanced wrap (AMD chief 86t). */
+.memory { text-wrap: balance; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
