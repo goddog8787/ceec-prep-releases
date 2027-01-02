@@ -3778,3 +3778,12 @@ body details:not(.inlineAnalysis) > summary:focus-visible { outline: 2px solid v
 
 /* 09:32 round c5: sync warning long text wraps inside (AMD chief 94t; word-break dropped). */
 #studyStatus.syncWarning { overflow-wrap: anywhere; min-width: 0; max-width: 100%; text-wrap: balance; }
+
+/* 10:04 round c1: skeleton hint balanced wrap (AMD chief 99t). */
+.skHint { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+
+/* 10:04 round c3: empty state balanced wrap (AMD chief 97t; word-break dropped). */
+.empty { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+
+/* 10:04 round c5: skeleton status wrap, tabular numbers (AMD chief 99t; word-break dropped). */
+.skStatus { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; font-variant-numeric: tabular-nums; }
