@@ -4202,3 +4202,27 @@ textarea { field-sizing: content; min-height: 3lh; max-height: 40dvh; overflow: 
 .analysisText abbr[title] { cursor: help; text-decoration: underline dotted var(--sub); text-underline-offset: .18em; }
 .analysisText img, .analysisText svg, .analysisText video { max-width: 100%; height: auto; vertical-align: middle; }
 .analysisText svg { flex: none; }
+
+/* 20:36 round: details/popover transitions, img/hr/heading, sticky first col/footnote tap */
+@supports (interpolate-size: allow-keywords) {
+  .analysisText { interpolate-size: allow-keywords; }
+  .analysisText details::details-content { height: 0; overflow: clip; content-visibility: hidden; transition: height 260ms ease, content-visibility 260ms allow-discrete; }
+  .analysisText details[open]::details-content { height: auto; content-visibility: visible; }
+}
+[popover] { opacity: 0; transform: translateY(6px); transition: opacity 220ms ease, transform 220ms ease, overlay 220ms allow-discrete, display 220ms allow-discrete; }
+[popover]:popover-open { opacity: 1; transform: none; }
+[popover]::backdrop { background-color: transparent; transition: background-color 220ms ease, overlay 220ms allow-discrete, display 220ms allow-discrete; }
+[popover]:popover-open::backdrop { background-color: color-mix(in srgb, var(--ink) 28%, transparent); }
+@starting-style { [popover]:popover-open { opacity: 0; transform: translateY(6px); } [popover]:popover-open::backdrop { background-color: transparent; } }
+.analysisText img { background-color: color-mix(in srgb, var(--accent) 6%, transparent); }
+h1, h2, h3, h4 { letter-spacing: -.01em; }
+.analysisText hr { border: 0; block-size: 1px; margin-block: 1.25em; background-image: linear-gradient(90deg, transparent, var(--line) 18%, var(--line) 82%, transparent); }
+.analysisText table th:first-child, .analysisText table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+.analysisText sup a[href] { display: inline-block; padding: .35em .45em; margin: -.35em -.45em; border-radius: .25em; }
+@media (forced-colors: active) {
+  .analysisText img { background-color: Canvas; }
+  .analysisText hr { background-image: none; block-size: 0; border-block-start: 1px solid CanvasText; }
+  .analysisText table th:first-child, .analysisText table td:first-child { background: Canvas; }
+}
+@media (prefers-reduced-motion: reduce) { .analysisText details::details-content, [popover], [popover]::backdrop { transition: none; } }
+body[data-motion="off"] .analysisText details::details-content, body[data-motion="off"] [popover], body[data-motion="off"] [popover]::backdrop { transition: none; }
