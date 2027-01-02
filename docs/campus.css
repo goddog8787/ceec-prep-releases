@@ -3864,3 +3864,13 @@ body[data-motion="off"] .backTop { transition: none; }
 .tutor small { text-wrap: balance; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
 .week .columns small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; min-width: 0; }
 .settingsList small { text-wrap: balance; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+
+/* 16:52 round: papers/counters/lookup small-screen polish (Munito 1469t, BeatAPI-free review PASS; flex dropped). */
+.papers > .line { min-width: 0; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; font-variant-numeric: tabular-nums; }
+.counters span { min-width: 0; font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere; }
+.lookup input { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+
+/* 16:52 round c2: challenge/review-filters/exam-info small-screen polish (Munito 1980t). */
+.challengeGrid button { min-width: 0; min-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reviewFilters button { min-width: 0; min-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.examInfo { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; text-wrap: balance; }
